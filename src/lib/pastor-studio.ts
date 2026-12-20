@@ -140,10 +140,10 @@ textarea{min-height:76px;resize:vertical}
     </div>
   </header>
 
-  <!-- Free Dharma Gift & 1-Tap Approve -->
+  <!-- Free Website Status & 1-Tap Approve -->
   <section class="card dharma">
-    <h2>A Free Gift for Your Church</h2>
-    <p class="hint" style="color:#451a03">This website is 100% free forever—no ads, no fees, and no catch. If it blesses your congregation, you are warmly invited to pray for Nicolai and the people closest to him in his life.</p>
+    <h2>Your Free Church Website</h2>
+    <p class="hint" style="color:#451a03">This website is 100% free forever—no ads, no fees, and no catch. Review your church details below, add your photos or voice updates, and tap Publish when you are ready to go live on Google.</p>
     <button id="approve-btn" type="button" class="btn ${church.status === 'live' ? 'btn-green' : 'btn-primary'}">
       ${church.status === 'live' ? '✓ Website is LIVE on Google' : '1-Tap Approve & Publish Website (Free)'}
     </button>

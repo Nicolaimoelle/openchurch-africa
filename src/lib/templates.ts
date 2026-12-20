@@ -652,7 +652,7 @@ h3{margin:0 0 4px;font-size:16px}
 <div class="wrap">
   <header class="hero">
     <h1>OpenChurch Africa — Free Church Websites</h1>
-    <p>100% free, stunning websites for English-speaking churches across Africa that do not have one yet. Every site works on modern smartphones, old Nokias (~11 KB), includes a glowing Free Prayer Candle Sanctuary, and a phone-first Pastor Whisperflow Voice &amp; Photo Studio. No ads, no fees—if it blesses your church, you are warmly welcome to pray for Nicolai and his loved ones.</p>
+    <p>100% free, fast, modern websites for English-speaking churches across Africa that do not have one yet. Every site works on modern smartphones and old Nokias (~11 KB), includes a glowing Free Prayer Candle Sanctuary, and comes with a phone-first Pastor Whisperflow Voice &amp; Photo Studio. Zero ads, zero monthly fees.</p>
   </header>
   <h2 style="font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#57534e;margin:0 0 12px">Nakuru, Kenya Pilot Churches (${churches.length})</h2>
   <div class="grid">${rows}</div>
