@@ -13,14 +13,10 @@
     {
       "binding": "DB",
       "database_name": "openchurch-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "776e13da-9bca-4abe-a2c6-749e12c8675f",
       "migrations_dir": "migrations"
     }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "PHOTOS",
-      "bucket_name": "openchurch-photos"
-    }
   ]
+  // Enable R2 in Cloudflare Dashboard and uncomment below when scaling past 5,000 photos:
+  // "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "openchurch-photos" }]
 }

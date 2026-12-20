@@ -41,11 +41,27 @@ async function getChurchByDomain(env: Env, host: string): Promise<ChurchRecord |
 
 async function getChurchPhotos(env: Env, slug: string): Promise<ChurchPhoto[]> {
   const res = await env.DB.prepare(
-    'SELECT * FROM church_photos WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC'
+    'SELECT id, church_slug, r2_key, caption, role, size_kb, sort_order, created_at FROM church_photos WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC'
   )
     .bind(slug)
     .all<ChurchPhoto>();
   return res.results || [];
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
 }
 
 async function getChurchCandles(env: Env, slug: string): Promise<PrayerCandle[]> {
@@ -102,17 +118,30 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
-      // 1. Serve compressed church photos from R2 (/media/<key>)
+      // 1. Serve compressed church photos from R2 or D1 fallback (/media/<key>)
       if (path.startsWith('/media/') && request.method === 'GET') {
         const key = decodeURIComponent(path.slice('/media/'.length));
         if (!key || key.includes('..')) return new Response('Bad key', { status: 400 });
-        const obj = await env.PHOTOS.get(key);
-        if (!obj) return new Response('Not found', { status: 404 });
-        const headers = new Headers();
-        obj.writeHttpMetadata(headers);
-        headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-        if (!headers.has('Content-Type')) headers.set('Content-Type', 'image/jpeg');
-        return new Response(obj.body, { headers });
+        if (env.PHOTOS) {
+          const obj = await env.PHOTOS.get(key);
+          if (obj) {
+            const headers = new Headers();
+            obj.writeHttpMetadata(headers);
+            headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+            if (!headers.has('Content-Type')) headers.set('Content-Type', 'image/jpeg');
+            return new Response(obj.body, { headers });
+          }
+        }
+        const row = await env.DB.prepare('SELECT photo_data FROM church_photos WHERE r2_key = ?')
+          .bind(key)
+          .first<{ photo_data: string }>();
+        if (!row || !row.photo_data) return new Response('Not found', { status: 404 });
+        return new Response(base64ToBytes(row.photo_data), {
+          headers: {
+            'Content-Type': 'image/jpeg',
+            'Cache-Control': 'public, max-age=31536000, immutable'
+          }
+        });
       }
 
       // 2. Optional Custom Domain or Subdomain routing (e.g. grace-nakuru.churchpages.org)
@@ -339,14 +368,23 @@ export default {
 
           const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
           const r2Key = `${slug}/${role}-${id}.jpg`;
-          await env.PHOTOS.put(r2Key, await file.arrayBuffer(), {
-            httpMetadata: { contentType: file.type || 'image/jpeg' }
-          });
+          const buf = await file.arrayBuffer();
+          let photoData = '';
+          if (env.PHOTOS) {
+            await env.PHOTOS.put(r2Key, buf, {
+              httpMetadata: { contentType: file.type || 'image/jpeg' }
+            });
+          } else {
+            if (buf.byteLength > 450 * 1024) {
+              return jsonResponse({ error: 'Compressed photo must be under 450 KB' }, 400);
+            }
+            photoData = bytesToBase64(new Uint8Array(buf));
+          }
 
           await env.DB.prepare(
-            'INSERT INTO church_photos (id, church_slug, r2_key, caption, role, size_kb, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO church_photos (id, church_slug, r2_key, caption, role, size_kb, photo_data, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
           )
-            .bind(id, slug, r2Key, caption, role, sizeKb, existing.length)
+            .bind(id, slug, r2Key, caption, role, sizeKb, photoData, existing.length)
             .run();
 
           if (role === 'hero') {
@@ -364,12 +402,12 @@ export default {
         }
 
         if (action === 'photos' && request.method === 'DELETE' && itemId) {
-          const photo = await env.DB.prepare('SELECT * FROM church_photos WHERE id = ? AND church_slug = ?')
+          const photo = await env.DB.prepare('SELECT id, church_slug, r2_key FROM church_photos WHERE id = ? AND church_slug = ?')
             .bind(itemId, slug)
-            .first<ChurchPhoto>();
+            .first<Pick<ChurchPhoto, 'id' | 'church_slug' | 'r2_key'>>();
           if (!photo) return jsonResponse({ error: 'Photo not found' }, 404);
 
-          await env.PHOTOS.delete(photo.r2_key);
+          if (env.PHOTOS) await env.PHOTOS.delete(photo.r2_key);
           await env.DB.prepare('DELETE FROM church_photos WHERE id = ?').bind(itemId).run();
 
           if (church.hero_photo_key === photo.r2_key) {

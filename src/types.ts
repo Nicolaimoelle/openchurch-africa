@@ -57,5 +57,5 @@ export interface ChurchRecord {
 
 export interface Env {
   DB: D1Database;
-  PHOTOS: R2Bucket;
+  PHOTOS?: R2Bucket;
 }

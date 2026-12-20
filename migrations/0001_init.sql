@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS church_photos (
   caption TEXT NOT NULL DEFAULT '',
   role TEXT NOT NULL DEFAULT 'gallery',
   size_kb INTEGER NOT NULL DEFAULT 0,
+  photo_data TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (church_slug) REFERENCES churches(slug) ON DELETE CASCADE
