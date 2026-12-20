@@ -1,0 +1,393 @@
+import type { ChurchPhoto, ChurchRecord, Env, PrayerCandle, ServiceSlot, TemplateId } from './types';
+import {
+  buildSmsBulletin,
+  buildSundayIcs,
+  isLiteRequest,
+  parsePastorVoiceCommand,
+  parseServices,
+  sanitizeUrl
+} from './lib/lite-detect';
+import {
+  renderChurchLiteHtml,
+  renderChurchModernHtml,
+  renderChurchPosterHtml,
+  renderDirectoryHomeHtml
+} from './lib/templates';
+import { renderPastorStudioHtml } from './lib/pastor-studio';
+
+const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
+
+function jsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' }
+  });
+}
+
+function htmlResponse(html: string, status = 200): Response {
+  return new Response(html, {
+    status,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' }
+  });
+}
+
+async function getChurch(env: Env, slug: string): Promise<ChurchRecord | null> {
+  return env.DB.prepare('SELECT * FROM churches WHERE slug = ?').bind(slug).first<ChurchRecord>();
+}
+
+async function getChurchByDomain(env: Env, host: string): Promise<ChurchRecord | null> {
+  return env.DB.prepare('SELECT * FROM churches WHERE custom_domain = ?').bind(host).first<ChurchRecord>();
+}
+
+async function getChurchPhotos(env: Env, slug: string): Promise<ChurchPhoto[]> {
+  const res = await env.DB.prepare(
+    'SELECT * FROM church_photos WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC'
+  )
+    .bind(slug)
+    .all<ChurchPhoto>();
+  return res.results || [];
+}
+
+async function getChurchCandles(env: Env, slug: string): Promise<PrayerCandle[]> {
+  const res = await env.DB.prepare(
+    'SELECT * FROM prayer_candles WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30'
+  )
+    .bind(slug)
+    .all<PrayerCandle>();
+  return res.results || [];
+}
+
+async function listChurches(env: Env): Promise<ChurchRecord[]> {
+  const res = await env.DB.prepare('SELECT * FROM churches ORDER BY status DESC, name ASC LIMIT 200').all<ChurchRecord>();
+  return res.results || [];
+}
+
+function checkPin(request: Request, church: ChurchRecord): boolean {
+  const pin = (request.headers.get('x-pastor-pin') || '').trim();
+  return Boolean(pin && pin === church.pastor_pin);
+}
+
+function serializeChurchForClient(church: ChurchRecord) {
+  return {
+    slug: church.slug,
+    name: church.name,
+    denomination: church.denomination,
+    country: church.country,
+    city: church.city,
+    area: church.area,
+    directions: church.directions,
+    phone: church.phone,
+    whatsapp: church.whatsapp,
+    template: church.template,
+    accent_color: church.accent_color,
+    welcome_text: church.welcome_text,
+    announcement: church.announcement,
+    services: parseServices(church.services_json),
+    mpesa_paybill: church.mpesa_paybill,
+    mpesa_account: church.mpesa_account,
+    livestream_url: church.livestream_url,
+    show_giving: Boolean(church.show_giving),
+    show_livestream: Boolean(church.show_livestream),
+    show_candles: Boolean(church.show_candles),
+    hero_photo_key: church.hero_photo_key,
+    logo_photo_key: church.logo_photo_key,
+    status: church.status,
+    custom_domain: church.custom_domain
+  };
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    try {
+      // 1. Serve compressed church photos from R2 (/media/<key>)
+      if (path.startsWith('/media/') && request.method === 'GET') {
+        const key = decodeURIComponent(path.slice('/media/'.length));
+        if (!key || key.includes('..')) return new Response('Bad key', { status: 400 });
+        const obj = await env.PHOTOS.get(key);
+        if (!obj) return new Response('Not found', { status: 404 });
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+        if (!headers.has('Content-Type')) headers.set('Content-Type', 'image/jpeg');
+        return new Response(obj.body, { headers });
+      }
+
+      // 2. Optional Custom Domain or Subdomain routing (e.g. grace-nakuru.churchpages.org)
+      if (path === '/' && !url.hostname.endsWith('.workers.dev') && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+        const byDomain = await getChurchByDomain(env, url.hostname.toLowerCase());
+        if (byDomain) {
+          const [photos, candles] = await Promise.all([
+            getChurchPhotos(env, byDomain.slug),
+            getChurchCandles(env, byDomain.slug)
+          ]);
+          const justLit = url.searchParams.get('lit') === '1';
+          const html = isLiteRequest(request, url)
+            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit)
+            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit);
+          return htmlResponse(html);
+        }
+      }
+
+      // 3. Home Directory
+      if (path === '/' && request.method === 'GET') {
+        const churches = await listChurches(env);
+        return htmlResponse(renderDirectoryHomeHtml(churches));
+      }
+
+      // 4a. Light a Free Prayer Candle (works on Modern Smartphones AND Old Nokias with 0 JS!)
+      const candlePostMatch = path.match(/^\/c\/([a-z0-9-]+)\/candle$/);
+      if (candlePostMatch && request.method === 'POST') {
+        const slug = candlePostMatch[1];
+        const church = await getChurch(env, slug);
+        if (!church || !church.show_candles) return new Response('Not found', { status: 404 });
+
+        const form = await request.formData();
+        const firstName = String(form.get('first_name') || '').trim().slice(0, 40) || 'Anonymous';
+        const intention = String(form.get('intention') || '').trim().slice(0, 120);
+        const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+
+        await env.DB.prepare(
+          'INSERT INTO prayer_candles (id, church_slug, first_name, intention) VALUES (?, ?, ?, ?)'
+        )
+          .bind(id, slug, firstName, intention)
+          .run();
+
+        const liteSuffix = url.searchParams.get('lite') === '1' ? '&lite=1' : '';
+        return Response.redirect(`${url.origin}/c/${slug}?lit=1${liteSuffix}#prayer-candle`, 303);
+      }
+
+      // 4b. Public Church Routes: /c/:slug, /c/:slug/poster, /c/:slug/calendar.ics
+      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(poster|calendar\.ics))?$/);
+      if (churchMatch && request.method === 'GET') {
+        const [, slug, sub] = churchMatch;
+        const church = await getChurch(env, slug);
+        if (!church) return new Response('Church not found', { status: 404 });
+
+        if (sub === 'poster') {
+          return htmlResponse(renderChurchPosterHtml(church, `${url.origin}/c/${church.slug}`));
+        }
+        if (sub === 'calendar.ics') {
+          return new Response(buildSundayIcs(church), {
+            headers: {
+              'Content-Type': 'text/calendar; charset=utf-8',
+              'Content-Disposition': `attachment; filename="${church.slug}-sunday.ics"`
+            }
+          });
+        }
+
+        const [photos, candles] = await Promise.all([getChurchPhotos(env, slug), getChurchCandles(env, slug)]);
+        const justLit = url.searchParams.get('lit') === '1';
+        const html = isLiteRequest(request, url)
+          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit)
+          : renderChurchModernHtml(church, photos, url.origin, candles, justLit);
+        return htmlResponse(html);
+      }
+
+      // 5. Pastor Whisperflow Studio: /manage/:slug
+      const manageMatch = path.match(/^\/manage\/([a-z0-9-]+)$/);
+      if (manageMatch && request.method === 'GET') {
+        const slug = manageMatch[1];
+        const church = await getChurch(env, slug);
+        if (!church) return new Response('Church not found', { status: 404 });
+        const photos = await getChurchPhotos(env, slug);
+        return htmlResponse(renderPastorStudioHtml(church, photos, url.origin));
+      }
+
+      // 6. API: Fellow Pastor Referrals (public intake)
+      if (path === '/api/referrals' && request.method === 'POST') {
+        const body = (await request.json()) as Record<string, string>;
+        const churchName = String(body.church_name || '').trim().slice(0, 120);
+        const city = String(body.city || '').trim().slice(0, 80);
+        const country = String(body.country || 'Kenya').trim().slice(0, 80);
+        const pastorPhone = String(body.pastor_phone || '').trim().slice(0, 40);
+        const referredBy = String(body.referred_by_slug || '').trim().slice(0, 80);
+        if (!churchName || !city || !pastorPhone) {
+          return jsonResponse({ error: 'church_name, city, and pastor_phone are required' }, 400);
+        }
+        const id = crypto.randomUUID();
+        await env.DB.prepare(
+          'INSERT INTO pastor_referrals (id, referred_by_slug, church_name, city, country, pastor_phone) VALUES (?, ?, ?, ?, ?, ?)'
+        )
+          .bind(id, referredBy, churchName, city, country, pastorPhone)
+          .run();
+        return jsonResponse({ ok: true, id }, 201);
+      }
+
+      // 7. API: Church Pastor Studio endpoints (PIN-protected)
+      const apiMatch = path.match(/^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos)(?:\/([a-zA-Z0-9_-]+))?$/);
+      if (apiMatch) {
+        const [, slug, action, itemId] = apiMatch;
+        const church = await getChurch(env, slug);
+        if (!church) return jsonResponse({ error: 'Church not found' }, 404);
+        if (!checkPin(request, church)) return jsonResponse({ error: 'Invalid Pastor PIN' }, 401);
+
+        if (action === 'verify-pin' && request.method === 'POST') {
+          return jsonResponse({ ok: true });
+        }
+
+        if (action === 'approve' && request.method === 'POST') {
+          await env.DB.prepare("UPDATE churches SET status = 'live', updated_at = datetime('now') WHERE slug = ?")
+            .bind(slug)
+            .run();
+          console.log(JSON.stringify({ event: 'church_approved', slug }));
+          return jsonResponse({ ok: true, status: 'live' });
+        }
+
+        if (action === 'update' && request.method === 'POST') {
+          const body = (await request.json()) as Record<string, unknown>;
+          let announcement = church.announcement;
+          let services: ServiceSlot[] = parseServices(church.services_json);
+          let mpesaPaybill = church.mpesa_paybill;
+          let mpesaAccount = church.mpesa_account;
+          let summary: string[] = ['Church details updated'];
+
+          if (typeof body.voiceCommand === 'string' && body.voiceCommand.trim()) {
+            const parsed = parsePastorVoiceCommand(body.voiceCommand, services);
+            announcement = parsed.announcement;
+            services = parsed.services;
+            if (parsed.mpesa_paybill) mpesaPaybill = parsed.mpesa_paybill;
+            if (parsed.mpesa_account) mpesaAccount = parsed.mpesa_account;
+            summary = parsed.summary;
+          } else {
+            if (typeof body.announcement === 'string') announcement = body.announcement.slice(0, 600);
+            if (Array.isArray(body.services)) {
+              services = (body.services as ServiceSlot[])
+                .filter((s) => s && typeof s.day === 'string' && typeof s.time === 'string')
+                .map((s) => ({ day: s.day.trim().slice(0, 60), time: s.time.trim().slice(0, 40) }))
+                .filter((s) => s.day && s.time)
+                .slice(0, 12);
+            }
+            if (typeof body.mpesa_paybill === 'string') mpesaPaybill = body.mpesa_paybill.trim().slice(0, 32);
+            if (typeof body.mpesa_account === 'string') mpesaAccount = body.mpesa_account.trim().slice(0, 48);
+          }
+
+          const welcomeText = typeof body.welcome_text === 'string' ? body.welcome_text.slice(0, 500) : church.welcome_text;
+          const directions = typeof body.directions === 'string' ? body.directions.slice(0, 400) : church.directions;
+          const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : church.phone;
+          const whatsapp = typeof body.whatsapp === 'string' ? body.whatsapp.trim().slice(0, 40) : church.whatsapp;
+          const livestreamUrl =
+            typeof body.livestream_url === 'string' ? sanitizeUrl(body.livestream_url) : church.livestream_url;
+          const template: TemplateId =
+            typeof body.template === 'string' && VALID_TEMPLATES.has(body.template as TemplateId)
+              ? (body.template as TemplateId)
+              : church.template;
+          const accentColor =
+            typeof body.accent_color === 'string' && (/^#[0-9a-fA-F]{6}$/.test(body.accent_color) || body.accent_color === '')
+              ? body.accent_color
+              : church.accent_color;
+          const showGiving = typeof body.show_giving === 'boolean' ? (body.show_giving ? 1 : 0) : church.show_giving;
+          const showLivestream =
+            typeof body.show_livestream === 'boolean' ? (body.show_livestream ? 1 : 0) : church.show_livestream;
+          const showCandles =
+            typeof body.show_candles === 'boolean' ? (body.show_candles ? 1 : 0) : church.show_candles;
+
+          await env.DB.prepare(
+            `UPDATE churches SET
+              welcome_text = ?, announcement = ?, services_json = ?, directions = ?,
+              phone = ?, whatsapp = ?, mpesa_paybill = ?, mpesa_account = ?,
+              livestream_url = ?, template = ?, accent_color = ?,
+              show_giving = ?, show_livestream = ?, show_candles = ?, updated_at = datetime('now')
+            WHERE slug = ?`
+          )
+            .bind(
+              welcomeText,
+              announcement,
+              JSON.stringify(services),
+              directions,
+              phone,
+              whatsapp,
+              mpesaPaybill,
+              mpesaAccount,
+              livestreamUrl,
+              template,
+              accentColor,
+              showGiving,
+              showLivestream,
+              showCandles,
+              slug
+            )
+            .run();
+
+          const updated = (await getChurch(env, slug))!;
+          return jsonResponse({
+            ok: true,
+            church: serializeChurchForClient(updated),
+            smsText: buildSmsBulletin(updated),
+            summary
+          });
+        }
+
+        if (action === 'photos' && request.method === 'POST') {
+          const form = await request.formData();
+          const file = form.get('file');
+          const roleRaw = String(form.get('role') || 'gallery');
+          const role: 'hero' | 'logo' | 'gallery' =
+            roleRaw === 'hero' || roleRaw === 'logo' ? roleRaw : 'gallery';
+          const caption = String(form.get('caption') || '').trim().slice(0, 120);
+          const sizeKb = Math.max(1, Math.min(2048, Number(form.get('size_kb') || 80)));
+
+          if (!(file instanceof File)) return jsonResponse({ error: 'Image file is required' }, 400);
+          if (file.size > 2 * 1024 * 1024) return jsonResponse({ error: 'Compressed image must be under 2 MB' }, 400);
+
+          const existing = await getChurchPhotos(env, slug);
+          if (role === 'gallery' && existing.filter((p) => p.role === 'gallery').length >= 15) {
+            return jsonResponse({ error: 'Maximum 15 gallery photos reached. Delete an older photo first.' }, 400);
+          }
+
+          const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+          const r2Key = `${slug}/${role}-${id}.jpg`;
+          await env.PHOTOS.put(r2Key, await file.arrayBuffer(), {
+            httpMetadata: { contentType: file.type || 'image/jpeg' }
+          });
+
+          await env.DB.prepare(
+            'INSERT INTO church_photos (id, church_slug, r2_key, caption, role, size_kb, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)'
+          )
+            .bind(id, slug, r2Key, caption, role, sizeKb, existing.length)
+            .run();
+
+          if (role === 'hero') {
+            await env.DB.prepare("UPDATE churches SET hero_photo_key = ?, updated_at = datetime('now') WHERE slug = ?")
+              .bind(r2Key, slug)
+              .run();
+          } else if (role === 'logo') {
+            await env.DB.prepare("UPDATE churches SET logo_photo_key = ?, updated_at = datetime('now') WHERE slug = ?")
+              .bind(r2Key, slug)
+              .run();
+          }
+
+          const photos = await getChurchPhotos(env, slug);
+          return jsonResponse({ ok: true, id, r2_key: r2Key, photos }, 201);
+        }
+
+        if (action === 'photos' && request.method === 'DELETE' && itemId) {
+          const photo = await env.DB.prepare('SELECT * FROM church_photos WHERE id = ? AND church_slug = ?')
+            .bind(itemId, slug)
+            .first<ChurchPhoto>();
+          if (!photo) return jsonResponse({ error: 'Photo not found' }, 404);
+
+          await env.PHOTOS.delete(photo.r2_key);
+          await env.DB.prepare('DELETE FROM church_photos WHERE id = ?').bind(itemId).run();
+
+          if (church.hero_photo_key === photo.r2_key) {
+            await env.DB.prepare("UPDATE churches SET hero_photo_key = '' WHERE slug = ?").bind(slug).run();
+          }
+          if (church.logo_photo_key === photo.r2_key) {
+            await env.DB.prepare("UPDATE churches SET logo_photo_key = '' WHERE slug = ?").bind(slug).run();
+          }
+
+          const photos = await getChurchPhotos(env, slug);
+          return jsonResponse({ ok: true, photos });
+        }
+      }
+
+      return new Response('Not found', { status: 404 });
+    } catch (err) {
+      console.error(JSON.stringify({ event: 'worker_error', path, message: String(err) }));
+      return jsonResponse({ error: 'Internal server error' }, 500);
+    }
+  }
+};

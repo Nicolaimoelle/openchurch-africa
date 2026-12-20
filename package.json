@@ -1,0 +1,21 @@
+{
+  "name": "openchurch-africa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free, ultra-lightweight church websites (Modern Smartphone + Old Nokia Lite + Pastor Whisperflow Voice & Photo Studio) on Cloudflare Workers.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply openchurch-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply openchurch-db --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5",
+    "wrangler": "^4.0.0"
+  }
+}

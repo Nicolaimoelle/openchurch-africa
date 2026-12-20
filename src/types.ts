@@ -1,0 +1,61 @@
+export type TemplateId = 'warm-community' | 'classic-sanctuary' | 'modern-worship';
+
+export interface ServiceSlot {
+  day: string;
+  time: string;
+}
+
+export interface ChurchPhoto {
+  id: string;
+  church_slug: string;
+  r2_key: string;
+  caption: string;
+  role: 'hero' | 'logo' | 'gallery';
+  size_kb: number;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface PrayerCandle {
+  id: string;
+  church_slug: string;
+  first_name: string;
+  intention: string;
+  created_at: string;
+}
+
+export interface ChurchRecord {
+  slug: string;
+  name: string;
+  denomination: string;
+  country: string;
+  city: string;
+  area: string;
+  directions: string;
+  phone: string;
+  whatsapp: string;
+  template: TemplateId;
+  accent_color: string;
+  welcome_text: string;
+  announcement: string;
+  services_json: string;
+  mpesa_paybill: string;
+  mpesa_account: string;
+  livestream_url: string;
+  show_giving: number;
+  show_livestream: number;
+  show_candles: number;
+  hero_photo_key: string;
+  logo_photo_key: string;
+  status: 'draft' | 'live';
+  pastor_pin: string;
+  custom_domain: string;
+  source_note: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Env {
+  DB: D1Database;
+  PHOTOS: R2Bucket;
+}
