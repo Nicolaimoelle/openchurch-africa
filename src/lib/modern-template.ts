@@ -411,6 +411,7 @@ export function renderChurchModernHtml(
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${robotsMeta(church)}
 <title>${escapeHtml(church.name)} — ${escapeHtml(church.city)}, ${escapeHtml(church.country)}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="description" content="${escapeHtml(church.welcome_text || `Welcome to ${church.name} in ${church.city}, ${church.country}. Service times, monthly village notices, and free prayer candles.`)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -654,8 +655,8 @@ a{color:inherit}
 }
 .audio-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
 
-/* Service Cards (3-col numbered Danish cards) */
-.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+/* Service Cards (responsive numbered Danish cards) */
+.service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
 .service-card{
   background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);
   border-radius:var(--radius-lg);padding:28px 24px;box-shadow:var(--shadow-soft);
@@ -1266,9 +1267,12 @@ a{color:inherit}
   document.documentElement.classList.add('js-reveal');
   if('IntersectionObserver' in window){
     var io=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});
-    },{threshold:0.08});
-    document.querySelectorAll('[data-reveal]').forEach(function(el){io.observe(el);});
+      entries.forEach(function(en){if(en.isIntersecting||en.boundingClientRect.top<window.innerHeight){en.target.classList.add('in');io.unobserve(en.target);}});
+    },{threshold:0.01,rootMargin:'120px 0px 120px 0px'});
+    document.querySelectorAll('[data-reveal]').forEach(function(el){
+      if(el.getBoundingClientRect().top<window.innerHeight+120){el.classList.add('in');}
+      else{io.observe(el);}
+    });
   }else{
     document.querySelectorAll('[data-reveal]').forEach(function(el){el.classList.add('in');});
   }
