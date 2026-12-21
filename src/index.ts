@@ -1,5 +1,6 @@
-import type { ChurchPhoto, ChurchRecord, Env, PrayerCandle, ServiceSlot, TemplateId } from './types';
+import type { ChurchNotice, ChurchPhoto, ChurchRecord, Env, PrayerCandle, ServiceSlot, TemplateId } from './types';
 import {
+  buildMonthlySmsBroadcast,
   buildSmsBulletin,
   buildSundayIcs,
   isLiteRequest,
@@ -10,12 +11,26 @@ import {
 import {
   renderChurchLiteHtml,
   renderChurchModernHtml,
+  renderChurchNoticesHtml,
   renderChurchPosterHtml,
   renderDirectoryHomeHtml
 } from './lib/templates';
 import { renderPastorStudioHtml } from './lib/pastor-studio';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
+
+// Lightweight in-isolate sliding-window rate limiter for public POST endpoints
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function isRateLimited(key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  const entry = rateBuckets.get(key);
+  if (!entry || now > entry.resetAt) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > maxRequests;
+}
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -48,6 +63,29 @@ async function getChurchPhotos(env: Env, slug: string): Promise<ChurchPhoto[]> {
   return res.results || [];
 }
 
+async function getChurchCandles(env: Env, slug: string): Promise<PrayerCandle[]> {
+  const res = await env.DB.prepare(
+    'SELECT * FROM prayer_candles WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30'
+  )
+    .bind(slug)
+    .all<PrayerCandle>();
+  return res.results || [];
+}
+
+async function getChurchNotices(env: Env, slug: string): Promise<ChurchNotice[]> {
+  const res = await env.DB.prepare(
+    'SELECT * FROM church_notices WHERE church_slug = ? ORDER BY pinned DESC, created_at DESC LIMIT 24'
+  )
+    .bind(slug)
+    .all<ChurchNotice>();
+  return res.results || [];
+}
+
+async function listChurches(env: Env): Promise<ChurchRecord[]> {
+  const res = await env.DB.prepare('SELECT * FROM churches ORDER BY status DESC, name ASC LIMIT 200').all<ChurchRecord>();
+  return res.results || [];
+}
+
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
   const chunk = 0x8000;
@@ -64,23 +102,12 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-async function getChurchCandles(env: Env, slug: string): Promise<PrayerCandle[]> {
-  const res = await env.DB.prepare(
-    'SELECT * FROM prayer_candles WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30'
-  )
-    .bind(slug)
-    .all<PrayerCandle>();
-  return res.results || [];
-}
-
-async function listChurches(env: Env): Promise<ChurchRecord[]> {
-  const res = await env.DB.prepare('SELECT * FROM churches ORDER BY status DESC, name ASC LIMIT 200').all<ChurchRecord>();
-  return res.results || [];
-}
-
-function checkPin(request: Request, church: ChurchRecord): boolean {
+function checkPastorAuth(request: Request, church: ChurchRecord): boolean {
   const pin = (request.headers.get('x-pastor-pin') || '').trim();
-  return Boolean(pin && pin === church.pastor_pin);
+  const key = (request.headers.get('x-pastor-key') || '').trim();
+  if (pin && pin === church.pastor_pin) return true;
+  if (key && church.magic_token && key === church.magic_token) return true;
+  return false;
 }
 
 function serializeChurchForClient(church: ChurchRecord) {
@@ -116,6 +143,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
+    const clientIp = request.headers.get('cf-connecting-ip') || 'unknown';
 
     try {
       // 1. Serve compressed church photos from R2 or D1 fallback (/media/<key>)
@@ -144,18 +172,19 @@ export default {
         });
       }
 
-      // 2. Optional Custom Domain or Subdomain routing (e.g. grace-nakuru.churchpages.org)
+      // 2. Optional Custom Domain routing
       if (path === '/' && !url.hostname.endsWith('.workers.dev') && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
         const byDomain = await getChurchByDomain(env, url.hostname.toLowerCase());
         if (byDomain) {
-          const [photos, candles] = await Promise.all([
+          const [photos, candles, notices] = await Promise.all([
             getChurchPhotos(env, byDomain.slug),
-            getChurchCandles(env, byDomain.slug)
+            getChurchCandles(env, byDomain.slug),
+            getChurchNotices(env, byDomain.slug)
           ]);
           const justLit = url.searchParams.get('lit') === '1';
           const html = isLiteRequest(request, url)
-            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit)
-            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit);
+            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices)
+            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices);
           return htmlResponse(html);
         }
       }
@@ -166,10 +195,13 @@ export default {
         return htmlResponse(renderDirectoryHomeHtml(churches));
       }
 
-      // 4a. Light a Free Prayer Candle (works on Modern Smartphones AND Old Nokias with 0 JS!)
+      // 4a. Light a Free Prayer Candle (JSON for smooth smartphone lighting, 303 redirect for Old Nokia 0-JS)
       const candlePostMatch = path.match(/^\/c\/([a-z0-9-]+)\/candle$/);
       if (candlePostMatch && request.method === 'POST') {
         const slug = candlePostMatch[1];
+        if (isRateLimited(`candle:${slug}:${clientIp}`, 10, 60_000)) {
+          return jsonResponse({ error: 'Please wait a moment before lighting another candle.' }, 429);
+        }
         const church = await getChurch(env, slug);
         if (!church || !church.show_candles) return new Response('Not found', { status: 404 });
 
@@ -179,24 +211,61 @@ export default {
         const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
         await env.DB.prepare(
-          'INSERT INTO prayer_candles (id, church_slug, first_name, intention) VALUES (?, ?, ?, ?)'
+          'INSERT INTO prayer_candles (id, church_slug, first_name, intention, amen_count) VALUES (?, ?, ?, ?, 0)'
         )
           .bind(id, slug, firstName, intention)
           .run();
+
+        if ((request.headers.get('accept') || '').includes('application/json')) {
+          const countRow = await env.DB.prepare('SELECT COUNT(*) as total FROM prayer_candles WHERE church_slug = ?')
+            .bind(slug)
+            .first<{ total: number }>();
+          return jsonResponse({
+            ok: true,
+            total: countRow?.total || 1,
+            candle: { id, first_name: firstName, intention, amen_count: 0 }
+          });
+        }
 
         const liteSuffix = url.searchParams.get('lite') === '1' ? '&lite=1' : '';
         return Response.redirect(`${url.origin}/c/${slug}?lit=1${liteSuffix}#prayer-candle`, 303);
       }
 
-      // 4b. Public Church Routes: /c/:slug, /c/:slug/poster, /c/:slug/calendar.ics
-      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(poster|calendar\.ics))?$/);
+      // 4b. Tap "Amen" on a Prayer Candle (works inline on smartphones AND 0-JS on Old Nokias)
+      const amenMatch = path.match(/^\/c\/([a-z0-9-]+)\/candle\/([a-zA-Z0-9_-]+)\/amen$/);
+      if (amenMatch && request.method === 'POST') {
+        const [, slug, candleId] = amenMatch;
+        if (isRateLimited(`amen:${candleId}:${clientIp}`, 5, 60_000)) {
+          return jsonResponse({ error: 'Already prayed Amen' }, 429);
+        }
+        await env.DB.prepare('UPDATE prayer_candles SET amen_count = amen_count + 1 WHERE id = ? AND church_slug = ?')
+          .bind(candleId, slug)
+          .run();
+        const updated = await env.DB.prepare('SELECT amen_count FROM prayer_candles WHERE id = ? AND church_slug = ?')
+          .bind(candleId, slug)
+          .first<{ amen_count: number }>();
+
+        if ((request.headers.get('accept') || '').includes('application/json')) {
+          return jsonResponse({ ok: true, amen_count: updated?.amen_count || 1 });
+        }
+        const liteSuffix = url.searchParams.get('lite') === '1' ? '?lite=1' : '';
+        return Response.redirect(`${url.origin}/c/${slug}${liteSuffix}#prayer-candle`, 303);
+      }
+
+      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/calendar.ics
+      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|calendar\.ics))?$/);
       if (churchMatch && request.method === 'GET') {
         const [, slug, sub] = churchMatch;
         const church = await getChurch(env, slug);
         if (!church) return new Response('Church not found', { status: 404 });
 
+        if (sub === 'notices') {
+          const notices = await getChurchNotices(env, slug);
+          return htmlResponse(renderChurchNoticesHtml(church, notices, isLiteRequest(request, url)));
+        }
         if (sub === 'poster') {
-          return htmlResponse(renderChurchPosterHtml(church, `${url.origin}/c/${church.slug}`));
+          const notices = await getChurchNotices(env, slug);
+          return htmlResponse(renderChurchPosterHtml(church, `${url.origin}/c/${church.slug}`, notices));
         }
         if (sub === 'calendar.ics') {
           return new Response(buildSundayIcs(church), {
@@ -207,26 +276,38 @@ export default {
           });
         }
 
-        const [photos, candles] = await Promise.all([getChurchPhotos(env, slug), getChurchCandles(env, slug)]);
+        const [photos, candles, notices] = await Promise.all([
+          getChurchPhotos(env, slug),
+          getChurchCandles(env, slug),
+          getChurchNotices(env, slug)
+        ]);
         const justLit = url.searchParams.get('lit') === '1';
         const html = isLiteRequest(request, url)
-          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit)
-          : renderChurchModernHtml(church, photos, url.origin, candles, justLit);
+          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices)
+          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices);
         return htmlResponse(html);
       }
 
-      // 5. Pastor Whisperflow Studio: /manage/:slug
+      // 5. Pastor Whisperflow Studio: /manage/:slug (supports ?key=<magic_token>)
       const manageMatch = path.match(/^\/manage\/([a-z0-9-]+)$/);
       if (manageMatch && request.method === 'GET') {
         const slug = manageMatch[1];
         const church = await getChurch(env, slug);
         if (!church) return new Response('Church not found', { status: 404 });
-        const photos = await getChurchPhotos(env, slug);
-        return htmlResponse(renderPastorStudioHtml(church, photos, url.origin));
+        const [photos, notices, candles] = await Promise.all([
+          getChurchPhotos(env, slug),
+          getChurchNotices(env, slug),
+          getChurchCandles(env, slug)
+        ]);
+        const magicKey = (url.searchParams.get('key') || '').trim();
+        return htmlResponse(renderPastorStudioHtml(church, photos, url.origin, notices, candles, magicKey));
       }
 
-      // 6. API: Fellow Pastor Referrals (public intake)
+      // 6. API: Fellow Pastor Referrals (public intake, rate-limited)
       if (path === '/api/referrals' && request.method === 'POST') {
+        if (isRateLimited(`referral:${clientIp}`, 10, 60_000)) {
+          return jsonResponse({ error: 'Too many requests' }, 429);
+        }
         const body = (await request.json()) as Record<string, string>;
         const churchName = String(body.church_name || '').trim().slice(0, 120);
         const city = String(body.city || '').trim().slice(0, 80);
@@ -245,13 +326,15 @@ export default {
         return jsonResponse({ ok: true, id }, 201);
       }
 
-      // 7. API: Church Pastor Studio endpoints (PIN-protected)
-      const apiMatch = path.match(/^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos)(?:\/([a-zA-Z0-9_-]+))?$/);
+      // 7. API: Church Pastor Studio endpoints (PIN or Magic Key protected)
+      const apiMatch = path.match(
+        /^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos|notices|candles)(?:\/([a-zA-Z0-9_-]+))?$/
+      );
       if (apiMatch) {
         const [, slug, action, itemId] = apiMatch;
         const church = await getChurch(env, slug);
         if (!church) return jsonResponse({ error: 'Church not found' }, 404);
-        if (!checkPin(request, church)) return jsonResponse({ error: 'Invalid Pastor PIN' }, 401);
+        if (!checkPastorAuth(request, church)) return jsonResponse({ error: 'Invalid Pastor PIN or Magic Key' }, 401);
 
         if (action === 'verify-pin' && request.method === 'POST') {
           return jsonResponse({ ok: true });
@@ -263,6 +346,51 @@ export default {
             .run();
           console.log(JSON.stringify({ event: 'church_approved', slug }));
           return jsonResponse({ ok: true, status: 'live' });
+        }
+
+        if (action === 'notices' && request.method === 'POST') {
+          const body = (await request.json()) as Record<string, string>;
+          const title = String(body.title || '').trim().slice(0, 90);
+          const eventDate = String(body.event_date || '').trim().slice(0, 40);
+          const monthLabel = String(body.month_label || '').trim().slice(0, 30);
+          const noticeBody = String(body.body || '').trim().slice(0, 300);
+          if (!title) return jsonResponse({ error: 'Notice title is required' }, 400);
+
+          const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+          await env.DB.prepare(
+            'INSERT INTO church_notices (id, church_slug, month_label, title, body, event_date, pinned) VALUES (?, ?, ?, ?, ?, ?, 1)'
+          )
+            .bind(id, slug, monthLabel, title, noticeBody, eventDate)
+            .run();
+          await env.DB.prepare("UPDATE churches SET updated_at = datetime('now') WHERE slug = ?").bind(slug).run();
+
+          const notices = await getChurchNotices(env, slug);
+          return jsonResponse({
+            ok: true,
+            id,
+            notices,
+            monthlySmsParts: buildMonthlySmsBroadcast(church, notices)
+          }, 201);
+        }
+
+        if (action === 'notices' && request.method === 'DELETE' && itemId) {
+          await env.DB.prepare('DELETE FROM church_notices WHERE id = ? AND church_slug = ?')
+            .bind(itemId, slug)
+            .run();
+          const notices = await getChurchNotices(env, slug);
+          return jsonResponse({
+            ok: true,
+            notices,
+            monthlySmsParts: buildMonthlySmsBroadcast(church, notices)
+          });
+        }
+
+        if (action === 'candles' && request.method === 'DELETE' && itemId) {
+          await env.DB.prepare('DELETE FROM prayer_candles WHERE id = ? AND church_slug = ?')
+            .bind(itemId, slug)
+            .run();
+          const candles = await getChurchCandles(env, slug);
+          return jsonResponse({ ok: true, candles });
         }
 
         if (action === 'update' && request.method === 'POST') {

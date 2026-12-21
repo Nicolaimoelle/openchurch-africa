@@ -21,6 +21,18 @@ export interface PrayerCandle {
   church_slug: string;
   first_name: string;
   intention: string;
+  amen_count: number;
+  created_at: string;
+}
+
+export interface ChurchNotice {
+  id: string;
+  church_slug: string;
+  month_label: string;
+  title: string;
+  body: string;
+  event_date: string;
+  pinned: number;
   created_at: string;
 }
 
@@ -49,6 +61,7 @@ export interface ChurchRecord {
   logo_photo_key: string;
   status: 'draft' | 'live';
   pastor_pin: string;
+  magic_token: string;
   custom_domain: string;
   source_note: string;
   created_at: string;

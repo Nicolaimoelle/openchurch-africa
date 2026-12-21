@@ -1,21 +1,21 @@
-import type { ChurchPhoto, ChurchRecord, PrayerCandle, TemplateId } from '../types';
+import type { ChurchNotice, ChurchPhoto, ChurchRecord, PrayerCandle, TemplateId } from '../types';
 import {
   cleanTelHref,
   cleanWhatsAppHref,
   escapeHtml,
+  formatLastUpdated,
   parseServices,
   sanitizeUrl
 } from './lite-detect';
+import { icons } from './icons';
 
 interface ThemePalette {
   label: string;
   heroGrad: string;
-  heroGlow: string;
   pageBg: string;
   cardBg: string;
   cardBorder: string;
   accent: string;
-  accentDark: string;
   accentSoft: string;
   accentBorder: string;
   ink: string;
@@ -29,52 +29,46 @@ const TEMPLATES: Record<TemplateId, ThemePalette> = {
   'warm-community': {
     label: 'Warm Community',
     heroGrad: 'radial-gradient(120% 90% at 80% 0%, #9a3412 0%, #5c2210 48%, #2a1008 100%)',
-    heroGlow: 'rgba(251, 146, 60, 0.28)',
     pageBg: '#fbf8f3',
     cardBg: '#ffffff',
     cardBorder: '#ebe2d5',
     accent: '#c2590a',
-    accentDark: '#9a3412',
     accentSoft: '#fff5e6',
     accentBorder: '#f4d3a1',
     ink: '#1c1917',
     muted: '#57534e',
     serifTitle: false,
-    archStroke: 'rgba(254, 215, 170, 0.22)',
+    archStroke: 'rgba(254, 215, 170, 0.24)',
     darkSurface: false
   },
   'classic-sanctuary': {
     label: 'Classic Sanctuary',
     heroGrad: 'radial-gradient(120% 90% at 50% 0%, #1e3a6d 0%, #122241 55%, #091224 100%)',
-    heroGlow: 'rgba(212, 175, 55, 0.22)',
     pageBg: '#f7f5f0',
     cardBg: '#ffffff',
     cardBorder: '#e3dfd4',
     accent: '#9c7328',
-    accentDark: '#7a5718',
     accentSoft: '#f6f1e4',
     accentBorder: '#dccba4',
     ink: '#111827',
     muted: '#4b5563',
     serifTitle: true,
-    archStroke: 'rgba(234, 206, 138, 0.24)',
+    archStroke: 'rgba(234, 206, 138, 0.26)',
     darkSurface: false
   },
   'modern-worship': {
     label: 'Modern Worship & Youth',
     heroGrad: 'radial-gradient(120% 90% at 85% 5%, #065f46 0%, #052e23 52%, #031510 100%)',
-    heroGlow: 'rgba(52, 211, 153, 0.24)',
     pageBg: '#09110f',
     cardBg: '#101d19',
     cardBorder: '#1d342d',
     accent: '#10b981',
-    accentDark: '#059669',
     accentSoft: 'rgba(16, 185, 129, 0.12)',
     accentBorder: 'rgba(16, 185, 129, 0.32)',
     ink: '#f0fdf4',
     muted: '#a7c4b8',
     serifTitle: false,
-    archStroke: 'rgba(110, 231, 183, 0.18)',
+    archStroke: 'rgba(110, 231, 183, 0.2)',
     darkSurface: true
   }
 };
@@ -82,7 +76,7 @@ const TEMPLATES: Record<TemplateId, ThemePalette> = {
 function getPalette(church: ChurchRecord): ThemePalette {
   const base = TEMPLATES[church.template] || TEMPLATES['warm-community'];
   const customAccent = /^#[0-9a-fA-F]{6}$/.test(church.accent_color || '') ? church.accent_color : '';
-  return customAccent ? { ...base, accent: customAccent, accentDark: customAccent } : base;
+  return customAccent ? { ...base, accent: customAccent } : base;
 }
 
 function robotsMeta(church: ChurchRecord): string {
@@ -93,22 +87,35 @@ function robotsMeta(church: ChurchRecord): string {
 
 /**
  * ULTRA-LITE OLD NOKIA / OPERA MINI VIEW (~11 KB, 0 KB JS, 0 images).
- * Renders cleanly on 240x320 keypad browsers and 2G connections.
+ * Includes Monthly Village Noticeboard, Last Updated stamp, and 0-JS Prayer Candle + Amen forms.
  */
 export function renderChurchLiteHtml(
   church: ChurchRecord,
   canonicalUrl: string,
   candles: PrayerCandle[] = [],
-  candleJustLit = false
+  candleJustLit = false,
+  notices: ChurchNotice[] = []
 ): string {
   const services = parseServices(church.services_json);
   const telHref = cleanTelHref(church.phone);
   const liveUrl = sanitizeUrl(church.livestream_url);
+  const updatedText = formatLastUpdated(church.updated_at);
 
   const servicesHtml =
     services.length > 0
       ? services.map((s) => `<li><b>${escapeHtml(s.day)}:</b> ${escapeHtml(s.time)}</li>`).join('')
       : '<li>Service times will be confirmed by the pastor soon.</li>';
+
+  const noticesHtml =
+    notices.length > 0
+      ? `<hr><h2>MONTHLY VILLAGE NOTICEBOARD</h2><ul>${notices
+          .slice(0, 6)
+          .map(
+            (n) =>
+              `<li><b>${escapeHtml(n.title)}</b>${n.event_date ? ` (${escapeHtml(n.event_date)})` : ''}${n.body ? `<br>${escapeHtml(n.body)}` : ''}</li>`
+          )
+          .join('')}</ul><p><a href="/c/${escapeHtml(church.slug)}/notices?lite=1">View All Monthly Notices</a></p>`
+      : '';
 
   const givingHtml =
     church.show_giving && (church.mpesa_paybill || church.mpesa_account)
@@ -135,7 +142,7 @@ ${
         .slice(0, 5)
         .map(
           (c) =>
-            `<li><b>${escapeHtml(c.first_name || 'Anonymous')}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ' lit a candle'}</li>`
+            `<li><b>${escapeHtml(c.first_name || 'Anonymous')}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ' lit a candle'} <form method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1" style="display:inline"><button type="submit" class="sm">Amen (${c.amen_count || 0})</button></form></li>`
         )
         .join('')}</ul>`
     : ''
@@ -149,12 +156,13 @@ ${
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${robotsMeta(church)}
 <title>${escapeHtml(church.name)} - ${escapeHtml(church.city)}</title>
-<style>body{font-family:sans-serif;background:#fff;color:#000;margin:10px;line-height:1.45;font-size:15px}h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}p,ul{margin:4px 0 8px}ul{padding-left:18px}.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:bold;margin:4px 4px 4px 0}hr{border:0;border-top:1px solid #888;margin:12px 0}.foot{font-size:12px;color:#444}</style>
+<style>body{font-family:sans-serif;background:#fff;color:#000;margin:10px;line-height:1.45;font-size:15px}h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}p,ul{margin:4px 0 8px}ul{padding-left:18px}.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:bold;margin:4px 4px 4px 0}.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}hr{border:0;border-top:1px solid #888;margin:12px 0}.foot{font-size:12px;color:#444}</style>
 </head>
 <body>
 <h1>${escapeHtml(church.name)}</h1>
-<p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (Lite View)</p>
+<p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (Lite View · Updated ${escapeHtml(updatedText)})</p>
 ${church.announcement ? `<div class="box"><b>THIS WEEK:</b><br>${escapeHtml(church.announcement)}</div>` : ''}
+${noticesHtml}
 <h2>SERVICE TIMES</h2>
 <ul>${servicesHtml}</ul>
 <h2>HOW TO FIND US</h2>
@@ -174,7 +182,7 @@ function renderMiniCandleSvg(index: number): string {
   const delay = ((index % 5) * 0.35).toFixed(2);
   const height = 22 + (index % 3) * 5;
   return `<svg class="altar-candle" width="26" height="46" viewBox="0 0 26 46" aria-hidden="true">
-    <ellipse cx="13" cy="11" rx="9" ry="9" fill="#fbbf24" opacity="0.22"/>
+    <ellipse cx="13" cy="11" rx="9" ry="9" fill="#fbbf24" opacity="0.24"/>
     <path class="flame" style="animation-delay:${delay}s" d="M13 3 C16 7.5, 16.5 12, 13 15.5 C9.5 12, 10 7.5, 13 3 Z" fill="#f59e0b"/>
     <path d="M13 7.5 C14.5 10, 14.5 12.5, 13 14.5 C11.5 12.5, 11.5 10, 13 7.5 Z" fill="#fef3c7"/>
     <rect x="12.3" y="15.5" width="1.4" height="3" fill="#78716c"/>
@@ -183,15 +191,16 @@ function renderMiniCandleSvg(index: number): string {
 }
 
 /**
- * STUNNING MODERN SMARTPHONE & DESKTOP VIEW (~35-45 KB, 0 external CDNs, pure CSS + inline SVG).
- * Editorial typography, atmospheric sanctuary hero, glowing Prayer Candle altar, and sticky mobile dock.
+ * STUNNING MODERN SMARTPHONE & DESKTOP VIEW — Zero raw emojis, bespoke SVG craft,
+ * Monthly Village Noticeboard, Smooth In-Place Prayer Candle + Amen counter.
  */
 export function renderChurchModernHtml(
   church: ChurchRecord,
   photos: ChurchPhoto[],
   origin: string,
   candles: PrayerCandle[] = [],
-  candleJustLit = false
+  candleJustLit = false,
+  notices: ChurchNotice[] = []
 ): string {
   const p = getPalette(church);
   const services = parseServices(church.services_json);
@@ -200,6 +209,7 @@ export function renderChurchModernHtml(
   const liveUrl = sanitizeUrl(church.livestream_url);
   const mapsQuery = encodeURIComponent(`${church.name}, ${church.area || church.city}, ${church.country}`);
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+  const updatedText = formatLastUpdated(church.updated_at);
 
   const galleryPhotos = photos.filter((ph) => ph.role === 'gallery');
   const heroUrl = church.hero_photo_key ? `/media/${encodeURIComponent(church.hero_photo_key)}` : '';
@@ -217,8 +227,33 @@ export function renderChurchModernHtml(
           )
           .join('')}</div>`
       : `<div class="empty-note">
-          <span>Service times are ready to be confirmed by the pastor via the 1-tap Voice Studio.</span>
+          <span>Service times will appear here as soon as the pastor confirms them via the Voice Studio.</span>
         </div>`;
+
+  const noticesHtml =
+    notices.length > 0
+      ? `<section id="notices" class="card">
+          <div class="card-head">
+            <h2 class="head-ico">${icons.megaphone(15)} Monthly Village Noticeboard</h2>
+            <a class="link-sm" href="/c/${escapeHtml(church.slug)}/notices">All Notices &rarr;</a>
+          </div>
+          <div class="notice-list">
+            ${notices
+              .slice(0, 4)
+              .map(
+                (n) => `
+              <article class="notice-item">
+                <div class="notice-item-top">
+                  <strong>${escapeHtml(n.title)}</strong>
+                  ${n.event_date ? `<span class="date-pill">${escapeHtml(n.event_date)}</span>` : n.month_label ? `<span class="date-pill">${escapeHtml(n.month_label)}</span>` : ''}
+                </div>
+                ${n.body ? `<p class="muted" style="margin-top:4px">${escapeHtml(n.body)}</p>` : ''}
+              </article>`
+              )
+              .join('')}
+          </div>
+        </section>`
+      : '';
 
   const galleryHtml =
     galleryPhotos.length > 0
@@ -231,16 +266,16 @@ export function renderChurchModernHtml(
           </figure>`
           )
           .join('')}</div>`
-      : `<div class="photo-slots">
-          <div class="slot-box">
-            <div class="slot-icon">🏛️</div>
-            <strong>Church Building</strong>
-            <span>Real photo uploaded by pastor</span>
+      : `<div class="arch-frames">
+          <div class="arch-frame">
+            <div class="arch-ico">${icons.sanctuary(24)}</div>
+            <strong>Our Sanctuary</strong>
+            <span>Real church photo uploaded by pastor</span>
           </div>
-          <div class="slot-box">
-            <div class="slot-icon">🙌</div>
-            <strong>Sunday Worship</strong>
-            <span>Zero stock photos used</span>
+          <div class="arch-frame">
+            <div class="arch-ico">${icons.community(24)}</div>
+            <strong>Sunday Fellowship</strong>
+            <span>Real congregation photos · Zero stock images</span>
           </div>
         </div>`;
 
@@ -283,37 +318,46 @@ export function renderChurchModernHtml(
             <p class="sanctuary-sub">Always free for everyone—light a candle for your family, healing, gratitude, or peace from anywhere in the world.</p>
           </div>
           <div class="candle-counter">
-            <strong>${candles.length}</strong>
-            <span>${candles.length === 1 ? 'Candle Lit' : 'Candles Lit'}</span>
+            <strong id="candle-count-num">${candles.length}</strong>
+            <span id="candle-count-lbl">${candles.length === 1 ? 'Candle Lit' : 'Candles Lit'}</span>
           </div>
         </div>
 
         <div class="altar-shelf" aria-hidden="true">
-          <div class="altar-row">${altarCandlesSvg}</div>
+          <div id="altar-row" class="altar-row">${altarCandlesSvg}</div>
           <div class="altar-ledge"></div>
         </div>
 
-        ${candleJustLit ? `<div class="candle-lit-msg">🕯️ Your candle is now burning in prayer. May grace and peace surround you.</div>` : ''}
+        <div id="candle-lit-banner" class="candle-lit-msg" style="${candleJustLit ? '' : 'display:none'}">
+          Your candle is now burning in prayer. May grace and peace surround you.
+        </div>
 
-        <form class="candle-form" method="POST" action="/c/${escapeHtml(church.slug)}/candle">
+        <form id="candle-form" class="candle-form" method="POST" action="/c/${escapeHtml(church.slug)}/candle">
           <div class="candle-inputs">
             <input type="text" name="first_name" maxlength="40" placeholder="Your first name (optional — or leave anonymous)">
             <input type="text" name="intention" maxlength="120" placeholder="Short prayer intention (optional, e.g. Peace for my family)">
           </div>
-          <button type="submit" class="candle-submit">🕯️ Light a Free Prayer Candle</button>
+          <button id="candle-submit-btn" type="submit" class="candle-submit">${icons.candle(16)} Light a Free Prayer Candle</button>
         </form>
 
-        ${
-          candles.length > 0
-            ? `<ul class="candle-list">${candles
-                .slice(0, 6)
-                .map(
-                  (c) =>
-                    `<li><span class="c-dot">🕯️</span><span><strong>${escapeHtml(c.first_name || 'Anonymous')}</strong>${c.intention ? ` — ${escapeHtml(c.intention)}` : ' lit a candle in prayer'}</span></li>`
-                )
-                .join('')}</ul>`
-            : `<p class="candle-empty-hint">Be the first to light a prayer candle at ${escapeHtml(church.name)} today.</p>`
-        }
+        <ul id="candle-list" class="candle-list" style="${candles.length > 0 ? '' : 'display:none'}">
+          ${candles
+            .slice(0, 6)
+            .map(
+              (c) => `
+            <li>
+              <div class="c-text">
+                <span class="c-ico">${icons.candle(14)}</span>
+                <span><strong>${escapeHtml(c.first_name || 'Anonymous')}</strong>${c.intention ? ` — ${escapeHtml(c.intention)}` : ' lit a candle in prayer'}</span>
+              </div>
+              <form class="amen-form" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen">
+                <button type="submit" class="amen-btn" data-candle-id="${escapeHtml(c.id)}">${icons.amen(12)} Amen <span class="amen-num">${c.amen_count || 0}</span></button>
+              </form>
+            </li>`
+            )
+            .join('')}
+        </ul>
+        <p id="candle-empty-hint" class="candle-empty-hint" style="${candles.length > 0 ? 'display:none' : ''}">Be the first to light a prayer candle at ${escapeHtml(church.name)} today.</p>
       </section>`
     : '';
 
@@ -328,13 +372,13 @@ ${robotsMeta(church)}
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:${p.pageBg};color:${p.ink};line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:84px}
-.hero{background:${p.heroGrad};color:#fff;padding:24px 16px 44px;position:relative;overflow:hidden}
-.hero-arch{position:absolute;inset:0;pointer-events:none;opacity:.9}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:${p.pageBg};color:${p.ink};line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:90px}
+.hero{background:${p.heroGrad};color:#fff;padding:24px 16px 46px;position:relative;overflow:hidden}
+.hero-arch{position:absolute;inset:0;pointer-events:none;opacity:.92}
 .hero-inner{max-width:740px;margin:0 auto;position:relative;z-index:2}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px;font-size:12px}
 .topbar-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);color:#fff;font-weight:600}
-.topbar-link{color:rgba(255,255,255,.85);text-decoration:none;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08)}
+.topbar-link{color:rgba(255,255,255,.88);text-decoration:none;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
 .hero-cover{width:100%;max-height:280px;object-fit:cover;border-radius:20px;margin-bottom:20px;border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 40px rgba(0,0,0,.32);display:block}
 .brand-row{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .logo{width:56px;height:56px;border-radius:16px;object-fit:cover;background:#fff;border:2px solid rgba(255,255,255,.35);box-shadow:0 8px 20px rgba(0,0,0,.25);flex-shrink:0}
@@ -350,31 +394,38 @@ h1{margin:4px 0 10px;font-size:clamp(28px,5.5vw,40px);line-height:1.12;${p.serif
 .wrap{max-width:740px;margin:-22px auto 0;padding:0 16px;position:relative;z-index:3}
 .stack{display:flex;flex-direction:column;gap:16px}
 .notice{background:${p.accentSoft};border:1px solid ${p.accentBorder};border-radius:20px;padding:18px 20px;box-shadow:0 10px 28px rgba(0,0,0,${p.darkSurface ? '.28' : '.06'})}
-.notice-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:${p.accent};margin-bottom:6px}
+.notice-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.notice-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:${p.accent}}
+.updated-tag{font-size:11px;color:${p.muted};font-weight:600}
 .notice p{margin:0;font-size:15px;font-weight:600;line-height:1.5}
 .card{background:${p.cardBg};border:1px solid ${p.cardBorder};border-radius:20px;padding:20px;box-shadow:0 6px 24px rgba(0,0,0,${p.darkSurface ? '.22' : '.04'})}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:${p.muted}}
-.link-sm{font-size:13px;font-weight:700;color:${p.accent};text-decoration:none}
+.head-ico{display:inline-flex;align-items:center;gap:6px}
+.link-sm{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:${p.accent};text-decoration:none}
 .svc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .svc-tile{padding:12px 14px;border-radius:14px;background:${p.darkSurface ? 'rgba(255,255,255,.04)' : p.pageBg};border:1px solid ${p.cardBorder};display:flex;flex-direction:column;gap:3px}
 .svc-day{font-size:13px;color:${p.muted};font-weight:600}
 .svc-time{font-size:17px;color:${p.accent};font-weight:800;font-variant-numeric:tabular-nums}
-.empty-note{padding:14px;border-radius:14px;border:1px dashed ${p.cardBorder};font-size:13px;color:${p.muted}}
+.empty-note{padding:14px;border-radius:14px;border:1px solid ${p.cardBorder};background:${p.darkSurface ? 'rgba(255,255,255,.03)' : p.pageBg};font-size:13px;color:${p.muted}}
 .welcome-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid ${p.cardBorder}}
 .w-item{font-size:12px;color:${p.muted};line-height:1.35}
 .w-item strong{display:block;color:${p.ink};font-size:13px;margin-bottom:2px}
+.notice-list{display:flex;flex-direction:column;gap:10px}
+.notice-item{padding:13px 14px;border-radius:14px;background:${p.darkSurface ? 'rgba(255,255,255,.04)' : p.pageBg};border:1px solid ${p.cardBorder}}
+.notice-item-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.date-pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:${p.accentSoft};color:${p.accent};white-space:nowrap}
 .photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .photo-wide{grid-column:1 / -1}
 .photo-card{margin:0;border-radius:14px;overflow:hidden;border:1px solid ${p.cardBorder};background:${p.cardBg}}
 .photo-card img{width:100%;height:175px;object-fit:cover;display:block}
 .photo-wide img{height:230px}
 .photo-card figcaption{padding:9px 11px;font-size:12px;color:${p.muted};font-weight:500}
-.photo-slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.slot-box{border:1px dashed ${p.cardBorder};border-radius:14px;padding:18px 12px;text-align:center;background:${p.darkSurface ? 'rgba(255,255,255,.03)' : p.pageBg};display:flex;flex-direction:column;align-items:center;gap:4px}
-.slot-icon{font-size:22px}
-.slot-box strong{font-size:13px;color:${p.ink}}
-.slot-box span{font-size:12px;color:${p.muted}}
+.arch-frames{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.arch-frame{border:1px solid ${p.cardBorder};border-radius:20px 20px 14px 14px;padding:22px 14px;text-align:center;background:linear-gradient(180deg,${p.darkSurface ? 'rgba(255,255,255,.05)' : p.accentSoft} 0%,${p.cardBg} 100%);display:flex;flex-direction:column;align-items:center;gap:6px}
+.arch-ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:${p.darkSurface ? 'rgba(255,255,255,.08)' : '#fff'};color:${p.accent};border:1px solid ${p.cardBorder}}
+.arch-frame strong{font-size:13px;color:${p.ink}}
+.arch-frame span{font-size:12px;color:${p.muted}}
 
 /* Glowing Prayer Candle Sanctuary */
 .sanctuary-card{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px;background:radial-gradient(110% 90% at 50% 0%, #2c1b0e 0%, #170e08 60%, #0d0805 100%);color:#fef3c7;border:1px solid rgba(251,191,36,.28);box-shadow:0 18px 40px rgba(0,0,0,.28)}
@@ -397,10 +448,15 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
 .candle-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .candle-form input{width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(251,191,36,.26);background:rgba(255,255,255,.08);color:#fffbeb;font-size:14px}
 .candle-form input::placeholder{color:rgba(254,243,199,.52)}
-.candle-submit{width:100%;padding:13px 16px;border-radius:12px;border:0;background:linear-gradient(135deg,#f59e0b,#d97706);color:#1c1917;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(245,158,11,.28)}
+.candle-submit{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 16px;border-radius:12px;border:0;background:linear-gradient(135deg,#f59e0b,#d97706);color:#1c1917;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(245,158,11,.28)}
 .candle-list{list-style:none;padding:0;margin:14px 0 0;border-top:1px solid rgba(251,191,36,.18)}
-.candle-list li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid rgba(251,191,36,.1);font-size:13px;color:rgba(254,243,199,.92)}
+.candle-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(251,191,36,.1);font-size:13px;color:rgba(254,243,199,.92)}
 .candle-list li:last-child{border-bottom:0;padding-bottom:0}
+.c-text{display:flex;align-items:flex-start;gap:7px;min-width:0}
+.c-ico{color:#fbbf24;margin-top:2px;flex-shrink:0}
+.amen-form{margin:0;flex-shrink:0}
+.amen-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.1);color:#fde68a;font-size:11px;font-weight:700;cursor:pointer}
+.amen-btn.done{background:rgba(251,191,36,.28);color:#fffbeb}
 .candle-empty-hint{margin:12px 0 0;font-size:12px;color:rgba(254,243,199,.68);text-align:center}
 
 .muted{color:${p.muted};font-size:14px;margin:0}
@@ -416,10 +472,10 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
 .footer a{color:${p.accent};text-decoration:none;font-weight:700}
 
 /* Sticky Mobile Action Dock */
-.mobile-dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),460px);background:${p.darkSurface ? 'rgba(16,29,25,.92)' : 'rgba(28,25,23,.92)'};backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;z-index:40;box-shadow:0 12px 32px rgba(0,0,0,.32)}
-.dock-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 4px;border-radius:12px;color:#fff;text-decoration:none;font-size:11px;font-weight:700}
+.mobile-dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),460px);background:${p.darkSurface ? 'rgba(16,29,25,.94)' : 'rgba(28,25,23,.94)'};backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;z-index:40;box-shadow:0 12px 32px rgba(0,0,0,.32)}
+.dock-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 4px;border-radius:12px;color:#fff;text-decoration:none;font-size:11px;font-weight:700}
 .dock-btn.dock-hi{background:${p.accent}}
-@media(max-width:560px){.welcome-strip,.candle-inputs,.photo-slots{grid-template-columns:1fr}}
+@media(max-width:560px){.welcome-strip,.candle-inputs,.arch-frames{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -430,7 +486,7 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
   </svg>
   <div class="hero-inner">
     <div class="topbar">
-      <span class="topbar-pill">${church.status === 'live' ? '✦ Official Church Page' : '✦ Free Draft Preview'} · ${escapeHtml(church.city)}</span>
+      <span class="topbar-pill">${church.status === 'live' ? 'Official Church Page' : 'Free Draft Preview'} · ${escapeHtml(church.city)}</span>
       <a class="topbar-link" href="${escapeHtml(origin)}/c/${escapeHtml(church.slug)}?lite=1">Nokia Lite (11 KB)</a>
     </div>
 
@@ -447,10 +503,10 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
     <p class="sub">${escapeHtml(church.welcome_text || `Welcome to ${church.name} in ${church.city}, ${church.country}. Come as you are this Sunday.`)}</p>
 
     <div class="cta-row">
-      ${telHref ? `<a class="btn btn-primary" href="tel:${escapeHtml(telHref)}">📞 Call Church</a>` : ''}
-      ${waHref ? `<a class="btn btn-wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : ''}
-      <a class="btn btn-glass" href="#prayer-candle">🕯️ Light a Candle</a>
-      <a class="btn btn-glass" href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer">📍 Directions</a>
+      ${telHref ? `<a class="btn btn-primary" href="tel:${escapeHtml(telHref)}">${icons.phone(16)} Call Church</a>` : ''}
+      ${waHref ? `<a class="btn btn-wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">${icons.whatsapp(16)} WhatsApp</a>` : ''}
+      <a class="btn btn-glass" href="#prayer-candle">${icons.candle(16)} Light a Candle</a>
+      <a class="btn btn-glass" href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer">${icons.mapPin(16)} Directions</a>
     </div>
   </div>
 </header>
@@ -460,22 +516,27 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
     ${
       church.announcement
         ? `<section class="notice">
-            <div class="notice-label">✦ This Week at ${escapeHtml(church.name)}</div>
+            <div class="notice-top">
+              <span class="notice-label">${icons.megaphone(14)} This Week at ${escapeHtml(church.name)}</span>
+              <span class="updated-tag">Updated ${escapeHtml(updatedText)}</span>
+            </div>
             <p>${escapeHtml(church.announcement)}</p>
           </section>`
         : ''
     }
 
+    ${noticesHtml}
+
     <section class="card">
       <div class="card-head">
-        <h2>Worship &amp; Service Times</h2>
+        <h2 class="head-ico">${icons.calendar(15)} Worship &amp; Service Times</h2>
         <a class="link-sm" href="/c/${escapeHtml(church.slug)}/calendar.ics">+ Add to Calendar</a>
       </div>
       ${servicesHtml}
       <div class="welcome-strip">
         <div class="w-item"><strong>Come As You Are</strong>Warm welcome for first-time visitors</div>
         <div class="w-item"><strong>Families Welcome</strong>Children, youth &amp; elders together</div>
-        <div class="w-item"><strong>Works on Any Phone</strong>Fast on 3G &amp; Old Nokia Lite</div>
+        <div class="w-item"><strong>Any Phone Ready</strong>Fast on 3G &amp; Old Nokia Lite</div>
       </div>
     </section>
 
@@ -491,7 +552,7 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
 
     <section class="card">
       <div class="card-head">
-        <h2>How to Find Us</h2>
+        <h2 class="head-ico">${icons.mapPin(15)} How to Find Us</h2>
       </div>
       <p class="muted">${escapeHtml(church.directions || church.area || `${church.city}, ${church.country}`)}</p>
       ${church.phone ? `<p style="margin:10px 0 0;font-size:14px"><strong>Phone:</strong> <a class="link-sm" href="tel:${escapeHtml(telHref)}">${escapeHtml(church.phone)}</a></p>` : ''}
@@ -506,31 +567,131 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
     <span>OpenChurch Africa · Free forever · No ads</span>
     <span>
       <a href="${escapeHtml(origin)}/c/${escapeHtml(church.slug)}?lite=1">Old Nokia View</a> &middot;
+      <a href="/c/${escapeHtml(church.slug)}/notices">Monthly Notices</a> &middot;
       <a href="/c/${escapeHtml(church.slug)}/poster">Print A4 Poster</a> &middot;
-      <a href="/manage/${escapeHtml(church.slug)}">Pastor Whisperflow Studio</a>
+      <a href="/manage/${escapeHtml(church.slug)}">Pastor Studio</a>
     </span>
   </footer>
 </main>
 
 <nav class="mobile-dock" aria-label="Quick actions">
-  <a class="dock-btn dock-hi" href="${telHref ? `tel:${escapeHtml(telHref)}` : '#prayer-candle'}"><span>📞</span><span>Call</span></a>
-  <a class="dock-btn" href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer"><span>📍</span><span>Map</span></a>
-  <a class="dock-btn" href="#prayer-candle"><span>🕯️</span><span>Candle</span></a>
-  <a class="dock-btn" href="/manage/${escapeHtml(church.slug)}"><span>🎙️</span><span>Pastor</span></a>
+  <a class="dock-btn dock-hi" href="${telHref ? `tel:${escapeHtml(telHref)}` : '#prayer-candle'}">${icons.phone(16)}<span>Call</span></a>
+  <a class="dock-btn" href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer">${icons.mapPin(16)}<span>Map</span></a>
+  <a class="dock-btn" href="#prayer-candle">${icons.candle(16)}<span>Candle</span></a>
+  <a class="dock-btn" href="/manage/${escapeHtml(church.slug)}">${icons.mic(16)}<span>Pastor</span></a>
 </nav>
+
+<script>
+(function(){
+  var f=document.getElementById('candle-form');
+  if(f&&window.fetch){
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      var btn=document.getElementById('candle-submit-btn');
+      if(btn)btn.disabled=true;
+      fetch(f.action,{method:'POST',body:new FormData(f),headers:{'Accept':'application/json'}})
+        .then(function(r){return r.json();})
+        .then(function(d){
+          if(!d||!d.ok)return;
+          f.reset();
+          var b=document.getElementById('candle-lit-banner');if(b)b.style.display='block';
+          var n=document.getElementById('candle-count-num');if(n)n.textContent=String(d.total||1);
+          var l=document.getElementById('candle-count-lbl');if(l)l.textContent=(d.total===1?'Candle Lit':'Candles Lit');
+          var eh=document.getElementById('candle-empty-hint');if(eh)eh.style.display='none';
+          var ul=document.getElementById('candle-list');
+          if(ul){
+            ul.style.display='block';
+            var li=document.createElement('li');
+            var left=document.createElement('div');left.className='c-text';
+            var strong=document.createElement('strong');strong.textContent=d.candle.first_name||'Anonymous';
+            var span=document.createElement('span');span.appendChild(strong);
+            span.appendChild(document.createTextNode(d.candle.intention?' — '+d.candle.intention:' lit a candle in prayer'));
+            left.appendChild(span);li.appendChild(left);
+            ul.insertBefore(li,ul.firstChild);
+          }
+        })
+        .catch(function(){f.submit();})
+        .finally(function(){if(btn)btn.disabled=false;});
+    });
+  }
+  document.querySelectorAll('.amen-form').forEach(function(af){
+    af.addEventListener('submit',function(e){
+      if(!window.fetch)return;
+      e.preventDefault();
+      var b=af.querySelector('.amen-btn');
+      if(b&&b.classList.contains('done'))return;
+      fetch(af.action,{method:'POST',headers:{'Accept':'application/json'}})
+        .then(function(r){return r.json();})
+        .then(function(d){
+          if(d&&d.ok&&b){
+            b.classList.add('done');
+            var num=b.querySelector('.amen-num');if(num)num.textContent=String(d.amen_count);
+          }
+        }).catch(function(){});
+    });
+  });
+})();
+</script>
 </body>
 </html>`;
 }
 
 /**
- * PRINTABLE A4 GATE POSTER — Ink-friendly black & white for non-internet members.
+ * MONTHLY VILLAGE NOTICEBOARD PAGE (/c/:slug/notices) — Works on both Modern & Old Nokia Lite.
  */
-export function renderChurchPosterHtml(church: ChurchRecord, publicUrl: string): string {
+export function renderChurchNoticesHtml(
+  church: ChurchRecord,
+  notices: ChurchNotice[],
+  lite: boolean
+): string {
+  const itemsHtml =
+    notices.length > 0
+      ? notices
+          .map(
+            (n) => `
+          <article class="item">
+            <div class="item-head">
+              <strong>${escapeHtml(n.title)}</strong>
+              ${n.event_date ? `<span class="dt">${escapeHtml(n.event_date)}</span>` : n.month_label ? `<span class="dt">${escapeHtml(n.month_label)}</span>` : ''}
+            </div>
+            ${n.body ? `<p>${escapeHtml(n.body)}</p>` : ''}
+          </article>`
+          )
+          .join('')
+      : '<p>No monthly notices have been posted yet. Check back soon or call the church.</p>';
+
+  if (lite) {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${robotsMeta(church)}<title>Monthly Notices - ${escapeHtml(church.name)}</title><style>body{font-family:sans-serif;margin:10px;font-size:15px;line-height:1.45}.item{border-bottom:1px solid #999;padding:8px 0}.dt{font-size:12px;color:#444}</style></head><body><h1>${escapeHtml(church.name)} — Monthly Notices</h1><p><a href="/c/${escapeHtml(church.slug)}?lite=1">&larr; Back to Church Page</a></p>${itemsHtml}</body></html>`;
+  }
+
+  const p = getPalette(church);
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${robotsMeta(church)}<title>Monthly Notices — ${escapeHtml(church.name)}</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:${p.pageBg};color:${p.ink};line-height:1.55}.wrap{max-width:680px;margin:0 auto;padding:24px 16px 48px}.back{display:inline-block;margin-bottom:14px;font-size:13px;font-weight:700;color:${p.accent};text-decoration:none}h1{margin:0 0 6px;font-size:26px}.sub{margin:0 0 20px;font-size:14px;color:${p.muted}}.item{background:${p.cardBg};border:1px solid ${p.cardBorder};border-radius:16px;padding:16px 18px;margin-bottom:12px}.item-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.dt{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:${p.accentSoft};color:${p.accent}}.item p{margin:8px 0 0;font-size:14px;color:${p.muted}}</style></head><body><main class="wrap"><a class="back" href="/c/${escapeHtml(church.slug)}">&larr; Back to ${escapeHtml(church.name)}</a><h1>Monthly Village Noticeboard</h1><p class="sub">${escapeHtml(church.city)}, ${escapeHtml(church.country)} · Updated ${escapeHtml(formatLastUpdated(church.updated_at))}</p>${itemsHtml}</main></body></html>`;
+}
+
+/**
+ * PRINTABLE A4 GATE POSTER — Ink-friendly black & white with Service Times + Monthly Notices.
+ */
+export function renderChurchPosterHtml(
+  church: ChurchRecord,
+  publicUrl: string,
+  notices: ChurchNotice[] = []
+): string {
   const services = parseServices(church.services_json);
   const servicesHtml =
     services.length > 0
       ? services.map((s) => `<li><span>${escapeHtml(s.day)}</span><strong>${escapeHtml(s.time)}</strong></li>`).join('')
       : '<li><span>Sunday Worship</span><strong>Ask Pastor / Check Noticeboard</strong></li>';
+
+  const monthlyHtml =
+    notices.length > 0
+      ? `<div class="box"><h2>Monthly Village Notices</h2><ul>${notices
+          .slice(0, 4)
+          .map(
+            (n) =>
+              `<li style="display:block;padding:4px 0"><strong>${escapeHtml(n.title)}</strong>${n.event_date ? ` (${escapeHtml(n.event_date)})` : ''}${n.body ? ` — ${escapeHtml(n.body)}` : ''}</li>`
+          )
+          .join('')}</ul></div>`
+      : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -546,14 +707,14 @@ body{margin:0;padding:24px;font-family:system-ui,-apple-system,sans-serif;backgr
 .bar button,.bar a{padding:10px 16px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
 .bar button{background:#000;color:#fff;border:0}
 .bar a{background:#fff;color:#000;border:1px solid #000}
-.sheet{max-width:720px;margin:0 auto;background:#fff;border:3px solid #000;padding:36px;display:flex;flex-direction:column;gap:22px}
-.head{text-align:center;border-bottom:4px solid #000;padding-bottom:18px}
+.sheet{max-width:720px;margin:0 auto;background:#fff;border:3px solid #000;padding:36px;display:flex;flex-direction:column;gap:20px}
+.head{text-align:center;border-bottom:4px solid #000;padding-bottom:16px}
 .head small{font-size:13px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
 .head h1{margin:6px 0 4px;font-size:34px;line-height:1.1;text-transform:uppercase}
 .head p{margin:0;font-size:16px;font-weight:600}
-.box{border:2px solid #000;padding:16px}
+.box{border:2px solid #000;padding:14px 16px}
 .box h2{margin:0 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
-.box p{margin:0;font-size:17px;font-weight:600;line-height:1.4}
+.box p{margin:0;font-size:16px;font-weight:600;line-height:1.4}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .col h2{margin:0 0 10px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid #000;padding-bottom:4px}
 ul{list-style:none;padding:0;margin:0}
@@ -575,6 +736,7 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
     <p>${escapeHtml(church.city)}, ${escapeHtml(church.country)} &middot; Everyone Welcome</p>
   </div>
   ${church.announcement ? `<div class="box"><h2>This Week's Announcement</h2><p>${escapeHtml(church.announcement)}</p></div>` : ''}
+  ${monthlyHtml}
   <div class="cols">
     <div class="col">
       <h2>Service Times</h2>
@@ -598,7 +760,7 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 }
 
 /**
- * HOME DIRECTORY PAGE — Lists pilot churches & lets any pastor request a free website.
+ * HOME DIRECTORY PAGE — Lists pilot churches.
  */
 export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
   const rows = churches
@@ -615,8 +777,9 @@ export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
         <div class="links">
           <a class="btn-sm btn-dark" href="/c/${escapeHtml(c.slug)}">Smartphone Site</a>
           <a class="btn-sm" href="/c/${escapeHtml(c.slug)}?lite=1">Old Nokia (11 KB)</a>
+          <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/notices">Monthly Notices</a>
           <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/poster">A4 Poster</a>
-          <a class="btn-sm btn-accent" href="/manage/${escapeHtml(c.slug)}">Pastor Whisperflow Studio</a>
+          <a class="btn-sm btn-accent" href="/manage/${escapeHtml(c.slug)}">Pastor Studio</a>
         </div>
       </div>`
     )
@@ -652,7 +815,7 @@ h3{margin:0 0 4px;font-size:16px}
 <div class="wrap">
   <header class="hero">
     <h1>OpenChurch Africa — Free Church Websites</h1>
-    <p>100% free, fast, modern websites for English-speaking churches across Africa that do not have one yet. Every site works on modern smartphones and old Nokias (~11 KB), includes a glowing Free Prayer Candle Sanctuary, and comes with a phone-first Pastor Whisperflow Voice &amp; Photo Studio. Zero ads, zero monthly fees.</p>
+    <p>100% free, fast, modern websites for English-speaking churches across Africa that do not have one yet. Every site works on modern smartphones and old Nokias (~11 KB), includes a Monthly Village Noticeboard, a glowing Free Prayer Candle Sanctuary, and a phone-first Pastor Whisperflow Voice &amp; Photo Studio. Zero ads, zero monthly fees.</p>
   </header>
   <h2 style="font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#57534e;margin:0 0 12px">Nakuru, Kenya Pilot Churches (${churches.length})</h2>
   <div class="grid">${rows}</div>

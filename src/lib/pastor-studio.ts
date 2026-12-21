@@ -1,17 +1,24 @@
-import type { ChurchPhoto, ChurchRecord } from '../types';
-import { buildSmsBulletin, escapeHtml, parseServices } from './lite-detect';
+import type { ChurchNotice, ChurchPhoto, ChurchRecord, PrayerCandle } from '../types';
+import { buildMonthlySmsBroadcast, buildSmsBulletin, escapeHtml, parseServices } from './lite-detect';
 
 /**
- * Renders the phone-first Pastor Whisperflow Voice & Photo Editor Studio (/manage/:slug).
- * Completely separate from the public church page so visitors on old Nokias never load any editor JS.
+ * Phone-first Pastor Whisperflow Voice & Photo Editor Studio (/manage/:slug).
+ * Supports unique 4-digit PIN OR 1-tap Magic Link (?key=...), Monthly Village Notices,
+ * 160-char Monthly SMS Broadcast, and Prayer Candle moderation.
  */
 export function renderPastorStudioHtml(
   church: ChurchRecord,
   photos: ChurchPhoto[],
-  origin: string
+  origin: string,
+  notices: ChurchNotice[] = [],
+  candles: PrayerCandle[] = [],
+  magicKey = ''
 ): string {
   const services = parseServices(church.services_json);
   const smsText = buildSmsBulletin(church);
+  const monthlySmsParts = buildMonthlySmsBroadcast(church, notices);
+  const autoUnlocked = Boolean(magicKey && church.magic_token && magicKey === church.magic_token);
+
   const initialStateJson = JSON.stringify({
     church: {
       slug: church.slug,
@@ -40,8 +47,12 @@ export function renderPastorStudioHtml(
       custom_domain: church.custom_domain
     },
     photos,
+    notices,
+    candles,
     origin,
-    smsText
+    smsText,
+    monthlySmsParts,
+    magicKey: autoUnlocked ? magicKey : ''
   }).replace(/</g, '\\u003c');
 
   return `<!DOCTYPE html>
@@ -72,11 +83,12 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 .btn-dark{background:#1c1917;color:#fff}
 .btn-green{background:#15803d;color:#fff}
 .btn-soft{background:#f3f2ee;color:#1c1917;border:1px solid #dcd9d0}
-.btn-sm{padding:8px 11px;font-size:12px;width:auto}
+.btn-danger{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.btn-sm{padding:7px 11px;font-size:12px;width:auto}
 .mic-btn{background:#b91c1c;color:#fff;padding:16px;font-size:15px}
 .mic-btn.listening{box-shadow:0 0 0 8px rgba(185,28,28,.2)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
-.tab{flex:0 0 auto;padding:9px 13px;border-radius:11px;border:1px solid #dcd9d0;background:#fff;color:#44403c;font-size:13px;font-weight:700;cursor:pointer}
+.tab{flex:0 0 auto;padding:9px 12px;border-radius:11px;border:1px solid #dcd9d0;background:#fff;color:#44403c;font-size:12px;font-weight:700;cursor:pointer}
 .tab.active{background:#162848;color:#fff;border-color:#162848}
 .panel{display:none}
 .panel.active{display:block}
@@ -102,8 +114,9 @@ textarea{min-height:76px;resize:vertical}
 .swatch{height:22px;border-radius:6px;margin-bottom:6px}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #efede8;font-size:13px;font-weight:600}
 .sms-box{font-family:ui-monospace,monospace;font-size:12px;background:#faf9f6;border:1px solid #e5e2dc;border-radius:10px;padding:10px;word-break:break-word}
+.list-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px;border:1px solid #e5e2dc;border-radius:12px;background:#faf9f6;margin-top:8px;font-size:13px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1c1917;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;display:none;z-index:99;max-width:90%}
-.pin-overlay{position:fixed;inset:0;background:rgba(15,23,42,.75);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.pin-overlay{position:fixed;inset:0;background:rgba(15,23,42,.75);display:${autoUnlocked ? 'none' : 'flex'};align-items:center;justify-content:center;padding:16px;z-index:50}
 .pin-card{background:#fff;border-radius:20px;padding:22px;max-width:360px;width:100%;text-align:center}
 .pin-card h2{margin:0 0 6px;font-size:18px}
 .pin-card p{margin:0 0 14px;font-size:13px;color:#57534e}
@@ -114,9 +127,9 @@ textarea{min-height:76px;resize:vertical}
 <div id="pin-overlay" class="pin-overlay">
   <div class="pin-card">
     <h2>Pastor Studio PIN</h2>
-    <p>Enter your 4-digit Pastor PIN for <strong>${escapeHtml(church.name)}</strong> to edit your website, speak updates, and upload photos.</p>
+    <p>Enter your 4-digit Pastor PIN for <strong>${escapeHtml(church.name)}</strong> to edit your website, post monthly village notices, speak updates, and upload photos.</p>
     <form id="pin-form">
-      <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN (Pilot default: 4821)" required style="text-align:center;font-size:18px;letter-spacing:.2em;margin-bottom:12px">
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Enter 4-digit PIN" required style="text-align:center;font-size:18px;letter-spacing:.2em;margin-bottom:12px">
       <button type="submit" class="btn btn-primary">Unlock Pastor Studio</button>
     </form>
     <p id="pin-err" style="color:#b91c1c;margin-top:10px;display:none"></p>
@@ -134,8 +147,9 @@ textarea{min-height:76px;resize:vertical}
       <span id="hdr-status" class="badge ${church.status === 'live' ? 'badge-live' : ''}">${church.status === 'live' ? 'LIVE' : 'DRAFT'}</span>
     </div>
     <div class="quick-links">
-      <a href="/c/${escapeHtml(church.slug)}" target="_blank">View Smartphone Site</a>
+      <a href="/c/${escapeHtml(church.slug)}" target="_blank">Smartphone Site</a>
       <a href="/c/${escapeHtml(church.slug)}?lite=1" target="_blank">Old Nokia View</a>
+      <a href="/c/${escapeHtml(church.slug)}/notices" target="_blank">Monthly Notices</a>
       <a href="/c/${escapeHtml(church.slug)}/poster" target="_blank">A4 Gate Poster</a>
     </div>
   </header>
@@ -143,26 +157,27 @@ textarea{min-height:76px;resize:vertical}
   <!-- Free Website Status & 1-Tap Approve -->
   <section class="card dharma">
     <h2>Your Free Church Website</h2>
-    <p class="hint" style="color:#451a03">This website is 100% free forever—no ads, no fees, and no catch. Review your church details below, add your photos or voice updates, and tap Publish when you are ready to go live on Google.</p>
+    <p class="hint" style="color:#451a03">This website is 100% free forever—no ads, no fees, and no catch. Review your church details below, add photos or voice updates, and tap Publish when ready to go live on Google.</p>
     <button id="approve-btn" type="button" class="btn ${church.status === 'live' ? 'btn-green' : 'btn-primary'}">
-      ${church.status === 'live' ? '✓ Website is LIVE on Google' : '1-Tap Approve & Publish Website (Free)'}
+      ${church.status === 'live' ? 'Website is LIVE on Google' : '1-Tap Approve & Publish Website (Free)'}
     </button>
   </section>
 
   <!-- Studio Navigation Tabs -->
   <nav class="tabs">
-    <button class="tab active" data-panel="voice">🎙️ Whisperflow Voice</button>
-    <button class="tab" data-panel="photos">📷 Photos &amp; Logo</button>
-    <button class="tab" data-panel="edit">✏️ Edit Info &amp; Times</button>
-    <button class="tab" data-panel="style">🎨 Style &amp; Sections</button>
-    <button class="tab" data-panel="share">📣 SMS &amp; Refer Pastor</button>
+    <button class="tab active" data-panel="voice">Whisperflow Voice</button>
+    <button class="tab" data-panel="notices">Monthly Notices</button>
+    <button class="tab" data-panel="photos">Photos &amp; Logo</button>
+    <button class="tab" data-panel="edit">Edit Info</button>
+    <button class="tab" data-panel="style">Style &amp; Candles</button>
+    <button class="tab" data-panel="share">SMS &amp; Refer</button>
   </nav>
 
   <!-- PANEL 1: WHISPERFLOW VOICE -->
   <section id="panel-voice" class="panel active card">
     <h2>Speak to Update Your Website</h2>
     <p class="hint">Tap the red button and speak naturally—update Sunday service times, this week's announcement, or your M-Pesa Paybill/Account in seconds.</p>
-    <button id="mic-btn" type="button" class="btn mic-btn">🎙️ Tap &amp; Speak Church Update</button>
+    <button id="mic-btn" type="button" class="btn mic-btn">Tap &amp; Speak Church Update</button>
     <div id="voice-status" class="hint" style="margin-top:8px;text-align:center">Ready (English — Kenya / Africa)</div>
     <form id="voice-text-form" style="margin-top:10px;display:flex;gap:8px">
       <input id="voice-text-input" type="text" placeholder="Or type update: Sunday service 9:30 AM, youth choir Saturday 4 PM...">
@@ -183,19 +198,43 @@ textarea{min-height:76px;resize:vertical}
     <div id="voice-receipt" class="sms-box" style="margin-top:12px;display:none"></div>
   </section>
 
-  <!-- PANEL 2: FULL PHOTO & IMAGE TOOLS -->
+  <!-- PANEL 2: MONTHLY VILLAGE NOTICEBOARD -->
+  <section id="panel-notices" class="panel card">
+    <h2>Monthly Village Noticeboard</h2>
+    <p class="hint">Post upcoming events, youth meetings, weddings, or community notices. They appear on Modern Smartphones, Old Nokias (11 KB), and your Printable A4 Gate Poster.</p>
+    <form id="notice-form">
+      <label class="lbl" for="n-title">Notice Title</label>
+      <input id="n-title" type="text" required maxlength="90" placeholder="e.g. Monthly Youth Fellowship &amp; Choir Practice">
+      <div class="row2">
+        <div>
+          <label class="lbl" for="n-date">Event Date (Optional)</label>
+          <input id="n-date" type="text" maxlength="40" placeholder="e.g. Sun 12 Jan · 10 AM">
+        </div>
+        <div>
+          <label class="lbl" for="n-month">Month Label</label>
+          <input id="n-month" type="text" maxlength="30" placeholder="e.g. January 2027">
+        </div>
+      </div>
+      <label class="lbl" for="n-body">Details (Optional)</label>
+      <textarea id="n-body" maxlength="300" style="min-height:60px" placeholder="Short details for village &amp; town members..."></textarea>
+      <button type="submit" class="btn btn-primary" style="margin-top:10px">Post to Village Noticeboard</button>
+    </form>
+    <div id="notices-list" style="margin-top:14px"></div>
+  </section>
+
+  <!-- PANEL 3: FULL PHOTO & IMAGE TOOLS -->
   <section id="panel-photos" class="panel card">
     <h2>Photos, Cover Banner &amp; Church Logo</h2>
     <p class="hint">Every photo is automatically compressed on your phone (~5 MB &rarr; ~80 KB) before uploading, so it uses almost no mobile data and loads fast on 3G.</p>
 
     <div class="photo-slots">
       <label class="upload-box">
-        🖼️ Upload Cover / Hero Photo
+        Upload Cover / Hero Photo
         <div style="font-size:11px;font-weight:500;margin-top:4px">Your church building or worship</div>
         <input id="upload-hero" type="file" accept="image/*">
       </label>
       <label class="upload-box">
-        ✝️ Upload Church Logo
+        Upload Church Logo
         <div style="font-size:11px;font-weight:500;margin-top:4px">Square emblem or church crest</div>
         <input id="upload-logo" type="file" accept="image/*">
       </label>
@@ -205,7 +244,7 @@ textarea{min-height:76px;resize:vertical}
       <label class="lbl" for="gallery-caption">Add Photo to Community Gallery (up to 15 photos)</label>
       <input id="gallery-caption" type="text" placeholder="Optional caption (e.g. Sunday Choir, Youth Fellowship)" style="margin-bottom:8px">
       <label class="btn btn-primary" style="cursor:pointer">
-        📷 Choose / Snap Gallery Photo
+        Choose / Snap Gallery Photo
         <input id="upload-gallery" type="file" accept="image/*" style="display:none">
       </label>
     </div>
@@ -214,7 +253,7 @@ textarea{min-height:76px;resize:vertical}
     <div id="gallery-list" class="gallery-list"></div>
   </section>
 
-  <!-- PANEL 3: EDIT ALL DETAILS & SERVICE TIMES -->
+  <!-- PANEL 4: EDIT ALL DETAILS & SERVICE TIMES -->
   <section id="panel-edit" class="panel card">
     <h2>Edit Church Info &amp; Service Times</h2>
     <p class="hint">Update any detail directly. Changes immediately update your Smartphone site, Old Nokia Lite site, SMS, and A4 Gate Poster.</p>
@@ -260,7 +299,7 @@ textarea{min-height:76px;resize:vertical}
     <button id="save-details-btn" type="button" class="btn btn-primary" style="margin-top:14px">Save All Changes</button>
   </section>
 
-  <!-- PANEL 4: STYLE & SECTIONS -->
+  <!-- PANEL 5: STYLE, SECTIONS & CANDLE MODERATION -->
   <section id="panel-style" class="panel card">
     <h2>Template Style &amp; Sections</h2>
     <p class="hint">Pick the look that fits your church best.</p>
@@ -288,7 +327,7 @@ textarea{min-height:76px;resize:vertical}
 
     <div style="margin-top:12px">
       <label class="toggle-row">
-        <span>🕯️ Show "Light a Free Prayer Candle" Section</span>
+        <span>Show "Light a Free Prayer Candle" Sanctuary</span>
         <input id="f-show-candles" type="checkbox" style="width:20px;height:20px">
       </label>
       <label class="toggle-row">
@@ -303,25 +342,26 @@ textarea{min-height:76px;resize:vertical}
 
     <button id="save-style-btn" type="button" class="btn btn-primary" style="margin-top:14px">Save Style &amp; Sections</button>
 
-    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #efede8">
-      <h2 style="font-size:14px">Have Your Own Domain? (Optional)</h2>
-      <p class="hint">Your free address works forever. If your church buys its own domain (e.g. mychurch.org), point a CNAME record to this Worker and let us know—we connect it for free.</p>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+      <h2 style="font-size:14px">Moderate Prayer Candles</h2>
+      <p class="hint">Remove any spam or unwanted prayer candle entries in 1 tap.</p>
+      <div id="candles-mod-list"></div>
     </div>
   </section>
 
-  <!-- PANEL 5: SMS & FELLOW PASTOR REFERRAL -->
+  <!-- PANEL 6: MONTHLY SMS BROADCAST & FELLOW PASTOR REFERRAL -->
   <section id="panel-share" class="panel card">
-    <h2>SMS for Members Without Internet</h2>
-    <p class="hint">Auto-formatted to fit in 1 standard SMS (under 160 characters) for congregation members on basic keypad phones.</p>
-    <div id="sms-box" class="sms-box">${escapeHtml(smsText)}</div>
+    <h2>SMS Broadcast for Village / Non-Internet Phones</h2>
+    <p class="hint">Auto-formatted into clean 160-character SMS messages so members on basic keypad phones stay informed every month.</p>
+    <div id="monthly-sms-list"></div>
     <div style="display:flex;gap:8px;margin-top:10px">
-      <button id="copy-sms-btn" type="button" class="btn btn-soft">Copy 160-Char SMS</button>
-      <a class="btn btn-soft" href="/c/${escapeHtml(church.slug)}/poster" target="_blank">Open A4 Poster</a>
+      <button id="copy-sms-btn" type="button" class="btn btn-soft">Copy All SMS Parts</button>
+      <a class="btn btn-soft" href="/c/${escapeHtml(church.slug)}/poster" target="_blank">Print A4 Noticeboard</a>
     </div>
 
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid #efede8">
       <h2>Gift a Free Website to a Fellow Pastor</h2>
-      <p class="hint">Know another church in Kenya or Africa without a website? Enter their details below and we will build them a free website too!</p>
+      <p class="hint">Know another church in Kenya or Africa without a website? Enter their details below and we will build them a free website too.</p>
       <form id="referral-form">
         <label class="lbl" for="r-name">Fellow Church Name</label>
         <input id="r-name" type="text" required placeholder="e.g. Hope Chapel Kisumu">
@@ -346,6 +386,7 @@ textarea{min-height:76px;resize:vertical}
 <script>
 const STATE = ${initialStateJson};
 let pastorPin = sessionStorage.getItem('openchurch_pin_' + STATE.church.slug) || '';
+let magicKey = STATE.magicKey || '';
 
 const $ = (id) => document.getElementById(id);
 function toast(msg) {
@@ -357,21 +398,24 @@ function toast(msg) {
 }
 
 async function api(path, opts = {}) {
-  const headers = Object.assign({ 'X-Pastor-Pin': pastorPin }, opts.headers || {});
+  const authHeaders = {};
+  if (pastorPin) authHeaders['X-Pastor-Pin'] = pastorPin;
+  if (magicKey) authHeaders['X-Pastor-Key'] = magicKey;
+  const headers = Object.assign(authHeaders, opts.headers || {});
   const res = await fetch(path, Object.assign({}, opts, { headers }));
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
   return data;
 }
 
-// ---- PIN Gate ----
+// ---- PIN / Magic Link Gate ----
 async function unlockWithPin(pin) {
   pastorPin = pin;
   await api('/api/church/' + STATE.church.slug + '/verify-pin', { method: 'POST' });
   sessionStorage.setItem('openchurch_pin_' + STATE.church.slug, pin);
   $('pin-overlay').style.display = 'none';
 }
-if (pastorPin) {
+if (!magicKey && pastorPin) {
   unlockWithPin(pastorPin).catch(() => { pastorPin = ''; });
 }
 $('pin-form').addEventListener('submit', async (e) => {
@@ -395,12 +439,15 @@ document.querySelectorAll('.tab').forEach(btn => {
   });
 });
 
-// ---- Populate Form & Gallery ----
+function escapeAttr(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
 function renderStudio() {
   const c = STATE.church;
   $('hdr-status').textContent = c.status === 'live' ? 'LIVE' : 'DRAFT';
   $('hdr-status').className = 'badge ' + (c.status === 'live' ? 'badge-live' : '');
-  $('approve-btn').textContent = c.status === 'live' ? '✓ Website is LIVE on Google' : '1-Tap Approve & Publish Website (Free)';
+  $('approve-btn').textContent = c.status === 'live' ? 'Website is LIVE on Google' : '1-Tap Approve & Publish Website (Free)';
   $('approve-btn').className = 'btn ' + (c.status === 'live' ? 'btn-green' : 'btn-primary');
 
   $('f-welcome').value = c.welcome_text || '';
@@ -423,8 +470,97 @@ function renderStudio() {
 
   renderServicesEditor();
   renderGallery();
-  $('sms-box').textContent = STATE.smsText;
+  renderNotices();
+  renderCandlesMod();
+  renderMonthlySms();
 }
+
+function renderMonthlySms() {
+  const parts = STATE.monthlySmsParts && STATE.monthlySmsParts.length ? STATE.monthlySmsParts : [STATE.smsText];
+  $('monthly-sms-list').innerHTML = parts.map((txt, idx) =>
+    '<div class="sms-box" style="margin-bottom:8px">' +
+      '<div style="font-size:11px;color:#57534e;margin-bottom:4px">SMS ' + (idx + 1) + ' (' + txt.length + '/160 chars)</div>' +
+      escapeAttr(txt) +
+    '</div>'
+  ).join('');
+}
+
+function renderNotices() {
+  const wrap = $('notices-list');
+  if (!STATE.notices.length) {
+    wrap.innerHTML = '<p class="hint">No monthly notices posted yet. Add your first notice above.</p>';
+    return;
+  }
+  wrap.innerHTML = STATE.notices.map(n =>
+    '<div class="list-row">' +
+      '<div><strong>' + escapeAttr(n.title) + '</strong>' +
+      (n.event_date ? ' <span style="font-size:11px;color:#9a3412">(' + escapeAttr(n.event_date) + ')</span>' : '') +
+      (n.body ? '<div style="font-size:12px;color:#57534e;margin-top:2px">' + escapeAttr(n.body) + '</div>' : '') +
+      '</div>' +
+      '<button type="button" class="btn btn-danger btn-sm" onclick="deleteNotice(\\'' + n.id + '\\')">Delete</button>' +
+    '</div>'
+  ).join('');
+}
+
+function renderCandlesMod() {
+  const wrap = $('candles-mod-list');
+  if (!STATE.candles.length) {
+    wrap.innerHTML = '<p class="hint">No prayer candles lit yet.</p>';
+    return;
+  }
+  wrap.innerHTML = STATE.candles.map(c =>
+    '<div class="list-row">' +
+      '<div><strong>' + escapeAttr(c.first_name || 'Anonymous') + '</strong>' +
+      (c.intention ? ' — ' + escapeAttr(c.intention) : '') +
+      '<div style="font-size:11px;color:#57534e">Amen: ' + (c.amen_count || 0) + '</div></div>' +
+      '<button type="button" class="btn btn-danger btn-sm" onclick="deleteCandle(\\'' + c.id + '\\')">Remove</button>' +
+    '</div>'
+  ).join('');
+}
+
+$('notice-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/notices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: $('n-title').value.trim(),
+        event_date: $('n-date').value.trim(),
+        month_label: $('n-month').value.trim(),
+        body: $('n-body').value.trim()
+      })
+    });
+    STATE.notices = res.notices;
+    STATE.monthlySmsParts = res.monthlySmsParts;
+    $('n-title').value = '';
+    $('n-date').value = '';
+    $('n-body').value = '';
+    renderNotices();
+    renderMonthlySms();
+    toast('Monthly notice published to Smartphone, Nokia & Poster!');
+  } catch (err) { toast(err.message); }
+});
+
+window.deleteNotice = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/notices/' + encodeURIComponent(id), { method: 'DELETE' });
+    STATE.notices = res.notices;
+    STATE.monthlySmsParts = res.monthlySmsParts;
+    renderNotices();
+    renderMonthlySms();
+    toast('Notice deleted');
+  } catch (err) { toast(err.message); }
+};
+
+window.deleteCandle = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/candles/' + encodeURIComponent(id), { method: 'DELETE' });
+    STATE.candles = res.candles;
+    renderCandlesMod();
+    toast('Prayer candle removed');
+  } catch (err) { toast(err.message); }
+};
 
 function renderServicesEditor() {
   const wrap = $('services-editor');
@@ -436,10 +572,6 @@ function renderServicesEditor() {
       '<button type="button" onclick="removeService(' + idx + ')">×</button>' +
     '</div>'
   ).join('');
-}
-
-function escapeAttr(s) {
-  return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 }
 
 window.removeService = function(idx) {
@@ -466,7 +598,6 @@ $('add-service-btn').addEventListener('click', () => {
   renderServicesEditor();
 });
 
-// ---- 1-Tap Approve & Go Live ----
 $('approve-btn').addEventListener('click', async () => {
   try {
     const res = await api('/api/church/' + STATE.church.slug + '/approve', { method: 'POST' });
@@ -476,7 +607,6 @@ $('approve-btn').addEventListener('click', async () => {
   } catch (err) { toast(err.message); }
 });
 
-// ---- Whisperflow Voice Command ----
 async function sendVoiceCommand(text) {
   if (!text.trim()) return;
   try {
@@ -510,7 +640,7 @@ $('mic-btn').addEventListener('click', () => {
   rec.onstart = () => {
     listening = true;
     $('mic-btn').classList.add('listening');
-    $('mic-btn').textContent = '🛑 Listening... Tap to stop';
+    $('mic-btn').textContent = 'Listening... Tap to stop';
     $('voice-status').textContent = 'Listening (en-KE)...';
   };
   rec.onresult = (ev) => {
@@ -522,7 +652,7 @@ $('mic-btn').addEventListener('click', () => {
   rec.onend = () => {
     listening = false;
     $('mic-btn').classList.remove('listening');
-    $('mic-btn').textContent = '🎙️ Tap & Speak Church Update';
+    $('mic-btn').textContent = 'Tap & Speak Church Update';
     $('voice-status').textContent = 'Ready';
   };
   rec.start();
@@ -539,7 +669,6 @@ document.querySelectorAll('.preset').forEach(btn => {
   btn.addEventListener('click', () => sendVoiceCommand(btn.getAttribute('data-cmd')));
 });
 
-// ---- Client-Side Image Auto-Compression & R2 Upload ----
 async function compressAndUpload(file, role, caption) {
   if (!file) return;
   const origKB = Math.max(1, Math.round(file.size / 1024));
@@ -626,7 +755,6 @@ window.deletePhoto = async function(id) {
   } catch (err) { toast(err.message); }
 };
 
-// ---- Save Details & Style ----
 $('save-details-btn').addEventListener('click', async () => {
   try {
     const services = collectServicesFromDom();
@@ -682,10 +810,10 @@ $('save-style-btn').addEventListener('click', async () => {
   } catch (err) { toast(err.message); }
 });
 
-// ---- SMS Copy & Fellow Pastor Referral ----
 $('copy-sms-btn').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(STATE.smsText); } catch (_) {}
-  toast('160-char SMS copied!');
+  const parts = STATE.monthlySmsParts && STATE.monthlySmsParts.length ? STATE.monthlySmsParts : [STATE.smsText];
+  try { await navigator.clipboard.writeText(parts.join('\\n\\n')); } catch (_) {}
+  toast('Monthly SMS Broadcast copied!');
 });
 
 $('referral-form').addEventListener('submit', async (e) => {

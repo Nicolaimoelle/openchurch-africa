@@ -1,4 +1,4 @@
-import type { ChurchRecord, ServiceSlot } from '../types';
+import type { ChurchNotice, ChurchRecord, ServiceSlot } from '../types';
 
 const LITE_UA_PATTERN = /nokia|kaios|opera mini|operamini|ucbrowser|ucweb|blackberry|symbian|series40|s40|midp|cldc|wap|netfront|obigo|dorado|maui/i;
 
@@ -54,6 +54,12 @@ export function cleanWhatsAppHref(phoneOrWa: string, churchName: string): string
   return `https://wa.me/${digits}?text=${msg}`;
 }
 
+export function formatLastUpdated(iso: string): string {
+  const d = new Date(iso || Date.now());
+  if (Number.isNaN(d.getTime())) return 'Recently updated';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 /**
  * Builds a <= 160-character SMS bulletin for congregation members on basic voice/SMS-only phones.
  */
@@ -65,6 +71,36 @@ export function buildSmsBulletin(church: ChurchRecord): string {
   const notice = church.announcement ? ` ${church.announcement}` : '';
   const raw = `${church.name}:${notice}${firstService}${loc}${phone}`.replace(/\s+/g, ' ').trim();
   return raw.length <= 160 ? raw : `${raw.slice(0, 157)}...`;
+}
+
+/**
+ * Splits a church's Monthly Village Noticeboard into clean <=160-character SMS parts
+ * ready for pastors to forward to village members on basic keypad phones.
+ */
+export function buildMonthlySmsBroadcast(church: ChurchRecord, notices: ChurchNotice[]): string[] {
+  if (notices.length === 0) return [buildSmsBulletin(church)];
+  const items = notices.slice(0, 6).map((n) => {
+    const datePart = n.event_date ? ` (${n.event_date})` : '';
+    const bodyPart = n.body ? ` - ${n.body}` : '';
+    return `${n.title}${datePart}${bodyPart}`.replace(/\s+/g, ' ').trim();
+  });
+  const full = `${church.name} Monthly Notices: ${items.join(' | ')}`;
+  if (full.length <= 160) return [full];
+
+  const chunks: string[] = [];
+  let current = `${church.name} Notices:`;
+  for (const item of items) {
+    const candidate = `${current} ${item};`;
+    if (candidate.length <= 152) {
+      current = candidate;
+    } else {
+      if (current.length > `${church.name} Notices:`.length) chunks.push(current.trim());
+      current = `${church.name}: ${item};`.slice(0, 152);
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+  const total = chunks.length;
+  return chunks.map((c, idx) => (total > 1 ? `(${idx + 1}/${total}) ${c}`.slice(0, 160) : c.slice(0, 160)));
 }
 
 /**

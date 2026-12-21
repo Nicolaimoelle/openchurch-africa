@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildMonthlySmsBroadcast,
   buildSmsBulletin,
   buildSundayIcs,
   isLiteRequest,
   parsePastorVoiceCommand
 } from '../src/lib/lite-detect';
-import { renderChurchLiteHtml, renderChurchModernHtml } from '../src/lib/templates';
-import type { ChurchRecord } from '../src/types';
+import {
+  renderChurchLiteHtml,
+  renderChurchModernHtml,
+  renderChurchNoticesHtml
+} from '../src/lib/templates';
+import type { ChurchNotice, ChurchRecord, PrayerCandle } from '../src/types';
 
 const sampleChurch: ChurchRecord = {
   slug: 'christ-coworkers-nakuru',
@@ -33,13 +38,48 @@ const sampleChurch: ChurchRecord = {
   logo_photo_key: '',
   status: 'draft',
   pastor_pin: '4821',
+  magic_token: 'nk-ccf-9a7f3c',
   custom_domain: '',
   source_note: '',
   created_at: '2026-12-20T00:00:00Z',
   updated_at: '2026-12-20T00:00:00Z'
 };
 
-describe('OpenChurch Africa core helpers', () => {
+const sampleNotices: ChurchNotice[] = [
+  {
+    id: 'n1',
+    church_slug: 'christ-coworkers-nakuru',
+    month_label: 'January 2027',
+    title: 'Monthly Youth Fellowship & Choir Practice',
+    body: 'All youth across Langa Langa are invited for worship and tea.',
+    event_date: 'Sat 10 Jan · 3 PM',
+    pinned: 1,
+    created_at: '2026-12-20T00:00:00Z'
+  },
+  {
+    id: 'n2',
+    church_slug: 'christ-coworkers-nakuru',
+    month_label: 'January 2027',
+    title: 'Community Food & School Uniform Drive',
+    body: 'Supporting local primary school families before term opens.',
+    event_date: 'Sun 18 Jan · 11 AM',
+    pinned: 1,
+    created_at: '2026-12-20T00:00:00Z'
+  }
+];
+
+const sampleCandles: PrayerCandle[] = [
+  {
+    id: 'c1',
+    church_slug: 'christ-coworkers-nakuru',
+    first_name: 'Grace',
+    intention: 'Peace and healing for our village',
+    amen_count: 7,
+    created_at: '2026-12-20T00:00:00Z'
+  }
+];
+
+describe('OpenChurch Africa Sprint 1 core helpers & templates', () => {
   it('detects Old Nokia and Opera Mini browsers as Lite requests', () => {
     const nokiaReq = new Request('https://openchurch.workers.dev/c/test', {
       headers: { 'User-Agent': 'Mozilla/5.0 (Mobile; Nokia_2720_Flip; rv:48.0) Gecko/48.0 Firefox/48.0 KAIOS/2.5' }
@@ -71,25 +111,48 @@ describe('OpenChurch Africa core helpers', () => {
     expect(parsed.mpesa_account).toBe('ROOF-FUND');
   });
 
-  it('keeps SMS bulletin within 160 characters', () => {
+  it('keeps weekly and monthly SMS broadcasts within 160 characters per part', () => {
     const sms = buildSmsBulletin(sampleChurch);
     expect(sms.length).toBeLessThanOrEqual(160);
-    expect(sms).toContain('Christ Co-Workers Fellowship');
+    const parts = buildMonthlySmsBroadcast(sampleChurch, sampleNotices);
+    expect(parts.length).toBeGreaterThanOrEqual(1);
+    for (const p of parts) {
+      expect(p.length).toBeLessThanOrEqual(160);
+    }
   });
 
-  it('renders Old Nokia Lite HTML under 5 KB with zero <script> tags and includes Prayer Candle form', () => {
-    const html = renderChurchLiteHtml(sampleChurch, 'https://openchurch.workers.dev/c/christ-coworkers-nakuru', []);
+  it('renders Old Nokia Lite HTML under 5 KB with zero <script> tags, Monthly Noticeboard, and Amen form', () => {
+    const html = renderChurchLiteHtml(
+      sampleChurch,
+      'https://openchurch.workers.dev/c/christ-coworkers-nakuru',
+      sampleCandles,
+      false,
+      sampleNotices
+    );
     expect(html.length).toBeLessThan(5000);
     expect(html).not.toContain('<script');
     expect(html).toContain('noindex, nofollow');
-    expect(html).toContain('LIGHT A FREE PRAYER CANDLE');
+    expect(html).toContain('MONTHLY VILLAGE NOTICEBOARD');
+    expect(html).toContain('Amen (7)');
+    expect(html).toContain('Updated');
   });
 
-  it('renders Modern Smartphone HTML with Prayer Candle section and switches to index when live', () => {
+  it('renders Modern Smartphone HTML with zero raw emojis, Monthly Noticeboard, and Prayer Candle Amen counter', () => {
     const liveChurch: ChurchRecord = { ...sampleChurch, status: 'live' };
-    const html = renderChurchModernHtml(liveChurch, [], 'https://openchurch.workers.dev', []);
+    const html = renderChurchModernHtml(
+      liveChurch,
+      [],
+      'https://openchurch.workers.dev',
+      sampleCandles,
+      false,
+      sampleNotices
+    );
     expect(html).toContain('index, follow');
+    expect(html).toContain('Monthly Village Noticeboard');
     expect(html).toContain('Light a Free Prayer Candle');
+    expect(html).toContain('Amen <span class="amen-num">7</span>');
+    expect(html).not.toMatch(/[📞📍🕯️🏛️🙌🎙️]/u);
     expect(buildSundayIcs(liveChurch)).toContain('BEGIN:VCALENDAR');
+    expect(renderChurchNoticesHtml(liveChurch, sampleNotices, true)).toContain('Monthly Notices');
   });
 });
