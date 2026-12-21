@@ -2,9 +2,12 @@ import type { ChurchNotice, ChurchPhoto, ChurchRecord, PrayerCandle } from '../t
 import { buildMonthlySmsBroadcast, buildSmsBulletin, escapeHtml, parseServices } from './lite-detect';
 
 /**
- * Phone-first Pastor Whisperflow Voice & Photo Editor Studio (/manage/:slug).
- * Supports unique 4-digit PIN OR 1-tap Magic Link (?key=...), Monthly Village Notices,
- * 160-char Monthly SMS Broadcast, and Prayer Candle moderation.
+ * Sprint 2 Pastor Whisperflow Studio (/manage/:slug):
+ * - Browser SpeechRecognition + Cloudflare Workers AI Whisper audio recorder fallback
+ * - Cover photo focal framing (Top/Center/Bottom) + 1-Tap Logo background cutout (transparent PNG)
+ * - Pastor Weekly Voice Encouragement recorder/uploader
+ * - Live Smartphone + Old Nokia Lite side-by-side preview tab
+ * - 1-Tap 1080x1080 WhatsApp Sunday Flyer PNG generator
  */
 export function renderPastorStudioHtml(
   church: ChurchRecord,
@@ -43,6 +46,10 @@ export function renderPastorStudioHtml(
       show_candles: Boolean(church.show_candles),
       hero_photo_key: church.hero_photo_key,
       logo_photo_key: church.logo_photo_key,
+      hero_focus: church.hero_focus || 'center',
+      local_greeting: church.local_greeting || '',
+      audio_title: church.audio_title || '',
+      has_audio: Boolean(church.audio_mime),
       status: church.status,
       custom_domain: church.custom_domain
     },
@@ -65,7 +72,7 @@ export function renderPastorStudioHtml(
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f5f4f0;color:#1c1917;line-height:1.5;-webkit-font-smoothing:antialiased}
-.wrap{max-width:640px;margin:0 auto;padding:16px 14px 80px}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px 80px}
 .top{background:#162848;color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
 .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .top h1{margin:4px 0 2px;font-size:20px;line-height:1.25}
@@ -78,14 +85,14 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 .card h2{margin:0 0 4px;font-size:15px}
 .hint{margin:0 0 12px;font-size:12px;color:#57534e}
 .dharma{background:#fffbeb;border:1px solid #fde68a}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 16px;border-radius:12px;border:0;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 15px;border-radius:12px;border:0;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
 .btn-primary{background:#c2590a;color:#fff}
 .btn-dark{background:#1c1917;color:#fff}
 .btn-green{background:#15803d;color:#fff}
 .btn-soft{background:#f3f2ee;color:#1c1917;border:1px solid #dcd9d0}
 .btn-danger{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
 .btn-sm{padding:7px 11px;font-size:12px;width:auto}
-.mic-btn{background:#b91c1c;color:#fff;padding:16px;font-size:15px}
+.mic-btn{background:#b91c1c;color:#fff;padding:15px;font-size:15px}
 .mic-btn.listening{box-shadow:0 0 0 8px rgba(185,28,28,.2)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
 .tab{flex:0 0 auto;padding:9px 12px;border-radius:11px;border:1px solid #dcd9d0;background:#fff;color:#44403c;font-size:12px;font-weight:700;cursor:pointer}
@@ -115,12 +122,16 @@ textarea{min-height:76px;resize:vertical}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #efede8;font-size:13px;font-weight:600}
 .sms-box{font-family:ui-monospace,monospace;font-size:12px;background:#faf9f6;border:1px solid #e5e2dc;border-radius:10px;padding:10px;word-break:break-word}
 .list-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px;border:1px solid #e5e2dc;border-radius:12px;background:#faf9f6;margin-top:8px;font-size:13px}
+.preview-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+.preview-frame{border:3px solid #1e293b;border-radius:20px;overflow:hidden;background:#fff}
+.preview-frame iframe{width:100%;height:460px;border:0;display:block}
+.preview-bar{background:#1e293b;color:#fff;padding:6px 10px;font-size:11px;font-weight:700;display:flex;justify-content:space-between}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1c1917;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;display:none;z-index:99;max-width:90%}
 .pin-overlay{position:fixed;inset:0;background:rgba(15,23,42,.75);display:${autoUnlocked ? 'none' : 'flex'};align-items:center;justify-content:center;padding:16px;z-index:50}
 .pin-card{background:#fff;border-radius:20px;padding:22px;max-width:360px;width:100%;text-align:center}
 .pin-card h2{margin:0 0 6px;font-size:18px}
 .pin-card p{margin:0 0 14px;font-size:13px;color:#57534e}
-@media(max-width:480px){.row2,.photo-slots,.tpl-grid{grid-template-columns:1fr}}
+@media(max-width:580px){.row2,.photo-slots,.tpl-grid,.preview-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -154,7 +165,6 @@ textarea{min-height:76px;resize:vertical}
     </div>
   </header>
 
-  <!-- Free Website Status & 1-Tap Approve -->
   <section class="card dharma">
     <h2>Your Free Church Website</h2>
     <p class="hint" style="color:#451a03">This website is 100% free forever—no ads, no fees, and no catch. Review your church details below, add photos or voice updates, and tap Publish when ready to go live on Google.</p>
@@ -163,21 +173,24 @@ textarea{min-height:76px;resize:vertical}
     </button>
   </section>
 
-  <!-- Studio Navigation Tabs -->
   <nav class="tabs">
     <button class="tab active" data-panel="voice">Whisperflow Voice</button>
     <button class="tab" data-panel="notices">Monthly Notices</button>
     <button class="tab" data-panel="photos">Photos &amp; Logo</button>
     <button class="tab" data-panel="edit">Edit Info</button>
     <button class="tab" data-panel="style">Style &amp; Candles</button>
-    <button class="tab" data-panel="share">SMS &amp; Refer</button>
+    <button class="tab" data-panel="preview">Live Preview</button>
+    <button class="tab" data-panel="share">Flyer, SMS &amp; Refer</button>
   </nav>
 
-  <!-- PANEL 1: WHISPERFLOW VOICE -->
+  <!-- PANEL 1: WHISPERFLOW VOICE + CLOUDFLARE WHISPER AI + PASTOR AUDIO -->
   <section id="panel-voice" class="panel active card">
     <h2>Speak to Update Your Website</h2>
-    <p class="hint">Tap the red button and speak naturally—update Sunday service times, this week's announcement, or your M-Pesa Paybill/Account in seconds.</p>
-    <button id="mic-btn" type="button" class="btn mic-btn">Tap &amp; Speak Church Update</button>
+    <p class="hint">Tap live speech (Android Chrome) OR record a voice clip transcribed by Cloudflare Whisper AI (works on iPhone, Opera &amp; all African accents).</p>
+    <div class="row2">
+      <button id="mic-btn" type="button" class="btn mic-btn">Live Mic Update</button>
+      <button id="whisper-rec-btn" type="button" class="btn btn-dark">Record Whisper AI Clip</button>
+    </div>
     <div id="voice-status" class="hint" style="margin-top:8px;text-align:center">Ready (English — Kenya / Africa)</div>
     <form id="voice-text-form" style="margin-top:10px;display:flex;gap:8px">
       <input id="voice-text-input" type="text" placeholder="Or type update: Sunday service 9:30 AM, youth choir Saturday 4 PM...">
@@ -196,6 +209,18 @@ textarea{min-height:76px;resize:vertical}
       </button>
     </div>
     <div id="voice-receipt" class="sms-box" style="margin-top:12px;display:none"></div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+      <h2>Weekly Voice Encouragement (Audio Player on Site)</h2>
+      <p class="hint">Record a 30–60 second blessing or prayer note for members to play right on the church website (under 650 KB for fast 3G).</p>
+      <label class="lbl" for="audio-title">Voice Note Title</label>
+      <input id="audio-title" type="text" placeholder="e.g. Sunday Blessing from Pastor James" style="margin-bottom:8px">
+      <div class="row2">
+        <button id="audio-rec-btn" type="button" class="btn btn-primary">Record Voice Blessing</button>
+        <button id="audio-del-btn" type="button" class="btn btn-danger" style="display:none">Remove Voice Note</button>
+      </div>
+      <div id="audio-status" class="hint" style="margin-top:6px"></div>
+    </div>
   </section>
 
   <!-- PANEL 2: MONTHLY VILLAGE NOTICEBOARD -->
@@ -222,10 +247,10 @@ textarea{min-height:76px;resize:vertical}
     <div id="notices-list" style="margin-top:14px"></div>
   </section>
 
-  <!-- PANEL 3: FULL PHOTO & IMAGE TOOLS -->
+  <!-- PANEL 3: FULL PHOTO, FRAMING & LOGO CUTOUT TOOLS -->
   <section id="panel-photos" class="panel card">
-    <h2>Photos, Cover Banner &amp; Church Logo</h2>
-    <p class="hint">Every photo is automatically compressed on your phone (~5 MB &rarr; ~80 KB) before uploading, so it uses almost no mobile data and loads fast on 3G.</p>
+    <h2>Photos, Cover Framing &amp; Logo Cutout</h2>
+    <p class="hint">Every photo is automatically compressed on your phone (~5 MB &rarr; ~80 KB) before uploading.</p>
 
     <div class="photo-slots">
       <label class="upload-box">
@@ -235,9 +260,26 @@ textarea{min-height:76px;resize:vertical}
       </label>
       <label class="upload-box">
         Upload Church Logo
-        <div style="font-size:11px;font-weight:500;margin-top:4px">Square emblem or church crest</div>
+        <div style="font-size:11px;font-weight:500;margin-top:4px">Auto-cutout option below</div>
         <input id="upload-logo" type="file" accept="image/*">
       </label>
+    </div>
+
+    <div class="row2" style="margin-bottom:12px">
+      <div>
+        <label class="lbl" for="f-hero-focus">Cover Photo Framing</label>
+        <select id="f-hero-focus">
+          <option value="top">Top (Show Roof / Cross)</option>
+          <option value="center">Center (Balanced)</option>
+          <option value="bottom">Bottom (Show People / Entrance)</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end">
+        <label class="toggle-row" style="border:1px solid #e5e2dc;border-radius:10px;padding:9px 10px">
+          <span style="font-size:12px">Clean White Logo Background</span>
+          <input id="logo-cutout-chk" type="checkbox" checked style="width:18px;height:18px">
+        </label>
+      </div>
     </div>
 
     <div style="border-top:1px solid #efede8;padding-top:12px">
@@ -256,7 +298,17 @@ textarea{min-height:76px;resize:vertical}
   <!-- PANEL 4: EDIT ALL DETAILS & SERVICE TIMES -->
   <section id="panel-edit" class="panel card">
     <h2>Edit Church Info &amp; Service Times</h2>
-    <p class="hint">Update any detail directly. Changes immediately update your Smartphone site, Old Nokia Lite site, SMS, and A4 Gate Poster.</p>
+    <p class="hint">Changes immediately update your Smartphone site, Old Nokia Lite site, SMS, and A4 Gate Poster.</p>
+
+    <label class="lbl" for="f-greeting">Local Warm Greeting (Optional)</label>
+    <input id="f-greeting" type="text" list="greeting-presets" placeholder="e.g. Karibu Sana, Akwaaba, Sawubona">
+    <datalist id="greeting-presets">
+      <option value="Karibu Sana">
+      <option value="Akwaaba">
+      <option value="Sawubona">
+      <option value="Murakaza Neza">
+      <option value="Welcome Home">
+    </datalist>
 
     <label class="lbl" for="f-welcome">Welcome Message</label>
     <textarea id="f-welcome"></textarea>
@@ -349,14 +401,41 @@ textarea{min-height:76px;resize:vertical}
     </div>
   </section>
 
-  <!-- PANEL 6: MONTHLY SMS BROADCAST & FELLOW PASTOR REFERRAL -->
+  <!-- PANEL 6: LIVE SMARTPHONE + OLD NOKIA MINI-PREVIEW -->
+  <section id="panel-preview" class="panel card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <div>
+        <h2>Live Smartphone &amp; Old Nokia Preview</h2>
+        <p class="hint" style="margin:0">See exactly how members view your site on both new phones and old Nokias.</p>
+      </div>
+      <button id="refresh-preview-btn" type="button" class="btn btn-soft btn-sm">Refresh</button>
+    </div>
+    <div class="preview-grid">
+      <div class="preview-frame">
+        <div class="preview-bar"><span>Modern Smartphone</span><span>4G / 3G</span></div>
+        <iframe id="iframe-smart" title="Smartphone preview"></iframe>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-bar"><span>Old Nokia Lite</span><span>11 KB · 2G</span></div>
+        <iframe id="iframe-nokia" title="Old Nokia preview"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL 7: WHATSAPP SUNDAY FLYER PNG, SMS & FELLOW PASTOR REFERRAL -->
   <section id="panel-share" class="panel card">
-    <h2>SMS Broadcast for Village / Non-Internet Phones</h2>
-    <p class="hint">Auto-formatted into clean 160-character SMS messages so members on basic keypad phones stay informed every month.</p>
-    <div id="monthly-sms-list"></div>
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button id="copy-sms-btn" type="button" class="btn btn-soft">Copy All SMS Parts</button>
-      <a class="btn btn-soft" href="/c/${escapeHtml(church.slug)}/poster" target="_blank">Print A4 Noticeboard</a>
+    <h2>1-Tap WhatsApp Sunday Flyer (PNG)</h2>
+    <p class="hint">Automatically creates a clean square Sunday invite image ready to post on WhatsApp Status &amp; Facebook.</p>
+    <button id="gen-flyer-btn" type="button" class="btn btn-primary" style="margin-bottom:10px">Download WhatsApp Sunday Flyer (PNG)</button>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #efede8">
+      <h2>SMS Broadcast for Village / Non-Internet Phones</h2>
+      <p class="hint">Auto-formatted into clean 160-character SMS messages so members on basic keypad phones stay informed.</p>
+      <div id="monthly-sms-list"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="copy-sms-btn" type="button" class="btn btn-soft">Copy All SMS Parts</button>
+        <a class="btn btn-soft" href="/c/${escapeHtml(church.slug)}/poster" target="_blank">Print A4 Noticeboard</a>
+      </div>
     </div>
 
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid #efede8">
@@ -431,13 +510,20 @@ $('pin-form').addEventListener('submit', async (e) => {
 });
 
 // ---- Tabs ----
+function refreshPreviewFrames() {
+  const ts = Date.now();
+  $('iframe-smart').src = '/c/' + STATE.church.slug + '?lite=0&_=' + ts;
+  $('iframe-nokia').src = '/c/' + STATE.church.slug + '?lite=1&_=' + ts;
+}
 document.querySelectorAll('.tab').forEach(btn => {
   btn.addEventListener('click', () => {
     const id = btn.getAttribute('data-panel');
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === btn));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+    if (id === 'preview') refreshPreviewFrames();
   });
 });
+$('refresh-preview-btn').addEventListener('click', refreshPreviewFrames);
 
 function escapeAttr(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -450,6 +536,7 @@ function renderStudio() {
   $('approve-btn').textContent = c.status === 'live' ? 'Website is LIVE on Google' : '1-Tap Approve & Publish Website (Free)';
   $('approve-btn').className = 'btn ' + (c.status === 'live' ? 'btn-green' : 'btn-primary');
 
+  $('f-greeting').value = c.local_greeting || '';
   $('f-welcome').value = c.welcome_text || '';
   $('f-announcement').value = c.announcement || '';
   $('f-directions').value = c.directions || '';
@@ -459,6 +546,11 @@ function renderStudio() {
   $('f-account').value = c.mpesa_account || '';
   $('f-livestream').value = c.livestream_url || '';
   $('f-accent').value = c.accent_color || '';
+  $('f-hero-focus').value = c.hero_focus || 'center';
+  $('audio-title').value = c.audio_title || '';
+  $('audio-del-btn').style.display = c.has_audio ? 'inline-flex' : 'none';
+  $('audio-status').textContent = c.has_audio ? 'Voice blessing is live on your website.' : 'No voice blessing uploaded yet.';
+
   if (/^#[0-9a-fA-F]{6}$/.test(c.accent_color || '')) $('f-accent-picker').value = c.accent_color;
   $('f-show-candles').checked = Boolean(c.show_candles);
   $('f-show-giving').checked = Boolean(c.show_giving);
@@ -538,7 +630,7 @@ $('notice-form').addEventListener('submit', async (e) => {
     $('n-body').value = '';
     renderNotices();
     renderMonthlySms();
-    toast('Monthly notice published to Smartphone, Nokia & Poster!');
+    toast('Monthly notice published!');
   } catch (err) { toast(err.message); }
 });
 
@@ -620,17 +712,18 @@ async function sendVoiceCommand(text) {
     $('voice-receipt').style.display = 'block';
     $('voice-receipt').textContent = 'Published live: ' + (res.summary || ['Updated']).join(' · ');
     renderStudio();
-    toast('Voice update published to Smartphone & Old Nokia!');
+    toast('Voice update published!');
   } catch (err) { toast(err.message); }
 }
 
+// ---- Browser SpeechRecognition ----
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 let listening = false;
 $('mic-btn').addEventListener('click', () => {
   if (!SpeechRec) {
-    $('voice-status').textContent = 'Use Android Chrome for mic, or type / tap an example below.';
-    toast('Type your update or tap a sample below!');
+    $('voice-status').textContent = 'Browser mic unavailable — use "Record Whisper AI Clip" right next to it!';
+    toast('Use Record Whisper AI Clip for iPhone/all browsers!');
     return;
   }
   if (listening && rec) { rec.stop(); return; }
@@ -648,14 +741,104 @@ $('mic-btn').addEventListener('click', () => {
     $('voice-text-input').value = transcript;
     sendVoiceCommand(transcript);
   };
-  rec.onerror = () => { $('voice-status').textContent = 'Could not hear mic — try again or type below.'; };
+  rec.onerror = () => { $('voice-status').textContent = 'Mic error — try Record Whisper AI Clip instead.'; };
   rec.onend = () => {
     listening = false;
     $('mic-btn').classList.remove('listening');
-    $('mic-btn').textContent = 'Tap & Speak Church Update';
+    $('mic-btn').textContent = 'Live Mic Update';
     $('voice-status').textContent = 'Ready';
   };
   rec.start();
+});
+
+// ---- Cloudflare Workers AI Whisper Recorder (Works on iPhone Safari & All Accents) ----
+let whisperRecorder = null;
+let whisperChunks = [];
+$('whisper-rec-btn').addEventListener('click', async () => {
+  if (whisperRecorder && whisperRecorder.state === 'recording') {
+    whisperRecorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    toast('Audio recording not supported on this browser.');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    whisperChunks = [];
+    whisperRecorder = new MediaRecorder(stream);
+    whisperRecorder.ondataavailable = (e) => { if (e.data.size > 0) whisperChunks.push(e.data); };
+    whisperRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      $('whisper-rec-btn').textContent = 'Record Whisper AI Clip';
+      $('voice-status').textContent = 'Transcribing with Cloudflare Whisper AI...';
+      try {
+        const blob = new Blob(whisperChunks, { type: whisperRecorder.mimeType || 'audio/webm' });
+        const form = new FormData();
+        form.append('audio', blob, 'voice.webm');
+        const res = await api('/api/church/' + STATE.church.slug + '/transcribe', { method: 'POST', body: form });
+        if (res.text) {
+          $('voice-text-input').value = res.text;
+          await sendVoiceCommand(res.text);
+        } else {
+          toast('Could not hear speech clearly — please try again.');
+        }
+      } catch (err) { toast(err.message); }
+      $('voice-status').textContent = 'Ready';
+    };
+    whisperRecorder.start();
+    $('whisper-rec-btn').textContent = 'Stop & Transcribe';
+    $('voice-status').textContent = 'Recording clip for Whisper AI... Tap Stop when done.';
+  } catch (err) { toast('Microphone permission denied.'); }
+});
+
+// ---- Weekly Pastor Voice Encouragement Recorder ----
+let audioRec = null;
+let audioChunks = [];
+$('audio-rec-btn').addEventListener('click', async () => {
+  if (audioRec && audioRec.state === 'recording') {
+    audioRec.stop();
+    return;
+  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    toast('Audio recording not supported on this browser.');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    audioRec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+    audioRec.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+    audioRec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      $('audio-rec-btn').textContent = 'Record Voice Blessing';
+      $('audio-status').textContent = 'Uploading voice blessing...';
+      try {
+        const blob = new Blob(audioChunks, { type: audioRec.mimeType || 'audio/webm' });
+        const form = new FormData();
+        form.append('audio', blob, 'blessing.webm');
+        form.append('title', $('audio-title').value.trim() || 'Weekly Word from the Pastor');
+        const res = await api('/api/church/' + STATE.church.slug + '/audio', { method: 'POST', body: form });
+        STATE.church.has_audio = res.has_audio;
+        STATE.church.audio_title = res.audio_title;
+        renderStudio();
+        toast('Weekly voice blessing is now live on your site!');
+      } catch (err) { toast(err.message); }
+    };
+    audioRec.start();
+    $('audio-rec-btn').textContent = 'Stop & Publish Blessing';
+    $('audio-status').textContent = 'Recording blessing (keep under 60 seconds)...';
+  } catch (err) { toast('Microphone permission denied.'); }
+});
+
+$('audio-del-btn').addEventListener('click', async () => {
+  try {
+    await api('/api/church/' + STATE.church.slug + '/audio', { method: 'DELETE' });
+    STATE.church.has_audio = false;
+    STATE.church.audio_title = '';
+    renderStudio();
+    toast('Voice blessing removed');
+  } catch (err) { toast(err.message); }
 });
 
 $('voice-text-form').addEventListener('submit', (e) => {
@@ -669,9 +852,52 @@ document.querySelectorAll('.preset').forEach(btn => {
   btn.addEventListener('click', () => sendVoiceCommand(btn.getAttribute('data-cmd')));
 });
 
+// ---- Cover Framing Save ----
+$('f-hero-focus').addEventListener('change', async () => {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hero_focus: $('f-hero-focus').value })
+    });
+    Object.assign(STATE.church, res.church);
+    toast('Cover photo framing updated!');
+  } catch (err) { toast(err.message); }
+});
+
+// ---- Client-Side Image Auto-Compression + Optional Clean White Edge Cutout for Logos ----
+function removeWhiteEdgeBackground(ctx, w, h) {
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const isNearWhite = (i) => d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235;
+  const visited = new Uint8Array(w * h);
+  const queue = [];
+  const pushIfWhite = (x, y) => {
+    const idx = y * w + x;
+    if (visited[idx]) return;
+    if (isNearWhite(idx * 4)) {
+      visited[idx] = 1;
+      queue.push(idx);
+    }
+  };
+  for (let x = 0; x < w; x++) { pushIfWhite(x, 0); pushIfWhite(x, h - 1); }
+  for (let y = 0; y < h; y++) { pushIfWhite(0, y); pushIfWhite(w - 1, y); }
+  while (queue.length) {
+    const idx = queue.pop();
+    d[idx * 4 + 3] = 0;
+    const x = idx % w, y = (idx - x) / w;
+    if (x > 0) pushIfWhite(x - 1, y);
+    if (x < w - 1) pushIfWhite(x + 1, y);
+    if (y > 0) pushIfWhite(x, y - 1);
+    if (y < h - 1) pushIfWhite(x, y + 1);
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
 async function compressAndUpload(file, role, caption) {
   if (!file) return;
   const origKB = Math.max(1, Math.round(file.size / 1024));
+  const useCutout = role === 'logo' && $('logo-cutout-chk').checked;
   $('upload-status').style.display = 'block';
   $('upload-status').textContent = 'Compressing ' + origKB + ' KB photo on your phone...';
 
@@ -680,13 +906,16 @@ async function compressAndUpload(file, role, caption) {
     reader.onload = (ev) => {
       const img = new Image();
       img.onload = () => {
-        const maxDim = role === 'logo' ? 400 : 1000;
+        const maxDim = role === 'logo' ? 360 : 1000;
         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Compression failed'))), 'image/jpeg', 0.76);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        if (useCutout) removeWhiteEdgeBackground(ctx, canvas.width, canvas.height);
+        const mime = useCutout ? 'image/png' : 'image/jpeg';
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Compression failed'))), mime, 0.76);
       };
       img.onerror = () => reject(new Error('Could not read image'));
       img.src = ev.target.result;
@@ -697,7 +926,7 @@ async function compressAndUpload(file, role, caption) {
 
   const compKB = Math.max(1, Math.round(blob.size / 1024));
   const form = new FormData();
-  form.append('file', blob, (role + '.jpg'));
+  form.append('file', blob, role + (useCutout ? '.png' : '.jpg'));
   form.append('role', role);
   form.append('caption', caption || '');
   form.append('size_kb', String(compKB));
@@ -707,7 +936,7 @@ async function compressAndUpload(file, role, caption) {
   if (role === 'hero') STATE.church.hero_photo_key = res.r2_key;
   if (role === 'logo') STATE.church.logo_photo_key = res.r2_key;
 
-  $('upload-status').textContent = 'Uploaded! Compressed ' + origKB + ' KB → ' + compKB + ' KB.';
+  $('upload-status').textContent = 'Uploaded! Compressed ' + origKB + ' KB → ' + compKB + ' KB' + (useCutout ? ' (clean cutout PNG)' : '') + '.';
   renderGallery();
   toast('Photo uploaded (' + compKB + ' KB)!');
 }
@@ -762,6 +991,7 @@ $('save-details-btn').addEventListener('click', async () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        local_greeting: $('f-greeting').value.trim(),
         welcome_text: $('f-welcome').value.trim(),
         announcement: $('f-announcement').value.trim(),
         services,
@@ -808,6 +1038,84 @@ $('save-style-btn').addEventListener('click', async () => {
     renderStudio();
     toast('Style & sections saved!');
   } catch (err) { toast(err.message); }
+});
+
+// ---- 1-Tap 1080x1080 WhatsApp Sunday Flyer PNG Generator ----
+$('gen-flyer-btn').addEventListener('click', () => {
+  const c = STATE.church;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const ctx = canvas.getContext('2d');
+  const palettes = {
+    'warm-community': ['#4a2315', '#9a3412', '#fbbf24'],
+    'classic-sanctuary': ['#0f1d36', '#1e3a6d', '#e5c16c'],
+    'modern-worship': ['#041f18', '#065f46', '#34d399']
+  };
+  const pal = palettes[c.template] || palettes['warm-community'];
+  const g = ctx.createLinearGradient(0, 0, 1080, 1080);
+  g.addColorStop(0, pal[1]);
+  g.addColorStop(1, pal[0]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1080, 1080);
+
+  // Architectural arch accent
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(540, 560, 420, Math.PI, 0, false);
+  ctx.stroke();
+
+  ctx.fillStyle = pal[2];
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText((c.local_greeting || 'JOIN US THIS SUNDAY').toUpperCase(), 540, 175);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 64px Georgia, serif';
+  ctx.fillText(c.name.slice(0, 32), 540, 275);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = '32px system-ui, sans-serif';
+  ctx.fillText((c.area || (c.city + ', ' + c.country)).slice(0, 50), 540, 340);
+
+  // Announcement box
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(100, 410, 880, 220);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '32px system-ui, sans-serif';
+  const words = (c.announcement || 'Everyone is welcome to worship with us this Sunday!').split(' ');
+  let line = '', y = 485;
+  for (const w of words) {
+    const test = line + w + ' ';
+    if (ctx.measureText(test).width > 800) {
+      ctx.fillText(line.trim(), 540, y);
+      line = w + ' ';
+      y += 48;
+      if (y > 600) break;
+    } else line = test;
+  }
+  if (line.trim() && y <= 610) ctx.fillText(line.trim(), 540, y);
+
+  // Services
+  ctx.fillStyle = pal[2];
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  const svcText = (c.services && c.services.length)
+    ? c.services.slice(0, 3).map(s => s.day + ': ' + s.time).join('  ·  ')
+    : 'Everyone Welcome · Come As You Are';
+  ctx.fillText(svcText.slice(0, 58), 540, 740);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = 'bold 30px monospace';
+  if (c.phone) ctx.fillText('Call: ' + c.phone, 540, 830);
+  ctx.font = '26px monospace';
+  ctx.fillText((STATE.origin + '/c/' + c.slug).replace(/^https?:\\/\\//, ''), 540, 940);
+
+  const a = document.createElement('a');
+  a.download = c.slug + '-sunday-flyer.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+  toast('WhatsApp Sunday Flyer PNG downloaded!');
 });
 
 $('copy-sms-btn').addEventListener('click', async () => {

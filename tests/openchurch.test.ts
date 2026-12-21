@@ -3,6 +3,7 @@ import {
   buildMonthlySmsBroadcast,
   buildSmsBulletin,
   buildSundayIcs,
+  getCountryUtcOffsetHours,
   isLiteRequest,
   parsePastorVoiceCommand
 } from '../src/lib/lite-detect';
@@ -36,6 +37,10 @@ const sampleChurch: ChurchRecord = {
   show_candles: 1,
   hero_photo_key: '',
   logo_photo_key: '',
+  hero_focus: 'center',
+  local_greeting: 'Karibu Sana',
+  audio_title: 'Sunday Blessing',
+  audio_mime: 'audio/webm',
   status: 'draft',
   pastor_pin: '4821',
   magic_token: 'nk-ccf-9a7f3c',
@@ -154,5 +159,48 @@ describe('OpenChurch Africa Sprint 1 core helpers & templates', () => {
     expect(html).not.toMatch(/[📞📍🕯️🏛️🙌🎙️]/u);
     expect(buildSundayIcs(liveChurch)).toContain('BEGIN:VCALENDAR');
     expect(renderChurchNoticesHtml(liveChurch, sampleNotices, true)).toContain('Monthly Notices');
+  });
+
+  it('supports Sprint 2 multi-country timezones, hero framing, local greeting, and pastor audio encouragement', () => {
+    expect(getCountryUtcOffsetHours('Kenya')).toBe(3);
+    expect(getCountryUtcOffsetHours('South Africa')).toBe(2);
+    expect(getCountryUtcOffsetHours('Nigeria')).toBe(1);
+    expect(getCountryUtcOffsetHours('Ghana')).toBe(0);
+
+    const ghanaIcs = buildSundayIcs({ ...sampleChurch, country: 'Ghana', city: 'Accra' });
+    const kenyaIcs = buildSundayIcs({ ...sampleChurch, country: 'Kenya', city: 'Nakuru' });
+    expect(ghanaIcs).not.toEqual(kenyaIcs);
+
+    const framedChurch: ChurchRecord = {
+      ...sampleChurch,
+      status: 'live',
+      hero_photo_key: 'christ-coworkers-nakuru/hero.jpg',
+      hero_focus: 'top',
+      local_greeting: 'Karibu Sana',
+      audio_title: 'Sunday Blessing',
+      audio_mime: 'audio/webm'
+    };
+    const modernHtml = renderChurchModernHtml(
+      framedChurch,
+      [],
+      'https://openchurch.workers.dev',
+      sampleCandles,
+      false,
+      sampleNotices
+    );
+    expect(modernHtml).toContain('object-position:top');
+    expect(modernHtml).toContain('Karibu Sana');
+    expect(modernHtml).toContain('<audio controls');
+    expect(modernHtml).toContain('/audio/christ-coworkers-nakuru');
+
+    const liteHtml = renderChurchLiteHtml(
+      framedChurch,
+      'https://openchurch.workers.dev/c/christ-coworkers-nakuru',
+      sampleCandles,
+      false,
+      sampleNotices
+    );
+    expect(liteHtml).not.toContain('<audio');
+    expect(liteHtml).not.toContain('<script');
   });
 });

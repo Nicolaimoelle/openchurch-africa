@@ -16,7 +16,10 @@
       "database_id": "776e13da-9bca-4abe-a2c6-749e12c8675f",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  }
   // Enable R2 in Cloudflare Dashboard and uncomment below when scaling past 5,000 photos:
   // "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "openchurch-photos" }]
 }

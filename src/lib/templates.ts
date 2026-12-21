@@ -361,6 +361,18 @@ export function renderChurchModernHtml(
       </section>`
     : '';
 
+  const audioHtml = church.audio_mime
+    ? `<section class="card audio-card">
+        <div class="card-head">
+          <h2 class="head-ico">${icons.mic(15)} ${escapeHtml(church.audio_title || 'Weekly Word from the Pastor')}</h2>
+          <span class="updated-tag">Voice Note</span>
+        </div>
+        <audio controls preload="none" style="width:100%;height:42px;border-radius:10px" src="/audio/${escapeHtml(church.slug)}"></audio>
+      </section>`
+    : '';
+
+  const heroPos = church.hero_focus === 'top' ? 'top' : church.hero_focus === 'bottom' ? 'bottom' : 'center';
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -379,9 +391,10 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px;font-size:12px}
 .topbar-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);color:#fff;font-weight:600}
 .topbar-link{color:rgba(255,255,255,.88);text-decoration:none;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-.hero-cover{width:100%;max-height:280px;object-fit:cover;border-radius:20px;margin-bottom:20px;border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 40px rgba(0,0,0,.32);display:block}
+.hero-cover{width:100%;max-height:280px;object-fit:cover;object-position:${heroPos};border-radius:20px;margin-bottom:20px;border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 40px rgba(0,0,0,.32);display:block}
+.greeting-pill{display:inline-block;margin-bottom:8px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em}
 .brand-row{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.logo{width:56px;height:56px;border-radius:16px;object-fit:cover;background:#fff;border:2px solid rgba(255,255,255,.35);box-shadow:0 8px 20px rgba(0,0,0,.25);flex-shrink:0}
+.logo{width:56px;height:56px;border-radius:16px;object-fit:contain;background:rgba(255,255,255,.94);padding:4px;border:2px solid rgba(255,255,255,.35);box-shadow:0 8px 20px rgba(0,0,0,.25);flex-shrink:0}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.78)}
 h1{margin:4px 0 10px;font-size:clamp(28px,5.5vw,40px);line-height:1.12;${p.serifTitle ? 'font-family:Georgia,Cambria,serif;font-weight:700;' : 'font-weight:800;letter-spacing:-0.025em;'}}
 .sub{margin:0 0 22px;font-size:16px;color:rgba(255,255,255,.88);max-width:580px}
@@ -491,6 +504,7 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
     </div>
 
     ${heroUrl ? `<img class="hero-cover" src="${heroUrl}" alt="${escapeHtml(church.name)}" decoding="async">` : ''}
+    ${church.local_greeting ? `<span class="greeting-pill">${escapeHtml(church.local_greeting)}</span>` : ''}
 
     <div class="brand-row">
       ${logoUrl ? `<img class="logo" src="${logoUrl}" alt="${escapeHtml(church.name)} logo">` : ''}
@@ -525,6 +539,7 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
         : ''
     }
 
+    ${audioHtml}
     ${noticesHtml}
 
     <section class="card">

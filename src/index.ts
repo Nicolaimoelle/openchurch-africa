@@ -46,12 +46,15 @@ function htmlResponse(html: string, status = 200): Response {
   });
 }
 
+const CHURCH_COLUMNS =
+  'slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, status, pastor_pin, magic_token, custom_domain, source_note, created_at, updated_at';
+
 async function getChurch(env: Env, slug: string): Promise<ChurchRecord | null> {
-  return env.DB.prepare('SELECT * FROM churches WHERE slug = ?').bind(slug).first<ChurchRecord>();
+  return env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches WHERE slug = ?`).bind(slug).first<ChurchRecord>();
 }
 
 async function getChurchByDomain(env: Env, host: string): Promise<ChurchRecord | null> {
-  return env.DB.prepare('SELECT * FROM churches WHERE custom_domain = ?').bind(host).first<ChurchRecord>();
+  return env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches WHERE custom_domain = ?`).bind(host).first<ChurchRecord>();
 }
 
 async function getChurchPhotos(env: Env, slug: string): Promise<ChurchPhoto[]> {
@@ -82,7 +85,7 @@ async function getChurchNotices(env: Env, slug: string): Promise<ChurchNotice[]>
 }
 
 async function listChurches(env: Env): Promise<ChurchRecord[]> {
-  const res = await env.DB.prepare('SELECT * FROM churches ORDER BY status DESC, name ASC LIMIT 200').all<ChurchRecord>();
+  const res = await env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches ORDER BY status DESC, name ASC LIMIT 200`).all<ChurchRecord>();
   return res.results || [];
 }
 
@@ -134,6 +137,10 @@ function serializeChurchForClient(church: ChurchRecord) {
     show_candles: Boolean(church.show_candles),
     hero_photo_key: church.hero_photo_key,
     logo_photo_key: church.logo_photo_key,
+    hero_focus: church.hero_focus || 'center',
+    local_greeting: church.local_greeting || '',
+    audio_title: church.audio_title || '',
+    has_audio: Boolean(church.audio_mime),
     status: church.status,
     custom_domain: church.custom_domain
   };
@@ -146,17 +153,34 @@ export default {
     const clientIp = request.headers.get('cf-connecting-ip') || 'unknown';
 
     try {
-      // 1. Serve compressed church photos from R2 or D1 fallback (/media/<key>)
+      // 1a. Serve Pastor Voice Encouragement clip (/audio/<slug>)
+      const audioMatch = path.match(/^\/audio\/([a-z0-9-]+)$/);
+      if (audioMatch && request.method === 'GET') {
+        const slug = audioMatch[1];
+        const row = await env.DB.prepare('SELECT audio_data, audio_mime FROM churches WHERE slug = ?')
+          .bind(slug)
+          .first<{ audio_data: string; audio_mime: string }>();
+        if (!row || !row.audio_data) return new Response('Not found', { status: 404 });
+        return new Response(base64ToBytes(row.audio_data), {
+          headers: {
+            'Content-Type': row.audio_mime || 'audio/webm',
+            'Cache-Control': 'public, max-age=300'
+          }
+        });
+      }
+
+      // 1b. Serve compressed church photos from R2 or D1 fallback (/media/<key>)
       if (path.startsWith('/media/') && request.method === 'GET') {
         const key = decodeURIComponent(path.slice('/media/'.length));
         if (!key || key.includes('..')) return new Response('Bad key', { status: 400 });
+        const fallbackType = key.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
         if (env.PHOTOS) {
           const obj = await env.PHOTOS.get(key);
           if (obj) {
             const headers = new Headers();
             obj.writeHttpMetadata(headers);
             headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-            if (!headers.has('Content-Type')) headers.set('Content-Type', 'image/jpeg');
+            if (!headers.has('Content-Type')) headers.set('Content-Type', fallbackType);
             return new Response(obj.body, { headers });
           }
         }
@@ -166,7 +190,7 @@ export default {
         if (!row || !row.photo_data) return new Response('Not found', { status: 404 });
         return new Response(base64ToBytes(row.photo_data), {
           headers: {
-            'Content-Type': 'image/jpeg',
+            'Content-Type': fallbackType,
             'Cache-Control': 'public, max-age=31536000, immutable'
           }
         });
@@ -328,7 +352,7 @@ export default {
 
       // 7. API: Church Pastor Studio endpoints (PIN or Magic Key protected)
       const apiMatch = path.match(
-        /^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos|notices|candles)(?:\/([a-zA-Z0-9_-]+))?$/
+        /^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos|notices|candles|transcribe|audio)(?:\/([a-zA-Z0-9_-]+))?$/
       );
       if (apiMatch) {
         const [, slug, action, itemId] = apiMatch;
@@ -346,6 +370,45 @@ export default {
             .run();
           console.log(JSON.stringify({ event: 'church_approved', slug }));
           return jsonResponse({ ok: true, status: 'live' });
+        }
+
+        if (action === 'transcribe' && request.method === 'POST') {
+          if (!env.AI) return jsonResponse({ error: 'Cloudflare Workers AI is not enabled on this deployment.' }, 503);
+          const form = await request.formData();
+          const audioFile = form.get('audio');
+          if (!(audioFile instanceof File)) return jsonResponse({ error: 'Audio clip is required' }, 400);
+          if (audioFile.size > 2 * 1024 * 1024) return jsonResponse({ error: 'Voice clip must be under 2 MB' }, 400);
+          const audioBytes = new Uint8Array(await audioFile.arrayBuffer());
+          const aiRes = await env.AI.run('@cf/openai/whisper', { audio: Array.from(audioBytes) });
+          const text = String(aiRes?.text || '').trim();
+          return jsonResponse({ ok: true, text });
+        }
+
+        if (action === 'audio' && request.method === 'POST') {
+          const form = await request.formData();
+          const audioFile = form.get('audio');
+          const title = String(form.get('title') || 'Weekly Word from the Pastor').trim().slice(0, 80);
+          if (!(audioFile instanceof File)) return jsonResponse({ error: 'Audio file is required' }, 400);
+          if (audioFile.size > 650 * 1024) {
+            return jsonResponse({ error: 'Keep voice encouragement under 650 KB (~1-2 minutes) for 3G phones.' }, 400);
+          }
+          const b64 = bytesToBase64(new Uint8Array(await audioFile.arrayBuffer()));
+          const mime = audioFile.type || 'audio/webm';
+          await env.DB.prepare(
+            "UPDATE churches SET audio_data = ?, audio_mime = ?, audio_title = ?, updated_at = datetime('now') WHERE slug = ?"
+          )
+            .bind(b64, mime, title, slug)
+            .run();
+          return jsonResponse({ ok: true, audio_title: title, has_audio: true });
+        }
+
+        if (action === 'audio' && request.method === 'DELETE') {
+          await env.DB.prepare(
+            "UPDATE churches SET audio_data = '', audio_mime = '', audio_title = '', updated_at = datetime('now') WHERE slug = ?"
+          )
+            .bind(slug)
+            .run();
+          return jsonResponse({ ok: true, has_audio: false });
         }
 
         if (action === 'notices' && request.method === 'POST') {
@@ -435,6 +498,12 @@ export default {
             typeof body.accent_color === 'string' && (/^#[0-9a-fA-F]{6}$/.test(body.accent_color) || body.accent_color === '')
               ? body.accent_color
               : church.accent_color;
+          const heroFocus =
+            body.hero_focus === 'top' || body.hero_focus === 'center' || body.hero_focus === 'bottom'
+              ? body.hero_focus
+              : church.hero_focus || 'center';
+          const localGreeting =
+            typeof body.local_greeting === 'string' ? body.local_greeting.trim().slice(0, 40) : church.local_greeting || '';
           const showGiving = typeof body.show_giving === 'boolean' ? (body.show_giving ? 1 : 0) : church.show_giving;
           const showLivestream =
             typeof body.show_livestream === 'boolean' ? (body.show_livestream ? 1 : 0) : church.show_livestream;
@@ -446,6 +515,7 @@ export default {
               welcome_text = ?, announcement = ?, services_json = ?, directions = ?,
               phone = ?, whatsapp = ?, mpesa_paybill = ?, mpesa_account = ?,
               livestream_url = ?, template = ?, accent_color = ?,
+              hero_focus = ?, local_greeting = ?,
               show_giving = ?, show_livestream = ?, show_candles = ?, updated_at = datetime('now')
             WHERE slug = ?`
           )
@@ -461,6 +531,8 @@ export default {
               livestreamUrl,
               template,
               accentColor,
+              heroFocus,
+              localGreeting,
               showGiving,
               showLivestream,
               showCandles,
@@ -495,7 +567,8 @@ export default {
           }
 
           const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-          const r2Key = `${slug}/${role}-${id}.jpg`;
+          const ext = file.type === 'image/png' ? 'png' : 'jpg';
+          const r2Key = `${slug}/${role}-${id}.${ext}`;
           const buf = await file.arrayBuffer();
           let photoData = '';
           if (env.PHOTOS) {

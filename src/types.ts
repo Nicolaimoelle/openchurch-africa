@@ -59,6 +59,10 @@ export interface ChurchRecord {
   show_candles: number;
   hero_photo_key: string;
   logo_photo_key: string;
+  hero_focus: 'top' | 'center' | 'bottom';
+  local_greeting: string;
+  audio_title: string;
+  audio_mime: string;
   status: 'draft' | 'live';
   pastor_pin: string;
   magic_token: string;
@@ -68,7 +72,12 @@ export interface ChurchRecord {
   updated_at: string;
 }
 
+export interface WorkersAiBinding {
+  run(model: string, input: Record<string, unknown>): Promise<{ text?: string }>;
+}
+
 export interface Env {
   DB: D1Database;
   PHOTOS?: R2Bucket;
+  AI?: WorkersAiBinding;
 }

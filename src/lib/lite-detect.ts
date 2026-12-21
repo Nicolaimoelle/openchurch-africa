@@ -103,8 +103,18 @@ export function buildMonthlySmsBroadcast(church: ChurchRecord, notices: ChurchNo
   return chunks.map((c, idx) => (total > 1 ? `(${idx + 1}/${total}) ${c}`.slice(0, 160) : c.slice(0, 160)));
 }
 
+export function getCountryUtcOffsetHours(country: string): number {
+  const c = String(country || '').trim().toLowerCase();
+  if (c.includes('kenya') || c.includes('uganda') || c.includes('tanzania') || c.includes('ethiopia')) return 3;
+  if (c.includes('south africa') || c.includes('zambia') || c.includes('zimbabwe') || c.includes('malawi') || c.includes('rwanda') || c.includes('botswana') || c.includes('namibia')) return 2;
+  if (c.includes('nigeria') || c.includes('cameroon')) return 1;
+  if (c.includes('ghana') || c.includes('sierra leone') || c.includes('liberia') || c.includes('gambia')) return 0;
+  return 3;
+}
+
 /**
- * Generates an RFC 5545 .ics calendar file for the church's next Sunday service.
+ * Generates an RFC 5545 .ics calendar file for the church's next Sunday service
+ * using the church's African country timezone offset.
  */
 export function buildSundayIcs(church: ChurchRecord): string {
   const services = parseServices(church.services_json);
@@ -118,10 +128,15 @@ export function buildSundayIcs(church: ChurchRecord): string {
     .filter(Boolean)
     .join('\\n');
 
-  // Next Sunday at 09:00 local (06:00 UTC for EAT Kenya)
+  const utcOffset = getCountryUtcOffsetHours(church.country);
+  const localStartHour = 9;
+  const utcStartHour = Math.max(0, localStartHour - utcOffset);
+
   const now = new Date();
   const daysUntilSunday = (7 - now.getUTCDay()) % 7 || 7;
-  const nextSun = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilSunday, 6, 0, 0));
+  const nextSun = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilSunday, utcStartHour, 0, 0)
+  );
   const endSun = new Date(nextSun.getTime() + 2 * 60 * 60 * 1000);
   const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 
