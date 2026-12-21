@@ -99,24 +99,27 @@ export function renderPastorStudioHtml(
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Pastor Studio — ${escapeHtml(church.name)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f5f4f0;color:#1c1917;line-height:1.5;-webkit-font-smoothing:antialiased}
-.wrap{max-width:720px;margin:0 auto;padding:16px 14px 80px}
-.top{background:#162848;color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
-.top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.top h1{margin:4px 0 2px;font-size:20px;line-height:1.25}
-.top p{margin:0;font-size:13px;color:rgba(255,255,255,.85)}
-.badge{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
-.badge-live{background:#16a34a}
-.quick-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.quick-links a{font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
-.card{background:#fff;border:1px solid #e5e2dc;border-radius:16px;padding:16px;margin-bottom:14px}
-.card h2{margin:0 0 4px;font-size:15px}
-.hint{margin:0 0 12px;font-size:12px;color:#57534e}
-.dharma{background:#fffbeb;border:1px solid #fde68a}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 15px;border-radius:12px;border:0;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
-.btn-primary{background:#c2590a;color:#fff}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;background:#fbfaf7;color:#171513;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 88px}
+.top{background:linear-gradient(145deg,#141311 0%,#231f1b 100%);color:#fff;border-radius:20px;padding:22px 20px;margin-bottom:16px;border:1px solid rgba(212,168,83,.28);box-shadow:0 16px 36px rgba(15,15,15,.16)}
+.top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.top h1{margin:4px 0 2px;font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:600;line-height:1.1}
+.top p{margin:0;font-size:13px;color:rgba(255,255,255,.78)}
+.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(212,168,83,.2);color:#f6d38b;white-space:nowrap}
+.badge-live{background:#16a34a;color:#fff}
+.quick-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.quick-links a{font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.14)}
+.card{background:#fff;border:1px solid rgba(23,21,19,.09);border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:0 8px 24px rgba(15,15,15,.04)}
+.card h2{margin:0 0 4px;font-family:'Cormorant Garamond',Georgia,serif;font-size:23px;font-weight:600;line-height:1.15}
+.hint{margin:0 0 12px;font-size:13px;color:#6c655d}
+.dharma{background:#f9f4ea;border:1px solid rgba(181,137,62,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;border-radius:999px;border:0;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn-primary{background:#8c4427;color:#fff}
 .btn-dark{background:#1c1917;color:#fff}
 .btn-green{background:#15803d;color:#fff}
 .btn-soft{background:#f3f2ee;color:#1c1917;border:1px solid #dcd9d0}
@@ -625,6 +628,11 @@ document.querySelectorAll('.tab').forEach(btn => {
     if (id === 'preview') refreshPreviewFrames();
   });
 });
+const initialHash = (window.location.hash || '').replace('#', '').trim();
+if (initialHash) {
+  const hashBtn = document.querySelector('.tab[data-panel="' + initialHash + '"]');
+  if (hashBtn) hashBtn.click();
+}
 $('refresh-preview-btn').addEventListener('click', refreshPreviewFrames);
 
 function escapeAttr(s) {

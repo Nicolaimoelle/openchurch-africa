@@ -191,10 +191,10 @@ export function parsePastorVoiceCommand(
     return `${clean} ${fallbackMeridiem}`;
   };
 
-  const sunMatch = text.match(/sunday[^0-9]{0,30}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
+  const sunMatch = text.match(/(?:sunday|next\s+mass|\bmass\b)[^0-9]{0,30}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
   if (sunMatch) {
     const t = normalizeTime(sunMatch[1], 'AM');
-    upsertService(/sunday/i, 'Sunday Service', t);
+    upsertService(/sunday|mass/i, 'Sunday Service', t);
     summary.push(`Sunday Service → ${t}`);
   }
 

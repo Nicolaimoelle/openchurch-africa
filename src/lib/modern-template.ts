@@ -171,7 +171,7 @@ export function renderChurchModernHtml(
           <div class="guide-badge"><span class="guide-dot"></span><span>Sanctuary Cover Frame</span></div>
           <h3>${escapeHtml(church.name)}</h3>
           <p>Real church sanctuary or Sunday worship photo goes here. The Pastor can snap and publish one directly from a phone in 10 seconds.</p>
-          <a class="guide-link" href="/manage/${escapeHtml(church.slug)}">Open Pastor Studio &rarr;</a>
+          <a class="guide-link" href="/manage/${escapeHtml(church.slug)}#photos">Upload Sanctuary Photo in Pastor Studio &rarr;</a>
         </div>
       </div>`;
 
@@ -380,7 +380,7 @@ export function renderChurchModernHtml(
           <p class="panel-lead">Save our phone number directly to your contacts, add Sunday worship to your calendar, or invite a neighbour via WhatsApp.</p>
           <div class="btn-row" style="margin-top:18px">
             <a class="btn btn-primary" href="/c/${escapeHtml(church.slug)}/contact.vcf">${icons.phone(15)} Save Church Contact</a>
-            <a class="btn btn-outline" href="/c/${escapeHtml(church.slug)}/sunday.ics">${icons.calendar(15)} Add Sunday to Calendar</a>
+            <a class="btn btn-outline" href="/c/${escapeHtml(church.slug)}/calendar.ics">${icons.calendar(15)} Add Sunday to Calendar</a>
             <a class="btn btn-outline" href="${escapeHtml(waShareChurchHref)}" target="_blank" rel="noopener">${icons.whatsapp(15)} Share on WhatsApp</a>
           </div>
           ${
@@ -847,6 +847,26 @@ a{color:inherit}
   border:0;width:42px;height:42px;border-radius:50%;font-size:22px;cursor:pointer;
 }
 
+/* Floating Pastor Whisperflow Button */
+.whisper-fab{
+  position:fixed;right:22px;bottom:22px;z-index:45;
+  display:inline-flex;align-items:center;gap:10px;
+  padding:11px 18px 11px 14px;border-radius:var(--radius-pill);
+  background:#141311;color:#fff;text-decoration:none;
+  border:1px solid rgba(212,168,83,.45);
+  box-shadow:0 14px 32px rgba(0,0,0,.26);
+  transition:transform .22s var(--ease),box-shadow .22s var(--ease);
+}
+.whisper-fab:hover{transform:translateY(-2px);box-shadow:0 18px 38px rgba(0,0,0,.34)}
+.whisper-fab-icon{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#d4a853,#b5893e);color:#141311;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.whisper-fab-text{display:flex;flex-direction:column;line-height:1.15}
+.whisper-fab-text strong{font-size:13px;font-weight:700;letter-spacing:.01em}
+.whisper-fab-text span{font-size:11px;color:rgba(255,255,255,.72)}
+
 /* Mobile Floating Pill Dock */
 .mobile-dock{display:none}
 
@@ -882,6 +902,8 @@ a{color:inherit}
     color:#fff;font-size:11px;font-weight:600;
   }
   .mobile-dock a.dock-primary{background:var(--accent);color:#fff}
+  .whisper-fab{right:14px;bottom:84px;padding:9px 14px 9px 10px}
+  .whisper-fab-text span{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .js-reveal [data-reveal]{opacity:1;transform:none;transition:none}
@@ -943,7 +965,7 @@ a{color:inherit}
         <div class="btn-row">
           <a class="btn btn-primary" href="#visit">Plan Your First Visit</a>
           ${waHref ? `<a class="btn btn-outline" href="${escapeHtml(waHref)}" target="_blank" rel="noopener">${icons.whatsapp(15)} WhatsApp Church</a>` : telHref ? `<a class="btn btn-outline" href="tel:${escapeHtml(telHref)}">${icons.phone(15)} Call Church</a>` : ''}
-          <a class="btn btn-ghost" href="/c/${escapeHtml(church.slug)}/sunday.ics">${icons.calendar(15)} Save Sunday</a>
+          <a class="btn btn-ghost" href="/c/${escapeHtml(church.slug)}/calendar.ics">${icons.calendar(15)} Save Sunday</a>
         </div>
         <div class="hero-facts">
           <div>
@@ -1249,6 +1271,11 @@ a{color:inherit}
     </div>
   </div>
 </footer>
+
+<a class="whisper-fab" href="/manage/${escapeHtml(church.slug)}" aria-label="Open Pastor Whisperflow Studio to update website by voice or upload photos">
+  <span class="whisper-fab-icon" aria-hidden="true">${icons.mic(16)}</span>
+  <span class="whisper-fab-text"><strong>Pastor Whisperflow</strong><span>Voice &amp; Photos</span></span>
+</a>
 
 <nav class="mobile-dock" aria-label="Quick church actions">
   ${telHref ? `<a href="tel:${escapeHtml(telHref)}">${icons.phone(16)}<span>Call</span></a>` : `<a href="#find-us">${icons.mapPin(16)}<span>Find Us</span></a>`}
