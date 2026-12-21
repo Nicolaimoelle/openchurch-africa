@@ -66,10 +66,24 @@ export interface ChurchRecord {
   status: 'draft' | 'live';
   pastor_pin: string;
   magic_token: string;
+  short_code: number;
+  outreach_stage: 'ready' | 'messaged' | 'claimed' | 'live' | 'declined';
+  outreach_notes: string;
   custom_domain: string;
   source_note: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface PastorReferral {
+  id: string;
+  referred_by_slug: string;
+  church_name: string;
+  city: string;
+  country: string;
+  pastor_phone: string;
+  notes: string;
+  created_at: string;
 }
 
 export interface WorkersAiBinding {
@@ -80,4 +94,5 @@ export interface Env {
   DB: D1Database;
   PHOTOS?: R2Bucket;
   AI?: WorkersAiBinding;
+  ADMIN_KEY?: string;
 }

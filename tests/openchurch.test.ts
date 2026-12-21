@@ -10,8 +10,14 @@ import {
 import {
   renderChurchLiteHtml,
   renderChurchModernHtml,
-  renderChurchNoticesHtml
+  renderChurchNoticesHtml,
+  renderChurchPosterHtml
 } from '../src/lib/templates';
+import {
+  buildWhatsAppHandoverText,
+  renderAdminCrmHtml,
+  renderClaimPageHtml
+} from '../src/lib/admin-and-claim';
 import type { ChurchNotice, ChurchRecord, PrayerCandle } from '../src/types';
 
 const sampleChurch: ChurchRecord = {
@@ -44,6 +50,9 @@ const sampleChurch: ChurchRecord = {
   status: 'draft',
   pastor_pin: '4821',
   magic_token: 'nk-ccf-9a7f3c',
+  short_code: 1,
+  outreach_stage: 'ready',
+  outreach_notes: '',
   custom_domain: '',
   source_note: '',
   created_at: '2026-12-20T00:00:00Z',
@@ -202,5 +211,31 @@ describe('OpenChurch Africa Sprint 1 core helpers & templates', () => {
     );
     expect(liteHtml).not.toContain('<audio');
     expect(liteHtml).not.toContain('<script');
+  });
+
+  it('supports Sprint 3 short Nokia keypad URLs, /new claim page, /admin CRM, and keeps the prayer note strictly in WhatsApp handover', () => {
+    const origin = 'https://openchurch.workers.dev';
+    const waText = buildWhatsAppHandoverText(sampleChurch, origin);
+    expect(waText).toContain(`${origin}/1`);
+    expect(waText).toContain('?key=nk-ccf-9a7f3c');
+    expect(waText).toContain('keep me and the people closest to me in your prayers');
+
+    // Ensure the personal prayer note NEVER appears on the public website (Modern or Old Nokia Lite)
+    const modernHtml = renderChurchModernHtml(sampleChurch, [], origin, sampleCandles, false, sampleNotices);
+    const liteHtml = renderChurchLiteHtml(sampleChurch, `${origin}/c/${sampleChurch.slug}`, sampleCandles, false, sampleNotices);
+    expect(modernHtml.toLowerCase()).not.toContain('closest to me in your prayers');
+    expect(liteHtml.toLowerCase()).not.toContain('closest to me in your prayers');
+
+    const posterHtml = renderChurchPosterHtml(sampleChurch, `${origin}/c/${sampleChurch.slug}`, sampleNotices);
+    expect(posterHtml).toContain(`${origin}/1`);
+
+    const claimHtml = renderClaimPageHtml(origin);
+    expect(claimHtml).toContain('/api/claim');
+    expect(claimHtml).toContain('Claim Your Free Church Website');
+
+    const crmHtml = renderAdminCrmHtml([sampleChurch], [], origin, 'test-key');
+    expect(crmHtml).toContain('WhatsApp Handover');
+    expect(crmHtml).toContain('/1');
+    expect(crmHtml).toContain('https://wa.me/254700123456');
   });
 });

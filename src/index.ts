@@ -1,4 +1,4 @@
-import type { ChurchNotice, ChurchPhoto, ChurchRecord, Env, PrayerCandle, ServiceSlot, TemplateId } from './types';
+import type { ChurchNotice, ChurchPhoto, ChurchRecord, Env, PastorReferral, PrayerCandle, ServiceSlot, TemplateId } from './types';
 import {
   buildMonthlySmsBroadcast,
   buildSmsBulletin,
@@ -16,8 +16,10 @@ import {
   renderDirectoryHomeHtml
 } from './lib/templates';
 import { renderPastorStudioHtml } from './lib/pastor-studio';
+import { renderAdminCrmHtml, renderAdminLoginHtml, renderClaimPageHtml } from './lib/admin-and-claim';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
+const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
 
 // Lightweight in-isolate sliding-window rate limiter for public POST endpoints
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -39,22 +41,31 @@ function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
-function htmlResponse(html: string, status = 200): Response {
+function htmlResponse(html: string, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(html, {
     status,
-    headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    headers: { 'Content-Type': 'text/html; charset=utf-8', ...(extraHeaders || {}) }
   });
 }
 
 const CHURCH_COLUMNS =
-  'slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, status, pastor_pin, magic_token, custom_domain, source_note, created_at, updated_at';
+  'slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, status, pastor_pin, magic_token, short_code, outreach_stage, outreach_notes, custom_domain, source_note, created_at, updated_at';
 
 async function getChurch(env: Env, slug: string): Promise<ChurchRecord | null> {
   return env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches WHERE slug = ?`).bind(slug).first<ChurchRecord>();
 }
 
+async function getChurchByShortCode(env: Env, code: number): Promise<ChurchRecord | null> {
+  return env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches WHERE short_code = ?`).bind(code).first<ChurchRecord>();
+}
+
 async function getChurchByDomain(env: Env, host: string): Promise<ChurchRecord | null> {
   return env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches WHERE custom_domain = ?`).bind(host).first<ChurchRecord>();
+}
+
+async function getNextShortCode(env: Env): Promise<number> {
+  const row = await env.DB.prepare('SELECT COALESCE(MAX(short_code), 0) as max_code FROM churches').first<{ max_code: number }>();
+  return Number(row?.max_code || 0) + 1;
 }
 
 async function getChurchPhotos(env: Env, slug: string): Promise<ChurchPhoto[]> {
@@ -85,8 +96,48 @@ async function getChurchNotices(env: Env, slug: string): Promise<ChurchNotice[]>
 }
 
 async function listChurches(env: Env): Promise<ChurchRecord[]> {
-  const res = await env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches ORDER BY status DESC, name ASC LIMIT 200`).all<ChurchRecord>();
+  const res = await env.DB.prepare(
+    `SELECT ${CHURCH_COLUMNS} FROM churches ORDER BY CASE WHEN short_code > 0 THEN 0 ELSE 1 END, short_code ASC, name ASC LIMIT 500`
+  ).all<ChurchRecord>();
   return res.results || [];
+}
+
+async function listReferrals(env: Env): Promise<PastorReferral[]> {
+  const res = await env.DB.prepare('SELECT * FROM pastor_referrals ORDER BY created_at DESC LIMIT 100').all<PastorReferral>();
+  return res.results || [];
+}
+
+function slugifyChurch(name: string, city: string): string {
+  const base = `${name}-${city}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return base || `church-${Date.now().toString(36)}`;
+}
+
+function generatePin(): string {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return String(1000 + (arr[0] % 9000));
+}
+
+function generateMagicToken(): string {
+  return `oc-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+}
+
+function getExpectedAdminKey(env: Env): string {
+  return (env.ADMIN_KEY || 'openchurch-admin-2026').trim();
+}
+
+function getProvidedAdminKey(request: Request, url: URL): string {
+  const headerKey = (request.headers.get('x-admin-key') || '').trim();
+  if (headerKey) return headerKey;
+  const queryKey = (url.searchParams.get('key') || '').trim();
+  if (queryKey) return queryKey;
+  const cookie = request.headers.get('cookie') || '';
+  const match = cookie.match(/(?:^|;\s*)oc_admin=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -116,6 +167,7 @@ function checkPastorAuth(request: Request, church: ChurchRecord): boolean {
 function serializeChurchForClient(church: ChurchRecord) {
   return {
     slug: church.slug,
+    short_code: church.short_code || 0,
     name: church.name,
     denomination: church.denomination,
     country: church.country,
@@ -217,6 +269,182 @@ export default {
       if (path === '/' && request.method === 'GET') {
         const churches = await listChurches(env);
         return htmlResponse(renderDirectoryHomeHtml(churches));
+      }
+
+      // 3b. Short Nokia Keypad URL Redirect (/1, /2, /3 ...) -> /c/:slug
+      const shortMatch = path.match(/^\/(\d{1,6})$/);
+      if (shortMatch && request.method === 'GET') {
+        const code = Number(shortMatch[1]);
+        const church = await getChurchByShortCode(env, code);
+        if (!church) return new Response('Church code not found', { status: 404 });
+        const suffix = url.searchParams.get('lite') === '1' ? '?lite=1' : '';
+        return Response.redirect(`${url.origin}/c/${church.slug}${suffix}`, 302);
+      }
+
+      // 3c. Self-Serve Claim Page (/new + POST /api/claim)
+      if (path === '/new' && request.method === 'GET') {
+        return htmlResponse(renderClaimPageHtml(url.origin));
+      }
+
+      if (path === '/api/claim' && request.method === 'POST') {
+        if (isRateLimited(`claim:${clientIp}`, 5, 600_000)) {
+          return jsonResponse({ error: 'Too many requests. Please wait a few minutes and try again.' }, 429);
+        }
+        const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        if (String(body.website_url || '').trim() !== '') {
+          return jsonResponse({ error: 'Spam check failed' }, 400);
+        }
+        const name = String(body.name || '').trim().slice(0, 90);
+        const city = String(body.city || '').trim().slice(0, 60);
+        const country = String(body.country || 'Kenya').trim().slice(0, 60) || 'Kenya';
+        if (!name || !city) {
+          return jsonResponse({ error: 'Church name and city are required.' }, 400);
+        }
+        const area = String(body.area || '').trim().slice(0, 120);
+        const denomination = String(body.denomination || '').trim().slice(0, 60);
+        const phone = String(body.phone || '').trim().slice(0, 40);
+        const sundayTime = String(body.sunday_time || '9:00 AM').trim().slice(0, 50) || '9:00 AM';
+        const localGreeting = String(body.local_greeting || '').trim().slice(0, 40);
+        const tplRaw = String(body.template || 'warm-community') as TemplateId;
+        const template: TemplateId = VALID_TEMPLATES.has(tplRaw) ? tplRaw : 'warm-community';
+
+        let slug = slugifyChurch(name, city);
+        const existingSlug = await getChurch(env, slug);
+        if (existingSlug) {
+          slug = `${slug.slice(0, 42)}-${crypto.randomUUID().slice(0, 4)}`;
+        }
+        const shortCode = await getNextShortCode(env);
+        const pastorPin = generatePin();
+        const magicToken = generateMagicToken();
+        const servicesJson = JSON.stringify([{ day: 'Sunday Service', time: sundayTime }]);
+        const welcomeText = `Welcome to ${name} in ${city}, ${country}. You and your family are warmly invited to worship with us.`;
+
+        await env.DB.prepare(
+          `INSERT INTO churches (
+            slug, name, denomination, country, city, area, directions, phone, whatsapp,
+            template, welcome_text, services_json, show_giving, show_livestream, show_candles,
+            local_greeting, status, pastor_pin, magic_token, short_code, outreach_stage, source_note
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, ?, 'live', ?, ?, ?, 'claimed', 'self-serve /new')`
+        )
+          .bind(
+            slug,
+            name,
+            denomination,
+            country,
+            city,
+            area,
+            area,
+            phone,
+            phone,
+            template,
+            welcomeText,
+            servicesJson,
+            localGreeting,
+            pastorPin,
+            magicToken,
+            shortCode
+          )
+          .run();
+
+        return jsonResponse(
+          {
+            ok: true,
+            slug,
+            short_code: shortCode,
+            pastor_pin: pastorPin,
+            magic_token: magicToken
+          },
+          201
+        );
+      }
+
+      // 3d. Password-Protected Give-Away CRM (/admin)
+      if (path === '/admin' && request.method === 'GET') {
+        const expected = getExpectedAdminKey(env);
+        const provided = getProvidedAdminKey(request, url);
+        if (!provided) {
+          return htmlResponse(renderAdminLoginHtml());
+        }
+        if (provided !== expected) {
+          return htmlResponse(renderAdminLoginHtml('Incorrect Admin Key. Please try again.'), 401);
+        }
+        const [churches, referrals] = await Promise.all([listChurches(env), listReferrals(env)]);
+        return htmlResponse(renderAdminCrmHtml(churches, referrals, url.origin, provided), 200, {
+          'Set-Cookie': `oc_admin=${encodeURIComponent(provided)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`
+        });
+      }
+
+      // 3e. Admin API: Update church outreach stage & notes
+      const adminStageMatch = path.match(/^\/api\/admin\/church\/([a-z0-9-]+)\/stage$/);
+      if (adminStageMatch && request.method === 'POST') {
+        if (getProvidedAdminKey(request, url) !== getExpectedAdminKey(env)) {
+          return jsonResponse({ error: 'Unauthorized' }, 401);
+        }
+        const slug = adminStageMatch[1];
+        const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const stageRaw = String(body.outreach_stage || 'ready').trim();
+        const stage = VALID_STAGES.has(stageRaw) ? stageRaw : 'ready';
+        const notes = String(body.outreach_notes || '').trim().slice(0, 300);
+        const nextStatus = stage === 'claimed' || stage === 'live' ? 'live' : 'draft';
+
+        await env.DB.prepare(
+          "UPDATE churches SET outreach_stage = ?, outreach_notes = ?, status = ?, updated_at = datetime('now') WHERE slug = ?"
+        )
+          .bind(stage, notes, nextStatus, slug)
+          .run();
+
+        return jsonResponse({ ok: true, slug, outreach_stage: stage, status: nextStatus });
+      }
+
+      // 3f. Admin API: Convert a Fellow Pastor Referral into a live Church Website in 1 click
+      const adminRefMatch = path.match(/^\/api\/admin\/referral\/([a-zA-Z0-9_-]+)\/create$/);
+      if (adminRefMatch && request.method === 'POST') {
+        if (getProvidedAdminKey(request, url) !== getExpectedAdminKey(env)) {
+          return jsonResponse({ error: 'Unauthorized' }, 401);
+        }
+        const refId = adminRefMatch[1];
+        const ref = await env.DB.prepare('SELECT * FROM pastor_referrals WHERE id = ?')
+          .bind(refId)
+          .first<PastorReferral>();
+        if (!ref) return jsonResponse({ error: 'Referral not found' }, 404);
+
+        let slug = slugifyChurch(ref.church_name, ref.city);
+        const existingSlug = await getChurch(env, slug);
+        if (existingSlug) {
+          slug = `${slug.slice(0, 42)}-${crypto.randomUUID().slice(0, 4)}`;
+        }
+        const shortCode = await getNextShortCode(env);
+        const pastorPin = generatePin();
+        const magicToken = generateMagicToken();
+        const servicesJson = JSON.stringify([{ day: 'Sunday Service', time: '9:30 AM' }]);
+        const welcomeText = `Welcome to ${ref.church_name} in ${ref.city}, ${ref.country}. You and your family are warmly invited to worship with us.`;
+
+        await env.DB.prepare(
+          `INSERT INTO churches (
+            slug, name, country, city, phone, whatsapp, template, welcome_text, services_json,
+            show_giving, show_livestream, show_candles, status, pastor_pin, magic_token,
+            short_code, outreach_stage, outreach_notes, source_note
+          ) VALUES (?, ?, ?, ?, ?, ?, 'warm-community', ?, ?, 1, 0, 1, 'draft', ?, ?, ?, 'ready', ?, ?)`
+        )
+          .bind(
+            slug,
+            ref.church_name,
+            ref.country || 'Kenya',
+            ref.city,
+            ref.pastor_phone,
+            ref.pastor_phone,
+            welcomeText,
+            servicesJson,
+            pastorPin,
+            magicToken,
+            shortCode,
+            ref.notes || '',
+            `referral from ${ref.referred_by_slug || 'pastor'}`
+          )
+          .run();
+
+        await env.DB.prepare('DELETE FROM pastor_referrals WHERE id = ?').bind(refId).run();
+        return jsonResponse({ ok: true, slug, short_code: shortCode, pastor_pin: pastorPin, magic_token: magicToken }, 201);
       }
 
       // 4a. Light a Free Prayer Candle (JSON for smooth smartphone lighting, 303 redirect for Old Nokia 0-JS)

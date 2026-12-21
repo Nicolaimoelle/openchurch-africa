@@ -766,7 +766,8 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
   <div class="foot">
     <div>
       ${church.show_giving && (church.mpesa_paybill || church.mpesa_account) ? `<div><strong>Mobile Money:</strong> Paybill ${escapeHtml(church.mpesa_paybill || '-')} &middot; Account ${escapeHtml(church.mpesa_account || '-')}</div>` : ''}
-      <div style="margin-top:4px;font-family:monospace"><strong>Website (Smartphones &amp; Old Nokias):</strong> ${escapeHtml(publicUrl)}</div>
+      ${church.short_code > 0 ? `<div style="margin-top:4px;font-family:monospace;font-size:15px"><strong>Short Phone / Old Nokia Link:</strong> ${escapeHtml(publicUrl.replace(/\/c\/.*$/, `/${church.short_code}`))}</div>` : ''}
+      <div style="margin-top:4px;font-family:monospace"><strong>Full Website:</strong> ${escapeHtml(publicUrl)}</div>
     </div>
   </div>
 </article>
@@ -775,7 +776,7 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 }
 
 /**
- * HOME DIRECTORY PAGE — Lists pilot churches.
+ * HOME DIRECTORY PAGE — Lists pilot churches + self-serve claim CTA.
  */
 export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
   const rows = churches
@@ -785,13 +786,13 @@ export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
         <div class="row-top">
           <div>
             <h3>${escapeHtml(c.name)}</h3>
-            <div class="meta">${escapeHtml(c.area || `${c.city}, ${c.country}`)} &middot; ${escapeHtml(c.template)}</div>
+            <div class="meta">${escapeHtml(c.area || `${c.city}, ${c.country}`)} &middot; ${escapeHtml(c.template)}${c.short_code > 0 ? ` &middot; Short URL <strong>/${c.short_code}</strong>` : ''}</div>
           </div>
           <span class="pill ${c.status === 'live' ? 'pill-live' : ''}">${c.status === 'live' ? 'LIVE' : 'DRAFT'}</span>
         </div>
         <div class="links">
           <a class="btn-sm btn-dark" href="/c/${escapeHtml(c.slug)}">Smartphone Site</a>
-          <a class="btn-sm" href="/c/${escapeHtml(c.slug)}?lite=1">Old Nokia (11 KB)</a>
+          <a class="btn-sm" href="${c.short_code > 0 ? `/${c.short_code}?lite=1` : `/c/${escapeHtml(c.slug)}?lite=1`}">Old Nokia${c.short_code > 0 ? ` (/${c.short_code})` : ''}</a>
           <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/notices">Monthly Notices</a>
           <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/poster">A4 Poster</a>
           <a class="btn-sm btn-accent" href="/manage/${escapeHtml(c.slug)}">Pastor Studio</a>
@@ -812,7 +813,10 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8f7f4;
 .wrap{max-width:960px;margin:0 auto;padding:28px 16px 56px}
 .hero{background:radial-gradient(120% 90% at 85% 0%,#1e3a6d 0%,#122241 55%,#091224 100%);color:#fff;border-radius:22px;padding:30px 26px;margin-bottom:24px;box-shadow:0 16px 36px rgba(9,18,36,.18)}
 .hero h1{margin:0 0 8px;font-size:30px;letter-spacing:-0.02em}
-.hero p{margin:0;color:rgba(255,255,255,.88);font-size:15px;max-width:720px}
+.hero p{margin:0 0 18px;color:rgba(255,255,255,.88);font-size:15px;max-width:720px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px}
+.hero-cta{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;background:#f59e0b;color:#1c1917;font-weight:800;font-size:14px;text-decoration:none}
+.hero-sec{display:inline-flex;align-items:center;gap:8px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:700;font-size:14px;text-decoration:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .card{background:#fff;border:1px solid #e5e2dc;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.04)}
 .row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -831,8 +835,12 @@ h3{margin:0 0 4px;font-size:16px}
   <header class="hero">
     <h1>OpenChurch Africa — Free Church Websites</h1>
     <p>100% free, fast, modern websites for English-speaking churches across Africa that do not have one yet. Every site works on modern smartphones and old Nokias (~11 KB), includes a Monthly Village Noticeboard, a glowing Free Prayer Candle Sanctuary, and a phone-first Pastor Whisperflow Voice &amp; Photo Studio. Zero ads, zero monthly fees.</p>
+    <div class="hero-actions">
+      <a class="hero-cta" href="/new">+ Claim a Free Church Website (2 Mins)</a>
+      <a class="hero-sec" href="/admin">Give-Away Admin CRM</a>
+    </div>
   </header>
-  <h2 style="font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#57534e;margin:0 0 12px">Nakuru, Kenya Pilot Churches (${churches.length})</h2>
+  <h2 style="font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#57534e;margin:0 0 12px">Pilot Churches (${churches.length})</h2>
   <div class="grid">${rows}</div>
 </div>
 </body>
