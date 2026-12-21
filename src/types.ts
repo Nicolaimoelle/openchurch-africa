@@ -36,6 +36,54 @@ export interface ChurchNotice {
   created_at: string;
 }
 
+export interface MinistryItem {
+  name: string;
+  schedule: string;
+  description: string;
+}
+
+export interface ChurchSermon {
+  id: string;
+  church_slug: string;
+  title: string;
+  speaker: string;
+  scripture: string;
+  summary: string;
+  media_url: string;
+  preached_date: string;
+  created_at: string;
+}
+
+export interface ChurchTestimony {
+  id: string;
+  church_slug: string;
+  author_name: string;
+  body: string;
+  praise_count: number;
+  created_at: string;
+}
+
+export interface ChurchVisit {
+  id: string;
+  church_slug: string;
+  visitor_name: string;
+  visitor_phone: string;
+  visit_date: string;
+  party_size: number;
+  notes: string;
+  created_at: string;
+}
+
+export interface PastorMessage {
+  id: string;
+  church_slug: string;
+  sender_name: string;
+  sender_phone: string;
+  topic: string;
+  message: string;
+  created_at: string;
+}
+
 export interface ChurchRecord {
   slug: string;
   name: string;
@@ -63,6 +111,11 @@ export interface ChurchRecord {
   local_greeting: string;
   audio_title: string;
   audio_mime: string;
+  google_review_url: string;
+  verse_text: string;
+  verse_ref: string;
+  ministries_json: string;
+  first_visit_json: string;
   status: 'draft' | 'live';
   pastor_pin: string;
   magic_token: string;

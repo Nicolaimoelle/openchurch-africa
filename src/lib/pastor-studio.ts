@@ -1,11 +1,27 @@
-import type { ChurchNotice, ChurchPhoto, ChurchRecord, PrayerCandle } from '../types';
-import { buildMonthlySmsBroadcast, buildSmsBulletin, escapeHtml, parseServices } from './lite-detect';
+import type {
+  ChurchNotice,
+  ChurchPhoto,
+  ChurchRecord,
+  ChurchSermon,
+  ChurchTestimony,
+  ChurchVisit,
+  PastorMessage,
+  PrayerCandle
+} from '../types';
+import {
+  buildMonthlySmsBroadcast,
+  buildReviewInviteMessage,
+  buildSmsBulletin,
+  escapeHtml,
+  parseServices
+} from './lite-detect';
 
 /**
- * Sprint 2 Pastor Whisperflow Studio (/manage/:slug):
+ * Sprint 4 Pastor Whisperflow Studio (/manage/:slug):
  * - Browser SpeechRecognition + Cloudflare Workers AI Whisper audio recorder fallback
  * - Cover photo focal framing (Top/Center/Bottom) + 1-Tap Logo background cutout (transparent PNG)
  * - Pastor Weekly Voice Encouragement recorder/uploader
+ * - Google 5-Star Review Booster, Scripture of the Week, Weekly Sermon Notes, Visitors & Care Inboxes
  * - Live Smartphone + Old Nokia Lite side-by-side preview tab
  * - 1-Tap 1080x1080 WhatsApp Sunday Flyer PNG generator
  */
@@ -15,16 +31,22 @@ export function renderPastorStudioHtml(
   origin: string,
   notices: ChurchNotice[] = [],
   candles: PrayerCandle[] = [],
-  magicKey = ''
+  magicKey = '',
+  sermons: ChurchSermon[] = [],
+  testimonies: ChurchTestimony[] = [],
+  visits: ChurchVisit[] = [],
+  careMessages: PastorMessage[] = []
 ): string {
   const services = parseServices(church.services_json);
   const smsText = buildSmsBulletin(church);
   const monthlySmsParts = buildMonthlySmsBroadcast(church, notices);
+  const reviewInviteText = buildReviewInviteMessage(church, origin);
   const autoUnlocked = Boolean(magicKey && church.magic_token && magicKey === church.magic_token);
 
   const initialStateJson = JSON.stringify({
     church: {
       slug: church.slug,
+      short_code: church.short_code || 0,
       name: church.name,
       denomination: church.denomination,
       country: church.country,
@@ -50,15 +72,23 @@ export function renderPastorStudioHtml(
       local_greeting: church.local_greeting || '',
       audio_title: church.audio_title || '',
       has_audio: Boolean(church.audio_mime),
+      google_review_url: church.google_review_url || '',
+      verse_text: church.verse_text || '',
+      verse_ref: church.verse_ref || '',
       status: church.status,
       custom_domain: church.custom_domain
     },
     photos,
     notices,
     candles,
+    sermons,
+    testimonies,
+    visits,
+    careMessages,
     origin,
     smsText,
     monthlySmsParts,
+    reviewInviteText,
     magicKey: autoUnlocked ? magicKey : ''
   }).replace(/</g, '\\u003c');
 
@@ -175,6 +205,7 @@ textarea{min-height:76px;resize:vertical}
 
   <nav class="tabs">
     <button class="tab active" data-panel="voice">Whisperflow Voice</button>
+    <button class="tab" data-panel="grow">Reviews, Sermons &amp; Care</button>
     <button class="tab" data-panel="notices">Monthly Notices</button>
     <button class="tab" data-panel="photos">Photos &amp; Logo</button>
     <button class="tab" data-panel="edit">Edit Info</button>
@@ -220,6 +251,77 @@ textarea{min-height:76px;resize:vertical}
         <button id="audio-del-btn" type="button" class="btn btn-danger" style="display:none">Remove Voice Note</button>
       </div>
       <div id="audio-status" class="hint" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 1B: GOOGLE 5-STAR REVIEWS, SCRIPTURE, SERMONS & PASTOR INBOXES -->
+  <section id="panel-grow" class="panel card">
+    <h2>1-Tap Google Reviews Booster</h2>
+    <p class="hint">Most local churches only have 2–3 Google ratings. Invite happy members after Sunday service to share an honest Google review so newcomers in your city can find you.</p>
+    <label class="lbl" for="f-google-review">Direct Google Review Link (Optional — leave blank to auto-open your Google Maps listing)</label>
+    <input id="f-google-review" type="url" placeholder="https://g.page/r/.../review">
+    <div class="row2" style="margin-top:8px">
+      <button id="save-grow-btn" type="button" class="btn btn-primary">Save Review Link &amp; Verse</button>
+      <a id="wa-review-invite-btn" class="btn btn-green" href="#" target="_blank" rel="noopener noreferrer">Send Review Invite on WhatsApp</a>
+    </div>
+    <button id="copy-review-invite-btn" type="button" class="btn btn-soft" style="margin-top:8px">Copy Review Invite Text (SMS / WhatsApp)</button>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+      <h2 style="font-size:15px">Scripture of the Week</h2>
+      <label class="lbl" for="f-verse-text">Bible Verse Text</label>
+      <textarea id="f-verse-text" style="min-height:60px" placeholder="The Lord bless you and keep you..."></textarea>
+      <label class="lbl" for="f-verse-ref">Reference</label>
+      <input id="f-verse-ref" type="text" placeholder="e.g. Numbers 6:24-25">
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+      <h2 style="font-size:15px">Weekly Sermon &amp; Teaching Notes</h2>
+      <p class="hint">Post Sunday's sermon title, scripture, and key takeaways so members can study it all week.</p>
+      <form id="sermon-form">
+        <label class="lbl" for="s-title">Sermon Title *</label>
+        <input id="s-title" type="text" required maxlength="90" placeholder="e.g. Walking in Peace During Hard Seasons">
+        <div class="row2">
+          <div>
+            <label class="lbl" for="s-speaker">Speaker</label>
+            <input id="s-speaker" type="text" maxlength="60" placeholder="e.g. Pastor Samuel">
+          </div>
+          <div>
+            <label class="lbl" for="s-scripture">Scripture</label>
+            <input id="s-scripture" type="text" maxlength="60" placeholder="e.g. Philippians 4:6-7">
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="s-date">Date</label>
+            <input id="s-date" type="text" maxlength="30" placeholder="e.g. Sun 21 Dec">
+          </div>
+          <div>
+            <label class="lbl" for="s-media">YouTube / Audio Link (Optional)</label>
+            <input id="s-media" type="url" placeholder="https://youtube.com/...">
+          </div>
+        </div>
+        <label class="lbl" for="s-summary">Key Takeaways / Notes</label>
+        <textarea id="s-summary" maxlength="400" style="min-height:60px" placeholder="3 short points from Sunday's message..."></textarea>
+        <button type="submit" class="btn btn-dark" style="margin-top:8px">Publish Sermon Notes</button>
+      </form>
+      <div id="sermons-list" style="margin-top:10px"></div>
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+      <h2 style="font-size:15px">Upcoming Sunday Visitors Inbox</h2>
+      <p class="hint">Newcomers who tapped "Plan My Visit" on your website appear here.</p>
+      <div id="visits-list"></div>
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+      <h2 style="font-size:15px">Private Pastor Care Inbox (Confidential)</h2>
+      <p class="hint">Private prayer, hospital visitation, and counseling requests sent directly to you.</p>
+      <div id="care-list"></div>
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+      <h2 style="font-size:15px">Moderate Praise Testimonies</h2>
+      <div id="testimonies-mod-list"></div>
     </div>
   </section>
 
@@ -547,6 +649,10 @@ function renderStudio() {
   $('f-livestream').value = c.livestream_url || '';
   $('f-accent').value = c.accent_color || '';
   $('f-hero-focus').value = c.hero_focus || 'center';
+  $('f-google-review').value = c.google_review_url || '';
+  $('f-verse-text').value = c.verse_text || '';
+  $('f-verse-ref').value = c.verse_ref || '';
+  $('wa-review-invite-btn').href = 'https://wa.me/?text=' + encodeURIComponent(STATE.reviewInviteText || '');
   $('audio-title').value = c.audio_title || '';
   $('audio-del-btn').style.display = c.has_audio ? 'inline-flex' : 'none';
   $('audio-status').textContent = c.has_audio ? 'Voice blessing is live on your website.' : 'No voice blessing uploaded yet.';
@@ -565,6 +671,7 @@ function renderStudio() {
   renderNotices();
   renderCandlesMod();
   renderMonthlySms();
+  renderGrowPanels();
 }
 
 function renderMonthlySms() {
@@ -1143,6 +1250,143 @@ $('referral-form').addEventListener('submit', async (e) => {
     toast('Thank you! We will build a free website for that church too.');
   } catch (err) { toast('Could not save referral'); }
 });
+
+function renderGrowPanels() {
+  const sWrap = $('sermons-list');
+  const sermons = STATE.sermons || [];
+  sWrap.innerHTML = sermons.length
+    ? sermons.map(s =>
+        '<div class="list-row">' +
+          '<div><strong>' + escapeAttr(s.title) + '</strong>' +
+          (s.preached_date ? ' <span style="font-size:11px;color:#9a3412">(' + escapeAttr(s.preached_date) + ')</span>' : '') +
+          '<div style="font-size:12px;color:#57534e">' + escapeAttr([s.speaker, s.scripture].filter(Boolean).join(' · ')) + '</div>' +
+          (s.summary ? '<div style="font-size:12px;margin-top:2px">' + escapeAttr(s.summary) + '</div>' : '') +
+          '</div>' +
+          '<button type="button" class="btn btn-danger btn-sm" onclick="deleteSermon(\\'' + s.id + '\\')">Delete</button>' +
+        '</div>'
+      ).join('')
+    : '<p class="hint">No sermon notes posted yet.</p>';
+
+  const vWrap = $('visits-list');
+  const visits = STATE.visits || [];
+  vWrap.innerHTML = visits.length
+    ? visits.map(v =>
+        '<div class="list-row">' +
+          '<div><strong>' + escapeAttr(v.visitor_name) + '</strong> · ' + escapeAttr(v.visit_date) + ' (' + (v.party_size || 1) + ')' +
+          (v.visitor_phone ? '<div style="font-size:12px;color:#15803d"><a href="tel:' + escapeAttr(v.visitor_phone) + '">' + escapeAttr(v.visitor_phone) + '</a></div>' : '') +
+          '</div>' +
+          '<button type="button" class="btn btn-soft btn-sm" onclick="deleteVisit(\\'' + v.id + '\\')">Done</button>' +
+        '</div>'
+      ).join('')
+    : '<p class="hint">No upcoming visitor notes yet.</p>';
+
+  const cWrap = $('care-list');
+  const care = STATE.careMessages || [];
+  cWrap.innerHTML = care.length
+    ? care.map(m =>
+        '<div class="list-row">' +
+          '<div><strong>' + escapeAttr(m.sender_name) + '</strong> <span style="font-size:11px;color:#9a3412">[' + escapeAttr(m.topic) + ']</span>' +
+          '<div style="font-size:12px;margin-top:3px">' + escapeAttr(m.message) + '</div>' +
+          (m.sender_phone ? '<div style="font-size:12px;color:#15803d;margin-top:2px"><a href="tel:' + escapeAttr(m.sender_phone) + '">' + escapeAttr(m.sender_phone) + '</a></div>' : '') +
+          '</div>' +
+          '<button type="button" class="btn btn-soft btn-sm" onclick="deleteCare(\\'' + m.id + '\\')">Done</button>' +
+        '</div>'
+      ).join('')
+    : '<p class="hint">No private pastor care messages yet.</p>';
+
+  const tWrap = $('testimonies-mod-list');
+  const tests = STATE.testimonies || [];
+  tWrap.innerHTML = tests.length
+    ? tests.map(t =>
+        '<div class="list-row">' +
+          '<div><strong>' + escapeAttr(t.author_name || 'Church Member') + '</strong> — ' + escapeAttr(t.body) +
+          '<div style="font-size:11px;color:#57534e">Praise God: ' + (t.praise_count || 0) + '</div></div>' +
+          '<button type="button" class="btn btn-danger btn-sm" onclick="deleteTestimony(\\'' + t.id + '\\')">Remove</button>' +
+        '</div>'
+      ).join('')
+    : '<p class="hint">No testimonies shared yet.</p>';
+}
+
+$('save-grow-btn').addEventListener('click', async () => {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        google_review_url: $('f-google-review').value.trim(),
+        verse_text: $('f-verse-text').value.trim(),
+        verse_ref: $('f-verse-ref').value.trim()
+      })
+    });
+    STATE.church = res.church;
+    if (res.reviewInviteText) STATE.reviewInviteText = res.reviewInviteText;
+    renderStudio();
+    toast('Google Review link & Scripture saved!');
+  } catch (err) { toast(err.message); }
+});
+
+$('copy-review-invite-btn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(STATE.reviewInviteText || ''); } catch (_) {}
+  toast('Google Review invite copied!');
+});
+
+$('sermon-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/sermons', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: $('s-title').value.trim(),
+        speaker: $('s-speaker').value.trim(),
+        scripture: $('s-scripture').value.trim(),
+        preached_date: $('s-date').value.trim(),
+        media_url: $('s-media').value.trim(),
+        summary: $('s-summary').value.trim()
+      })
+    });
+    STATE.sermons = res.sermons;
+    $('sermon-form').reset();
+    renderGrowPanels();
+    toast('Sermon notes published!');
+  } catch (err) { toast(err.message); }
+});
+
+window.deleteSermon = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/sermons/' + encodeURIComponent(id), { method: 'DELETE' });
+    STATE.sermons = res.sermons;
+    renderGrowPanels();
+    toast('Sermon deleted');
+  } catch (err) { toast(err.message); }
+};
+
+window.deleteVisit = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/visits/' + encodeURIComponent(id), { method: 'DELETE' });
+    STATE.visits = res.visits;
+    renderGrowPanels();
+    toast('Visitor marked welcomed');
+  } catch (err) { toast(err.message); }
+};
+
+window.deleteCare = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/care/' + encodeURIComponent(id), { method: 'DELETE' });
+    STATE.careMessages = res.careMessages;
+    renderGrowPanels();
+    toast('Care message archived');
+  } catch (err) { toast(err.message); }
+};
+
+window.deleteTestimony = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/testimonies/' + encodeURIComponent(id), { method: 'DELETE' });
+    STATE.testimonies = res.testimonies;
+    renderGrowPanels();
+    toast('Testimony removed');
+  } catch (err) { toast(err.message); }
+};
 
 renderStudio();
 </script>

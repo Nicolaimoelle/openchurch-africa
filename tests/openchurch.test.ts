@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildChurchVCard,
+  buildGoogleReviewUrl,
   buildMonthlySmsBroadcast,
+  buildReviewInviteMessage,
   buildSmsBulletin,
   buildSundayIcs,
   getCountryUtcOffsetHours,
@@ -47,6 +50,11 @@ const sampleChurch: ChurchRecord = {
   local_greeting: 'Karibu Sana',
   audio_title: 'Sunday Blessing',
   audio_mime: 'audio/webm',
+  google_review_url: '',
+  verse_text: 'The Lord bless you and keep you.',
+  verse_ref: 'Numbers 6:24',
+  ministries_json: JSON.stringify([{ name: 'Youth Fellowship', schedule: 'Sat 3 PM', description: 'Youth worship & study.' }]),
+  first_visit_json: '{}',
   status: 'draft',
   pastor_pin: '4821',
   magic_token: 'nk-ccf-9a7f3c',
@@ -237,5 +245,55 @@ describe('OpenChurch Africa Sprint 1 core helpers & templates', () => {
     expect(crmHtml).toContain('WhatsApp Handover');
     expect(crmHtml).toContain('/1');
     expect(crmHtml).toContain('https://wa.me/254700123456');
+  });
+
+  it('supports Sprint 4 Google 5-star review engine, vCard, Sermons, Ministries, Plan Visit, Testimonies & Pastor Care', () => {
+    const origin = 'https://openchurch.workers.dev';
+    expect(buildGoogleReviewUrl(sampleChurch)).toContain('google.com/maps/search');
+    expect(buildGoogleReviewUrl({ ...sampleChurch, google_review_url: 'https://g.page/r/test/review' })).toBe(
+      'https://g.page/r/test/review'
+    );
+    expect(buildReviewInviteMessage(sampleChurch, origin)).toContain('Google review');
+    expect(buildChurchVCard(sampleChurch, origin)).toContain('BEGIN:VCARD');
+
+    const html = renderChurchModernHtml(
+      sampleChurch,
+      [],
+      origin,
+      sampleCandles,
+      false,
+      sampleNotices,
+      [
+        {
+          id: 's1',
+          church_slug: sampleChurch.slug,
+          title: 'Walking in Peace',
+          speaker: 'Pastor Samuel',
+          scripture: 'Philippians 4:7',
+          summary: 'Trust God in every season.',
+          media_url: '',
+          preached_date: 'Sun 21 Dec',
+          created_at: '2026-12-20T00:00:00Z'
+        }
+      ],
+      [
+        {
+          id: 't1',
+          church_slug: sampleChurch.slug,
+          author_name: 'Mary',
+          body: 'Thankful for healing in our family!',
+          praise_count: 4,
+          created_at: '2026-12-20T00:00:00Z'
+        }
+      ]
+    );
+    expect(html).toContain('Leave a Google Review');
+    expect(html).toContain('Scripture of the Week');
+    expect(html).toContain('Walking in Peace');
+    expect(html).toContain('Youth Fellowship');
+    expect(html).toContain('Plan Your First Sunday Visit');
+    expect(html).toContain('Community Praise &amp; Testimonies');
+    expect(html).toContain('Private Message to the Pastor');
+    expect(html).toContain('/contact.vcf');
   });
 });

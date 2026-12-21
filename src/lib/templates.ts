@@ -1,9 +1,20 @@
-import type { ChurchNotice, ChurchPhoto, ChurchRecord, PrayerCandle, TemplateId } from '../types';
+import type {
+  ChurchNotice,
+  ChurchPhoto,
+  ChurchRecord,
+  ChurchSermon,
+  ChurchTestimony,
+  PrayerCandle,
+  TemplateId
+} from '../types';
 import {
+  buildGoogleReviewUrl,
   cleanTelHref,
   cleanWhatsAppHref,
   escapeHtml,
   formatLastUpdated,
+  getCountryUtcOffsetHours,
+  parseMinistries,
   parseServices,
   sanitizeUrl
 } from './lite-detect';
@@ -200,20 +211,30 @@ export function renderChurchModernHtml(
   origin: string,
   candles: PrayerCandle[] = [],
   candleJustLit = false,
-  notices: ChurchNotice[] = []
+  notices: ChurchNotice[] = [],
+  sermons: ChurchSermon[] = [],
+  testimonies: ChurchTestimony[] = []
 ): string {
   const p = getPalette(church);
   const services = parseServices(church.services_json);
+  const ministries = parseMinistries(church.ministries_json);
   const telHref = cleanTelHref(church.phone);
   const waHref = cleanWhatsAppHref(church.whatsapp || church.phone, church.name);
   const liveUrl = sanitizeUrl(church.livestream_url);
   const mapsQuery = encodeURIComponent(`${church.name}, ${church.area || church.city}, ${church.country}`);
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+  const googleReviewHref = buildGoogleReviewUrl(church);
   const updatedText = formatLastUpdated(church.updated_at);
+  const tzOffset = getCountryUtcOffsetHours(church.country);
+  const shareUrl = church.short_code > 0 ? `${origin}/${church.short_code}` : `${origin}/c/${church.slug}`;
+  const waShareChurchHref = `https://wa.me/?text=${encodeURIComponent(`Join us at ${church.name} in ${church.city}! Service times, monthly notices & prayer wall: ${shareUrl}`)}`;
 
   const galleryPhotos = photos.filter((ph) => ph.role === 'gallery');
   const heroUrl = church.hero_photo_key ? `/media/${encodeURIComponent(church.hero_photo_key)}` : '';
   const logoUrl = church.logo_photo_key ? `/media/${encodeURIComponent(church.logo_photo_key)}` : '';
+
+  const starSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+  const fiveStarsHtml = `<div class="stars-row" aria-label="5 stars">${starSvg}${starSvg}${starSvg}${starSvg}${starSvg}</div>`;
 
   const servicesHtml =
     services.length > 0
@@ -229,6 +250,17 @@ export function renderChurchModernHtml(
       : `<div class="empty-note">
           <span>Service times will appear here as soon as the pastor confirms them via the Voice Studio.</span>
         </div>`;
+
+  const verseHtml = church.verse_text
+    ? `<section id="verse" class="verse-card">
+        <div class="verse-top">
+          <span class="verse-eyebrow">Scripture of the Week</span>
+          <a class="link-sm" href="https://wa.me/?text=${encodeURIComponent(`"${church.verse_text}" — ${church.verse_ref || church.name}\n${shareUrl}`)}" target="_blank" rel="noopener noreferrer">Share on WhatsApp &rarr;</a>
+        </div>
+        <blockquote>&ldquo;${escapeHtml(church.verse_text)}&rdquo;</blockquote>
+        ${church.verse_ref ? `<cite>&mdash; ${escapeHtml(church.verse_ref)}</cite>` : ''}
+      </section>`
+    : '';
 
   const noticesHtml =
     notices.length > 0
@@ -255,13 +287,186 @@ export function renderChurchModernHtml(
         </section>`
       : '';
 
+  const sermonsHtml = `<section id="sermons" class="card">
+      <div class="card-head">
+        <h2>Sermons &amp; Weekly Teaching Notes</h2>
+        <a class="link-sm" href="/manage/${escapeHtml(church.slug)}">+ Add Sermon</a>
+      </div>
+      ${
+        sermons.length > 0
+          ? `<div class="sermon-list">${sermons
+              .slice(0, 4)
+              .map((s) => {
+                const media = sanitizeUrl(s.media_url);
+                return `<article class="sermon-item">
+                  <div class="notice-item-top">
+                    <strong>${escapeHtml(s.title)}</strong>
+                    ${s.preached_date ? `<span class="date-pill">${escapeHtml(s.preached_date)}</span>` : ''}
+                  </div>
+                  <div class="sermon-meta">${escapeHtml([s.speaker, s.scripture].filter(Boolean).join(' · '))}</div>
+                  ${s.summary ? `<p class="muted" style="margin-top:6px">${escapeHtml(s.summary)}</p>` : ''}
+                  ${media ? `<a class="link-sm" style="display:inline-block;margin-top:8px" href="${escapeHtml(media)}" target="_blank" rel="noopener noreferrer">Watch / Listen to Message &rarr;</a>` : ''}
+                </article>`;
+              })
+              .join('')}</div>`
+          : `<div class="empty-note"><span>Sunday sermon notes &amp; Bible takeaways will appear here each week once posted by the pastor.</span></div>`
+      }
+    </section>`;
+
+  const ministriesHtml =
+    ministries.length > 0
+      ? `<section id="ministries" class="card">
+          <div class="card-head">
+            <h2>Ministries, Fellowships &amp; Groups</h2>
+            <span class="chip-soft">Everyone Has a Place</span>
+          </div>
+          <div class="ministry-grid">
+            ${ministries
+              .map((m) => {
+                const joinHref = waHref
+                  ? `https://wa.me/${(church.whatsapp || church.phone || '').replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hello ${church.name}, I would love to join or learn more about ${m.name}.`)}`
+                  : '#pastor-care';
+                return `<article class="ministry-tile">
+                  <div class="ministry-top">
+                    <strong>${escapeHtml(m.name)}</strong>
+                    ${m.schedule ? `<span class="date-pill">${escapeHtml(m.schedule)}</span>` : ''}
+                  </div>
+                  ${m.description ? `<p class="muted" style="margin-top:5px;font-size:13px">${escapeHtml(m.description)}</p>` : ''}
+                  <a class="link-sm" style="display:inline-block;margin-top:8px" href="${escapeHtml(joinHref)}"${waHref ? ' target="_blank" rel="noopener noreferrer"' : ''}>Join / Ask about this group &rarr;</a>
+                </article>`;
+              })
+              .join('')}
+          </div>
+        </section>`
+      : '';
+
+  const planVisitHtml = `<section id="visit" class="card visit-card">
+      <div class="card-head">
+        <h2>New Here? Plan Your First Sunday Visit</h2>
+        <span class="chip-soft">Warm Welcome</span>
+      </div>
+      <div class="faq-list">
+        <details open>
+          <summary>What should I expect on my first Sunday?</summary>
+          <p class="muted">You will be greeted warmly at the door with joyful worship, a practical Bible message, and friendly fellowship. Come as you are — formal or casual attire are both welcome.</p>
+        </details>
+        <details>
+          <summary>Are children &amp; families welcome?</summary>
+          <p class="muted">Yes! Families and children of all ages are loved here, with joyful Sunday School teaching and songs for children.</p>
+        </details>
+        <details>
+          <summary>How do I get there?</summary>
+          <p class="muted">${escapeHtml(church.directions || church.area || `Located in ${church.city}, ${church.country}. Tap Directions above for Google Maps.`)}</p>
+        </details>
+      </div>
+      <div class="visit-box">
+        <strong>Let the Pastor Know You're Coming</strong>
+        <p class="muted" style="font-size:13px;margin:2px 0 10px">Tell us which Sunday you plan to visit so our welcome team can greet you personally.</p>
+        <div id="visit-ok" class="ok-banner" style="display:none">We look forward to welcoming you this Sunday! The pastor has received your note.</div>
+        <form id="visit-form" class="mini-form" method="POST" action="/c/${escapeHtml(church.slug)}/visit">
+          <div class="form-row2">
+            <input type="text" name="visitor_name" required maxlength="60" placeholder="Your name *">
+            <input type="text" name="visitor_phone" maxlength="40" placeholder="Phone / WhatsApp (optional)">
+          </div>
+          <div class="form-row2">
+            <select name="visit_date">
+              <option value="This Sunday">This Coming Sunday</option>
+              <option value="Next Sunday">Next Sunday</option>
+              <option value="Midweek Service">Midweek Prayer / Fellowship</option>
+            </select>
+            <select name="party_size">
+              <option value="1">Just me (1 person)</option>
+              <option value="2">2 people</option>
+              <option value="3">Family (3–4 people)</option>
+              <option value="5">Group (5+ people)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-solid">Plan My Visit &rarr;</button>
+        </form>
+      </div>
+    </section>`;
+
+  const testimoniesHtml = `<section id="testimonies" class="card">
+      <div class="card-head">
+        <h2>Community Praise &amp; Testimonies</h2>
+        <span class="chip-soft">${testimonies.length} Shared</span>
+      </div>
+      <p class="muted" style="margin-bottom:12px">Encourage the congregation by sharing an answered prayer, healing, or thankfulness from your week.</p>
+      <div id="testimony-ok" class="ok-banner" style="display:none">Thank you! Your testimony has been added to the church praise wall.</div>
+      <form id="testimony-form" class="mini-form" method="POST" action="/c/${escapeHtml(church.slug)}/testimony">
+        <div class="form-row2">
+          <input type="text" name="author_name" maxlength="50" placeholder="Your first name (or Anonymous)">
+          <input type="text" name="body" required maxlength="220" placeholder="Share how God blessed you or your family... *">
+        </div>
+        <button type="submit" class="btn-solid">Share Praise Testimony</button>
+      </form>
+      <div id="testimony-list" class="testimony-list">
+        ${
+          testimonies.length > 0
+            ? testimonies
+                .slice(0, 6)
+                .map(
+                  (t) => `<article class="testimony-item">
+                    <p>&ldquo;${escapeHtml(t.body)}&rdquo;</p>
+                    <div class="testimony-foot">
+                      <strong>&mdash; ${escapeHtml(t.author_name || 'Church Member')}</strong>
+                      <form class="praise-form" method="POST" action="/c/${escapeHtml(church.slug)}/testimony/${escapeHtml(t.id)}/praise">
+                        <button type="submit" class="praise-btn">Praise God (<span class="praise-num">${t.praise_count || 0}</span>)</button>
+                      </form>
+                    </div>
+                  </article>`
+                )
+                .join('')
+            : '<p class="muted" id="testimony-empty" style="font-size:13px;margin-top:10px">Be the first member to share an encouraging testimony with the congregation.</p>'
+        }
+      </div>
+    </section>`;
+
+  const pastorCareHtml = `<section id="pastor-care" class="card">
+      <div class="card-head">
+        <h2>Private Message to the Pastor</h2>
+        <span class="chip-soft">Confidential</span>
+      </div>
+      <p class="muted" style="margin-bottom:12px">Need private prayer, hospital visitation, family counseling, or urgent church support? This message goes strictly to the pastor's private inbox and is never shown publicly.</p>
+      <div id="care-ok" class="ok-banner" style="display:none">Your private message has been delivered safely to the pastor.</div>
+      <form id="care-form" class="mini-form" method="POST" action="/c/${escapeHtml(church.slug)}/care">
+        <div class="form-row2">
+          <input type="text" name="sender_name" required maxlength="60" placeholder="Your name *">
+          <input type="text" name="sender_phone" maxlength="40" placeholder="Your phone / WhatsApp (for callback)">
+        </div>
+        <select name="topic">
+          <option value="Private Prayer Request">Private Prayer Request</option>
+          <option value="Hospital / Home Visit">Hospital or Home Visitation</option>
+          <option value="Family / Marriage Counseling">Family or Marriage Counseling</option>
+          <option value="New Member / Baptism">New Member / Baptism Inquiry</option>
+          <option value="Other">Other</option>
+        </select>
+        <textarea name="message" required rows="3" maxlength="500" placeholder="Write your confidential message to the pastor... *"></textarea>
+        <button type="submit" class="btn-solid">Send Private Message to Pastor</button>
+      </form>
+    </section>`;
+
+  const googleReviewHtml = `<section id="google-review" class="review-card">
+      <div class="review-top">
+        ${fiveStarsHtml}
+        <span class="review-tag">Help Neighbours Find Us</span>
+      </div>
+      <h2>Visited ${escapeHtml(church.name)}? Leave a Google Review</h2>
+      <p class="muted">Many families searching Google Maps in ${escapeHtml(church.city)} look for a welcoming local church. Taking 30 seconds to share your honest experience on Google helps new neighbours find a spiritual home.</p>
+      <div class="review-actions">
+        <a class="btn-review" href="${escapeHtml(googleReviewHref)}" target="_blank" rel="noopener noreferrer">Write a Review on Google Maps &rarr;</a>
+        <a class="btn-outline" style="margin-top:0" href="${escapeHtml(waShareChurchHref)}" target="_blank" rel="noopener noreferrer">Share Church on WhatsApp</a>
+        <a class="btn-outline" style="margin-top:0" href="/c/${escapeHtml(church.slug)}/contact.vcf">Save Church Contact (.vcf)</a>
+      </div>
+    </section>`;
+
   const galleryHtml =
     galleryPhotos.length > 0
       ? `<div class="photo-grid">${galleryPhotos
           .map(
             (ph, idx) => `
           <figure class="photo-card ${idx === 0 && galleryPhotos.length >= 3 ? 'photo-wide' : ''}">
-            <img src="/media/${encodeURIComponent(ph.r2_key)}" alt="${escapeHtml(ph.caption || church.name)}" loading="lazy" decoding="async">
+            <img class="zoomable-img" src="/media/${encodeURIComponent(ph.r2_key)}" alt="${escapeHtml(ph.caption || church.name)}" loading="lazy" decoding="async">
             ${ph.caption ? `<figcaption>${escapeHtml(ph.caption)}</figcaption>` : ''}
           </figure>`
           )
@@ -281,15 +486,16 @@ export function renderChurchModernHtml(
 
   const givingHtml =
     church.show_giving && (church.mpesa_paybill || church.mpesa_account)
-      ? `<section class="card giving-card">
+      ? `<section id="giving" class="card giving-card">
           <div class="card-head">
             <h2>Tithes &amp; Offerings (Mobile Money)</h2>
             <span class="chip-green">Verified Church Account</span>
           </div>
           <div class="mpesa-grid">
-            ${church.mpesa_paybill ? `<div class="mpesa-box"><small>Paybill / Till</small><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>` : ''}
-            ${church.mpesa_account ? `<div class="mpesa-box"><small>Account Name</small><strong>${escapeHtml(church.mpesa_account)}</strong></div>` : ''}
+            ${church.mpesa_paybill ? `<div class="mpesa-box"><div class="mpesa-row"><div><small>Paybill / Till</small><strong>${escapeHtml(church.mpesa_paybill)}</strong></div><button type="button" class="copy-mini" data-copy="${escapeHtml(church.mpesa_paybill)}">Copy</button></div></div>` : ''}
+            ${church.mpesa_account ? `<div class="mpesa-box"><div class="mpesa-row"><div><small>Account Name</small><strong>${escapeHtml(church.mpesa_account)}</strong></div><button type="button" class="copy-mini" data-copy="${escapeHtml(church.mpesa_account)}">Copy</button></div></div>` : ''}
           </div>
+          <p class="muted" style="font-size:12px;margin-top:10px">Tap Copy above, open M-Pesa / Mobile Money &rarr; Lipa na M-Pesa &rarr; Paybill, and paste.</p>
         </section>`
       : '';
 
@@ -476,11 +682,72 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
 .btn-outline{display:inline-flex;align-items:center;padding:10px 15px;border-radius:12px;border:1px solid ${p.cardBorder};color:${p.accent};font-weight:700;font-size:13px;text-decoration:none;margin-top:12px}
 .giving-card{background:${p.darkSurface ? 'rgba(21,128,61,.14)' : '#f0fdf4'};border-color:${p.darkSurface ? 'rgba(34,197,94,.3)' : '#bbf7d0'}}
 .chip-green{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(22,163,74,.16);color:${p.darkSurface ? '#86efac' : '#166534'}}
+.chip-soft{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:${p.accentSoft};color:${p.accent}}
 .mpesa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 .mpesa-box{padding:11px 13px;border-radius:12px;background:${p.darkSurface ? 'rgba(0,0,0,.22)' : '#ffffff'};border:1px solid ${p.darkSurface ? 'rgba(34,197,94,.25)' : '#dcfce7'}}
+.mpesa-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.copy-mini{padding:5px 10px;border-radius:8px;border:1px solid ${p.darkSurface ? 'rgba(34,197,94,.35)' : '#86efac'};background:transparent;color:${p.darkSurface ? '#86efac' : '#166534'};font-size:11px;font-weight:800;cursor:pointer}
 .mpesa-box small{display:block;font-size:11px;color:${p.muted};margin-bottom:2px}
 .mpesa-box strong{font-family:ui-monospace,monospace;font-size:16px;color:${p.darkSurface ? '#bbf7d0' : '#14532d'}}
 .live-dot{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(239,68,68,.15);color:#ef4444}
+
+/* Sticky Section Jump Bar */
+.section-nav{position:sticky;top:0;z-index:30;background:${p.darkSurface ? 'rgba(9,17,15,.92)' : 'rgba(251,248,243,.92)'};backdrop-filter:blur(10px);border-bottom:1px solid ${p.cardBorder};padding:10px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.section-nav-inner{max-width:780px;margin:0 auto;display:flex;gap:8px;white-space:nowrap}
+.nav-pill{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none;color:${p.ink};background:${p.cardBg};border:1px solid ${p.cardBorder}}
+.nav-pill-star{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+
+/* Live Sunday Countdown */
+.countdown-pill{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);font-size:12px;font-weight:700;color:#fef3c7}
+.cd-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+
+/* Verse of the Week */
+.verse-card{background:${p.cardBg};border:1px solid ${p.accentBorder};border-left:4px solid ${p.accent};border-radius:18px;padding:18px 20px;box-shadow:0 8px 24px rgba(0,0,0,.04)}
+.verse-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.verse-eyebrow{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:${p.accent}}
+.verse-card blockquote{margin:0;font-family:Georgia,serif;font-size:18px;line-height:1.45;color:${p.ink}}
+.verse-card cite{display:block;margin-top:8px;font-style:normal;font-size:13px;font-weight:700;color:${p.muted}}
+
+/* Sermons, Ministries, FAQ, Visit, Testimonies, Pastor Care */
+.sermon-list,.testimony-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.sermon-item,.testimony-item{padding:13px 15px;border-radius:14px;background:${p.darkSurface ? 'rgba(255,255,255,.04)' : '#faf8f5'};border:1px solid ${p.cardBorder}}
+.sermon-meta{font-size:12px;font-weight:700;color:${p.accent};margin-top:3px}
+.ministry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.ministry-tile{padding:14px;border-radius:14px;background:${p.darkSurface ? 'rgba(255,255,255,.04)' : '#faf8f5'};border:1px solid ${p.cardBorder}}
+.ministry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.faq-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.faq-list details{padding:11px 14px;border-radius:12px;background:${p.darkSurface ? 'rgba(255,255,255,.04)' : '#faf8f5'};border:1px solid ${p.cardBorder}}
+.faq-list summary{font-weight:700;font-size:14px;cursor:pointer;list-style:none}
+.faq-list details p{margin-top:6px;font-size:13px}
+.visit-box{padding:15px;border-radius:14px;background:${p.accentSoft};border:1px solid ${p.accentBorder}}
+.mini-form{display:flex;flex-direction:column;gap:8px}
+.form-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini-form input,.mini-form select,.mini-form textarea{width:100%;padding:10px 12px;border-radius:11px;border:1px solid ${p.cardBorder};background:${p.cardBg};color:${p.ink};font:inherit;font-size:14px}
+.btn-solid{padding:11px 16px;border:0;border-radius:11px;background:${p.accent};color:#fff;font-weight:800;font-size:14px;cursor:pointer;align-self:flex-start}
+.btn-solid:disabled{opacity:.6}
+.ok-banner{padding:10px 12px;border-radius:11px;background:#dcfce7;border:1px solid #86efac;color:#166534;font-size:13px;font-weight:700;margin-bottom:10px}
+.testimony-item p{margin:0 0 8px;font-size:14px;line-height:1.5}
+.testimony-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:${p.muted}}
+.praise-form{margin:0}
+.praise-btn{padding:5px 10px;border-radius:999px;border:1px solid ${p.accentBorder};background:${p.accentSoft};color:${p.accent};font-size:11px;font-weight:800;cursor:pointer}
+.praise-btn.done{background:${p.accent};color:#fff}
+
+/* 1-Tap Google 5-Star Review Card */
+.review-card{background:${p.darkSurface ? 'linear-gradient(135deg,#1f2937,#111827)' : 'linear-gradient(135deg,#fffbeb,#fef3c7)'};border:1px solid ${p.darkSurface ? '#374151' : '#fcd34d'};border-radius:20px;padding:22px;box-shadow:0 10px 28px rgba(245,158,11,.12)}
+.review-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.stars-row{display:inline-flex;gap:3px}
+.review-tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,.18);color:${p.darkSurface ? '#fcd34d' : '#92400e'}}
+.review-card h2{margin:0 0 6px;font-size:19px}
+.review-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.btn-review{display:inline-flex;align-items:center;padding:11px 17px;border-radius:12px;background:#d97706;color:#fff;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 6px 18px rgba(217,119,6,.28)}
+
+/* Photo Lightbox */
+.zoomable-img{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:18px;z-index:90}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:86vh;border-radius:14px;object-fit:contain}
+.lightbox-close{position:absolute;top:16px;right:18px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff;font-weight:800;cursor:pointer}
+
 .footer{margin-top:26px;padding:18px 0 10px;border-top:1px solid ${p.cardBorder};font-size:12px;color:${p.muted};display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 .footer a{color:${p.accent};text-decoration:none;font-weight:700}
 
@@ -488,7 +755,7 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
 .mobile-dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),460px);background:${p.darkSurface ? 'rgba(16,29,25,.94)' : 'rgba(28,25,23,.94)'};backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;z-index:40;box-shadow:0 12px 32px rgba(0,0,0,.32)}
 .dock-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 4px;border-radius:12px;color:#fff;text-decoration:none;font-size:11px;font-weight:700}
 .dock-btn.dock-hi{background:${p.accent}}
-@media(max-width:560px){.welcome-strip,.candle-inputs,.arch-frames{grid-template-columns:1fr}}
+@media(max-width:560px){.welcome-strip,.candle-inputs,.arch-frames,.form-row2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -516,14 +783,30 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
 
     <p class="sub">${escapeHtml(church.welcome_text || `Welcome to ${church.name} in ${church.city}, ${church.country}. Come as you are this Sunday.`)}</p>
 
+    <div class="countdown-pill" id="sunday-countdown" data-tz="${tzOffset}"><span class="cd-dot"></span><span>Next Sunday Worship: Calculating...</span></div>
+
     <div class="cta-row">
       ${telHref ? `<a class="btn btn-primary" href="tel:${escapeHtml(telHref)}">${icons.phone(16)} Call Church</a>` : ''}
       ${waHref ? `<a class="btn btn-wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">${icons.whatsapp(16)} WhatsApp</a>` : ''}
       <a class="btn btn-glass" href="#prayer-candle">${icons.candle(16)} Light a Candle</a>
-      <a class="btn btn-glass" href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer">${icons.mapPin(16)} Directions</a>
+      <a class="btn btn-glass" href="#google-review">Review on Google</a>
     </div>
   </div>
 </header>
+
+<nav class="section-nav" aria-label="Church sections">
+  <div class="section-nav-inner">
+    <a class="nav-pill" href="#services">Services</a>
+    <a class="nav-pill" href="#sermons">Sermons</a>
+    <a class="nav-pill" href="#ministries">Ministries</a>
+    ${notices.length > 0 ? '<a class="nav-pill" href="#notices">Notices</a>' : ''}
+    <a class="nav-pill" href="#prayer-candle">Pray</a>
+    <a class="nav-pill" href="#visit">Plan Visit</a>
+    <a class="nav-pill" href="#testimonies">Testimonies</a>
+    <a class="nav-pill" href="#pastor-care">Ask Pastor</a>
+    <a class="nav-pill nav-pill-star" href="#google-review">5-Star Review</a>
+  </div>
+</nav>
 
 <main class="wrap">
   <div class="stack">
@@ -539,10 +822,11 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
         : ''
     }
 
+    ${verseHtml}
     ${audioHtml}
     ${noticesHtml}
 
-    <section class="card">
+    <section id="services" class="card">
       <div class="card-head">
         <h2 class="head-ico">${icons.calendar(15)} Worship &amp; Service Times</h2>
         <a class="link-sm" href="/c/${escapeHtml(church.slug)}/calendar.ics">+ Add to Calendar</a>
@@ -555,7 +839,11 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
       </div>
     </section>
 
+    ${sermonsHtml}
+    ${ministriesHtml}
     ${candleWallHtml}
+    ${planVisitHtml}
+    ${testimoniesHtml}
 
     <section class="card">
       <div class="card-head">
@@ -565,9 +853,13 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
       ${galleryHtml}
     </section>
 
+    ${pastorCareHtml}
+    ${googleReviewHtml}
+
     <section class="card">
       <div class="card-head">
         <h2 class="head-ico">${icons.mapPin(15)} How to Find Us</h2>
+        <a class="link-sm" href="/c/${escapeHtml(church.slug)}/contact.vcf">+ Save Contact</a>
       </div>
       <p class="muted">${escapeHtml(church.directions || church.area || `${church.city}, ${church.country}`)}</p>
       ${church.phone ? `<p style="margin:10px 0 0;font-size:14px"><strong>Phone:</strong> <a class="link-sm" href="tel:${escapeHtml(telHref)}">${escapeHtml(church.phone)}</a></p>` : ''}
@@ -589,60 +881,115 @@ h2{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spaci
   </footer>
 </main>
 
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+  <button type="button" class="lightbox-close" id="lightbox-close">Close</button>
+  <img id="lightbox-img" src="" alt="">
+</div>
+
 <nav class="mobile-dock" aria-label="Quick actions">
   <a class="dock-btn dock-hi" href="${telHref ? `tel:${escapeHtml(telHref)}` : '#prayer-candle'}">${icons.phone(16)}<span>Call</span></a>
-  <a class="dock-btn" href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer">${icons.mapPin(16)}<span>Map</span></a>
-  <a class="dock-btn" href="#prayer-candle">${icons.candle(16)}<span>Candle</span></a>
-  <a class="dock-btn" href="/manage/${escapeHtml(church.slug)}">${icons.mic(16)}<span>Pastor</span></a>
+  <a class="dock-btn" href="#visit">${icons.calendar(16)}<span>Visit</span></a>
+  <a class="dock-btn" href="#prayer-candle">${icons.candle(16)}<span>Pray</span></a>
+  <a class="dock-btn" href="#google-review">${icons.mapPin(16)}<span>Review</span></a>
 </nav>
 
 <script>
 (function(){
-  var f=document.getElementById('candle-form');
-  if(f&&window.fetch){
+  var cd=document.getElementById('sunday-countdown');
+  if(cd){
+    var tz=Number(cd.getAttribute('data-tz')||3);
+    function updateCd(){
+      var now=new Date(Date.now()+tz*3600*1000);
+      var target=new Date(now.getTime());
+      var add=(7-target.getUTCDay())%7;
+      target.setUTCDate(target.getUTCDate()+add);
+      target.setUTCHours(9,30,0,0);
+      if(target.getTime()<=now.getTime()){target.setUTCDate(target.getUTCDate()+7);}
+      var diff=Math.max(0,target.getTime()-now.getTime());
+      var d=Math.floor(diff/86400000),h=Math.floor((diff%86400000)/3600000),m=Math.floor((diff%3600000)/60000);
+      var lbl=d>0?(d+'d '+h+'h '+m+'m'):(h+'h '+m+'m');
+      cd.innerHTML='<span class="cd-dot"></span><span>Next Sunday Service in '+lbl+'</span>';
+    }
+    updateCd();setInterval(updateCd,60000);
+  }
+  document.querySelectorAll('.copy-mini').forEach(function(b){
+    b.addEventListener('click',function(){
+      var v=b.getAttribute('data-copy')||'';
+      if(navigator.clipboard){navigator.clipboard.writeText(v).then(function(){var t=b.textContent;b.textContent='Copied!';setTimeout(function(){b.textContent=t;},1600);});}
+    });
+  });
+  var lb=document.getElementById('lightbox'),lbImg=document.getElementById('lightbox-img');
+  if(lb&&lbImg){
+    document.querySelectorAll('.zoomable-img').forEach(function(im){
+      im.addEventListener('click',function(){lbImg.src=im.src;lbImg.alt=im.alt;lb.classList.add('open');});
+    });
+    lb.addEventListener('click',function(e){if(e.target===lb||e.target.id==='lightbox-close')lb.classList.remove('open');});
+  }
+  function bindAsyncForm(formId,okId,onOk){
+    var f=document.getElementById(formId);
+    if(!f||!window.fetch)return;
     f.addEventListener('submit',function(e){
       e.preventDefault();
-      var btn=document.getElementById('candle-submit-btn');
+      var btn=f.querySelector('button[type="submit"]');
       if(btn)btn.disabled=true;
       fetch(f.action,{method:'POST',body:new FormData(f),headers:{'Accept':'application/json'}})
         .then(function(r){return r.json();})
         .then(function(d){
           if(!d||!d.ok)return;
           f.reset();
-          var b=document.getElementById('candle-lit-banner');if(b)b.style.display='block';
-          var n=document.getElementById('candle-count-num');if(n)n.textContent=String(d.total||1);
-          var l=document.getElementById('candle-count-lbl');if(l)l.textContent=(d.total===1?'Candle Lit':'Candles Lit');
-          var eh=document.getElementById('candle-empty-hint');if(eh)eh.style.display='none';
-          var ul=document.getElementById('candle-list');
-          if(ul){
-            ul.style.display='block';
-            var li=document.createElement('li');
-            var left=document.createElement('div');left.className='c-text';
-            var strong=document.createElement('strong');strong.textContent=d.candle.first_name||'Anonymous';
-            var span=document.createElement('span');span.appendChild(strong);
-            span.appendChild(document.createTextNode(d.candle.intention?' — '+d.candle.intention:' lit a candle in prayer'));
-            left.appendChild(span);li.appendChild(left);
-            ul.insertBefore(li,ul.firstChild);
-          }
+          var ok=document.getElementById(okId);if(ok)ok.style.display='block';
+          if(onOk)onOk(d);
         })
         .catch(function(){f.submit();})
         .finally(function(){if(btn)btn.disabled=false;});
     });
   }
+  bindAsyncForm('candle-form','candle-lit-banner',function(d){
+    var n=document.getElementById('candle-count-num');if(n)n.textContent=String(d.total||1);
+    var l=document.getElementById('candle-count-lbl');if(l)l.textContent=(d.total===1?'Candle Lit':'Candles Lit');
+    var eh=document.getElementById('candle-empty-hint');if(eh)eh.style.display='none';
+    var ul=document.getElementById('candle-list');
+    if(ul&&d.candle){
+      ul.style.display='block';
+      var li=document.createElement('li');
+      var left=document.createElement('div');left.className='c-text';
+      var strong=document.createElement('strong');strong.textContent=d.candle.first_name||'Anonymous';
+      var span=document.createElement('span');span.appendChild(strong);
+      span.appendChild(document.createTextNode(d.candle.intention?' — '+d.candle.intention:' lit a candle in prayer'));
+      left.appendChild(span);li.appendChild(left);
+      ul.insertBefore(li,ul.firstChild);
+    }
+  });
+  bindAsyncForm('visit-form','visit-ok');
+  bindAsyncForm('care-form','care-ok');
+  bindAsyncForm('testimony-form','testimony-ok',function(d){
+    var em=document.getElementById('testimony-empty');if(em)em.style.display='none';
+    var list=document.getElementById('testimony-list');
+    if(list&&d.testimony){
+      var art=document.createElement('article');art.className='testimony-item';
+      var p=document.createElement('p');p.textContent='“'+d.testimony.body+'”';
+      var foot=document.createElement('div');foot.className='testimony-foot';
+      var st=document.createElement('strong');st.textContent='— '+(d.testimony.author_name||'Church Member');
+      foot.appendChild(st);art.appendChild(p);art.appendChild(foot);
+      list.insertBefore(art,list.firstChild);
+    }
+  });
   document.querySelectorAll('.amen-form').forEach(function(af){
     af.addEventListener('submit',function(e){
-      if(!window.fetch)return;
-      e.preventDefault();
-      var b=af.querySelector('.amen-btn');
-      if(b&&b.classList.contains('done'))return;
+      if(!window.fetch)return;e.preventDefault();
+      var b=af.querySelector('.amen-btn');if(b&&b.classList.contains('done'))return;
       fetch(af.action,{method:'POST',headers:{'Accept':'application/json'}})
         .then(function(r){return r.json();})
-        .then(function(d){
-          if(d&&d.ok&&b){
-            b.classList.add('done');
-            var num=b.querySelector('.amen-num');if(num)num.textContent=String(d.amen_count);
-          }
-        }).catch(function(){});
+        .then(function(d){if(d&&d.ok&&b){b.classList.add('done');var num=b.querySelector('.amen-num');if(num)num.textContent=String(d.amen_count);}}).catch(function(){});
+    });
+  });
+  document.querySelectorAll('.praise-form').forEach(function(pf){
+    pf.addEventListener('submit',function(e){
+      if(!window.fetch)return;e.preventDefault();
+      var b=pf.querySelector('.praise-btn');if(b&&b.classList.contains('done'))return;
+      fetch(pf.action,{method:'POST',headers:{'Accept':'application/json'}})
+        .then(function(r){return r.json();})
+        .then(function(d){if(d&&d.ok&&b){b.classList.add('done');var num=b.querySelector('.praise-num');if(num)num.textContent=String(d.praise_count);}}).catch(function(){});
     });
   });
 })();

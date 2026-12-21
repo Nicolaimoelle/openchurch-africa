@@ -1,4 +1,4 @@
-import type { ChurchNotice, ChurchRecord, ServiceSlot } from '../types';
+import type { ChurchNotice, ChurchRecord, MinistryItem, ServiceSlot } from '../types';
 
 const LITE_UA_PATTERN = /nokia|kaios|opera mini|operamini|ucbrowser|ucweb|blackberry|symbian|series40|s40|midp|cldc|wap|netfront|obigo|dorado|maui/i;
 
@@ -235,4 +235,64 @@ export function parsePastorVoiceCommand(
     mpesa_account,
     summary
   };
+}
+
+export function parseMinistries(jsonStr: string | undefined): MinistryItem[] {
+  if (!jsonStr) return [];
+  try {
+    const parsed = JSON.parse(jsonStr);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((m) => m && typeof m.name === 'string' && m.name.trim())
+      .map((m) => ({
+        name: String(m.name).trim().slice(0, 60),
+        schedule: String(m.schedule || '').trim().slice(0, 60),
+        description: String(m.description || '').trim().slice(0, 180)
+      }))
+      .slice(0, 10);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Returns the church's direct Google Review URL if set by the pastor,
+ * or falls back to a clean Google Maps search for the church so the 1-tap button
+ * works immediately out of the box.
+ */
+export function buildGoogleReviewUrl(church: Pick<ChurchRecord, 'google_review_url' | 'name' | 'city' | 'country'>): string {
+  const clean = sanitizeUrl(church.google_review_url || '');
+  if (clean) return clean;
+  const q = encodeURIComponent(`${church.name}, ${church.city}, ${church.country}`);
+  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+}
+
+/**
+ * 100% Google-policy-safe review invitation message (warm, respectful, no gating/incentives)
+ * for pastors to share via WhatsApp or SMS after Sunday service.
+ */
+export function buildReviewInviteMessage(church: ChurchRecord, origin: string): string {
+  const reviewUrl = buildGoogleReviewUrl(church);
+  return `Thank you for worshipping with ${church.name} in ${church.city}! If our church blessed you or your family, a quick Google review helps neighbours and newcomers find us: ${reviewUrl} — God bless you! (${origin}/c/${church.slug})`;
+}
+
+/**
+ * Generates a standard vCard (.vcf) so members & visitors can save the church's
+ * phone number, location, and website to their phone contacts in 1 tap.
+ */
+export function buildChurchVCard(church: ChurchRecord, origin: string): string {
+  const esc = (s: string) => (s || '').replace(/[\r\n,;]/g, ' ').trim();
+  const site = church.short_code > 0 ? `${origin}/${church.short_code}` : `${origin}/c/${church.slug}`;
+  const lines = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `FN:${esc(church.name)}`,
+    `ORG:${esc(church.name)}`,
+    church.phone ? `TEL;TYPE=CELL,VOICE:${esc(church.phone)}` : '',
+    `ADR;TYPE=WORK:;;${esc(church.area || church.directions)};${esc(church.city)};;;${esc(church.country)}`,
+    `URL:${site}`,
+    `NOTE:Sunday worship & Monthly Village Noticeboard at ${site}`,
+    'END:VCARD'
+  ].filter(Boolean);
+  return `${lines.join('\r\n')}\r\n`;
 }
