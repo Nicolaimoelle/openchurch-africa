@@ -89,6 +89,7 @@ out center tags;`;
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
+        signal: AbortSignal.timeout(20000),
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'User-Agent': 'OpenChurchAfrica/1.0 (free community church websites)'
@@ -181,7 +182,30 @@ async function main() {
     }
   }
 
-  for (const c of CITIES) {
+  const newCitiesFirst = [
+    { city: 'Nairobi', country: 'Kenya', bbox: [-1.36, 36.74, -1.22, 36.90] },
+    { city: 'Harare', country: 'Zimbabwe', bbox: [-17.90, 30.96, -17.74, 31.14] },
+    { city: 'Accra', country: 'Ghana', bbox: [5.52, -0.28, 5.66, -0.10] },
+    { city: 'Kumasi', country: 'Ghana', bbox: [6.62, -1.70, 6.76, -1.54] },
+    { city: 'Lusaka', country: 'Zambia', bbox: [-15.48, 28.22, -15.34, 28.40] },
+    { city: 'Ibadan', country: 'Nigeria', bbox: [7.30, 3.82, 7.46, 3.98] },
+    { city: 'Blantyre', country: 'Malawi', bbox: [-15.86, 34.95, -15.72, 35.09] },
+    { city: 'Arusha', country: 'Tanzania', bbox: [-3.43, 36.62, -3.32, 36.75] },
+    { city: 'Entebbe', country: 'Uganda', bbox: [0.02, 32.42, 0.12, 32.52] },
+    { city: 'Mbarara', country: 'Uganda', bbox: [-0.66, 30.60, -0.55, 30.72] },
+    { city: 'Nyeri', country: 'Kenya', bbox: [-0.48, 36.90, -0.37, 37.02] },
+    { city: 'Kakamega', country: 'Kenya', bbox: [0.22, 34.70, 0.34, 34.81] },
+    { city: 'Gaborone', country: 'Botswana', bbox: [-24.72, 25.86, -24.58, 25.98] },
+    { city: 'Windhoek', country: 'Namibia', bbox: [-22.64, 17.02, -22.50, 17.14] },
+    { city: 'Enugu', country: 'Nigeria', bbox: [6.38, 7.44, 6.52, 7.58] },
+    { city: 'Ndola', country: 'Zambia', bbox: [-13.04, 28.56, -12.90, 28.70] }
+  ];
+
+  for (const c of newCitiesFirst) {
+    if (allLeads.length >= 1300) {
+      console.log(`Reached ${allLeads.length} unique website-free churches; stopping early.`);
+      break;
+    }
     try {
       const elements = await queryOverpassCity(c);
       totalRaw += elements.length;
