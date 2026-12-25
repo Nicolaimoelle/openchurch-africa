@@ -1,0 +1,15 @@
+{
+  "nation": "Malawi",
+  "generated_at": "2026-12-25T11:38:47.420Z",
+  "total_raw_scanned": 351,
+  "total_website_free_churches": 175,
+  "no_website_count": 175,
+  "social_only_count": 0,
+  "with_verified_phone": 0,
+  "by_region": {
+    "Blantyre, Zomba & Southern": 146,
+    "Mzuzu & Northern": 29
+  },
+  "seed_file": "data/seed-malawi.json",
+  "sample_phone_ready": []
+}
