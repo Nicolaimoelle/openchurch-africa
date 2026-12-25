@@ -1,0 +1,179 @@
+{
+  "generated_at": "2026-12-25T02:15:40.034Z",
+  "source": "OpenStreetMap Overpass API ($0 free public data)",
+  "total_raw_churches_scanned": 804,
+  "total_unique_website_free_found": 634,
+  "top_exported": 500,
+  "with_verified_phone_in_top_500": 9,
+  "no_website_count": 498,
+  "social_only_count": 2,
+  "by_country": {
+    "Kenya": 230,
+    "Uganda": 158,
+    "Zimbabwe": 84,
+    "Malawi": 28
+  },
+  "by_city": {
+    "Eldoret, Kenya": 25,
+    "Kampala, Uganda": 137,
+    "Kisumu, Kenya": 130,
+    "Bulawayo, Zimbabwe": 84,
+    "Mombasa, Kenya": 35,
+    "Nakuru, Kenya": 24,
+    "Thika, Kenya": 16,
+    "Lilongwe, Malawi": 28,
+    "Jinja, Uganda": 21
+  },
+  "top_15_preview": [
+    {
+      "rank": 1,
+      "score": 95,
+      "name": "Winners' Chapel International Eldoret",
+      "denomination": "Community Church",
+      "city": "Eldoret",
+      "country": "Kenya",
+      "phone": "+254720618406",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 2,
+      "score": 95,
+      "name": "City Church Kampala",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "+256701711992",
+      "status": "SOCIAL_ONLY"
+    },
+    {
+      "rank": 3,
+      "score": 85,
+      "name": "Repentance and holiness church, kisumu altar",
+      "denomination": "Community Church",
+      "city": "Kisumu",
+      "country": "Kenya",
+      "phone": "+254 723 006326",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 4,
+      "score": 85,
+      "name": "Freedom Centre the Big Church",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "+256 758 834300;+256 771 990001",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 5,
+      "score": 85,
+      "name": "Zana Community Church",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "+256772409438",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 6,
+      "score": 80,
+      "name": "Adonai church",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "0759793641",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 7,
+      "score": 70,
+      "name": "Residence",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "+256703685696",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 8,
+      "score": 70,
+      "name": "Victory Church Masajja",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "0702869102",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 9,
+      "score": 70,
+      "name": "Watoto Church South",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "+256 31 2266461",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 10,
+      "score": 65,
+      "name": "Alasiri SDA church",
+      "denomination": "Seventh Day Adventist",
+      "city": "Eldoret",
+      "country": "Kenya",
+      "phone": "(enrich via Maps)",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 11,
+      "score": 60,
+      "name": "Seguku SDA Church",
+      "denomination": "Seventh-Day Adventist",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "(enrich via Maps)",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 12,
+      "score": 60,
+      "name": "Bethel Fellowship",
+      "denomination": "Pentecostal",
+      "city": "Bulawayo",
+      "country": "Zimbabwe",
+      "phone": "(enrich via Maps)",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 13,
+      "score": 55,
+      "name": "JCC MAMBOLEO",
+      "denomination": "Protestant",
+      "city": "Kisumu",
+      "country": "Kenya",
+      "phone": "(enrich via Maps)",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 14,
+      "score": 55,
+      "name": "A.C.K St.Peters Church",
+      "denomination": "Catholic",
+      "city": "Mombasa",
+      "country": "Kenya",
+      "phone": "(enrich via Maps)",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 15,
+      "score": 55,
+      "name": "Holy Trinity Catholic Church, Milimani",
+      "denomination": "Catholic",
+      "city": "Nakuru",
+      "country": "Kenya",
+      "phone": "(enrich via Maps)",
+      "status": "NO_WEBSITE"
+    }
+  ]
+}
