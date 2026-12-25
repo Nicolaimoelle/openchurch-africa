@@ -115,27 +115,29 @@ export function renderPastorStudioHtml(
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manage/${escapeHtml(church.slug)}/manifest.webmanifest">
 <meta name="robots" content="noindex, nofollow">
-<title>Pastor Studio — ${escapeHtml(church.name)}</title>
+<title>Pastor App — ${escapeHtml(church.name)}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;background:#fbfaf7;color:#171513;line-height:1.55;-webkit-font-smoothing:antialiased}
-.wrap{max-width:760px;margin:0 auto;padding:20px 16px 88px}
-.top{background:linear-gradient(145deg,#141311 0%,#231f1b 100%);color:#fff;border-radius:20px;padding:22px 20px;margin-bottom:16px;border:1px solid rgba(212,168,83,.28);box-shadow:0 16px 36px rgba(15,15,15,.16)}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;background:#fbfaf7;color:#171513;line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:92px}
+.wrap{max-width:920px;margin:0 auto;padding:20px 16px 88px}
+.top{background:linear-gradient(145deg,#141311 0%,#231f1b 100%);color:#fff;border-radius:22px;padding:24px 22px;margin-bottom:16px;border:1px solid rgba(212,168,83,.28);box-shadow:0 18px 42px rgba(15,15,15,.18)}
 .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.top h1{margin:4px 0 2px;font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:600;line-height:1.1}
+.top h1{margin:4px 0 2px;font-family:'Fraunces',Georgia,serif;font-size:28px;font-weight:500;line-height:1.12;letter-spacing:-.02em}
 .top p{margin:0;font-size:13px;color:rgba(255,255,255,.78)}
 .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(212,168,83,.2);color:#f6d38b;white-space:nowrap}
 .badge-live{background:#16a34a;color:#fff}
 .quick-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .quick-links a{font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.14)}
-.card{background:#fff;border:1px solid rgba(23,21,19,.09);border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:0 8px 24px rgba(15,15,15,.04)}
-.card h2{margin:0 0 4px;font-family:'Cormorant Garamond',Georgia,serif;font-size:23px;font-weight:600;line-height:1.15}
+.card{background:#fff;border:1px solid rgba(23,21,19,.09);border-radius:18px;padding:22px;margin-bottom:14px;box-shadow:0 8px 24px rgba(15,15,15,.04)}
+.card h2{margin:0 0 4px;font-family:'Fraunces',Georgia,serif;font-size:23px;font-weight:500;line-height:1.16;letter-spacing:-.015em}
 .hint{margin:0 0 12px;font-size:13px;color:#6c655d}
 .dharma{background:#f9f4ea;border:1px solid rgba(181,137,62,.35)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;border-radius:999px;border:0;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;border-radius:999px;border:0;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none;transition:transform .18s ease}
+.btn:active{transform:scale(.98)}
 .btn-primary{background:#8c4427;color:#fff}
 .btn-dark{background:#1c1917;color:#fff}
 .btn-green{background:#15803d;color:#fff}
@@ -145,12 +147,13 @@ body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif
 .mic-btn{background:#b91c1c;color:#fff;padding:15px;font-size:15px}
 .mic-btn.listening{box-shadow:0 0 0 8px rgba(185,28,28,.2)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
-.tab{flex:0 0 auto;padding:9px 12px;border-radius:11px;border:1px solid #dcd9d0;background:#fff;color:#44403c;font-size:12px;font-weight:700;cursor:pointer}
-.tab.active{background:#162848;color:#fff;border-color:#162848}
+@media(min-width:720px){.tabs{flex-wrap:wrap;overflow-x:visible}}
+.tab{flex:0 0 auto;padding:9px 13px;border-radius:999px;border:1px solid #dcd9d0;background:#fff;color:#44403c;font-size:12px;font-weight:700;cursor:pointer;transition:background .2s,color .2s}
+.tab.active{background:#141311;color:#f3dfc1;border-color:#141311}
 .panel{display:none}
 .panel.active{display:block}
 label.lbl{display:block;font-size:12px;font-weight:700;color:#44403c;margin:10px 0 4px}
-input[type="text"],input[type="url"],input[type="tel"],input[type="password"],textarea,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d6d3cd;font-size:14px;font-family:inherit;background:#fff;color:#1c1917}
+input[type="text"],input[type="url"],input[type="tel"],input[type="password"],input[type="number"],textarea,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d6d3cd;font-size:14px;font-family:inherit;background:#fff;color:#1c1917}
 textarea{min-height:76px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .preset{display:block;width:100%;text-align:left;padding:9px 11px;margin-top:6px;border-radius:10px;border:1px solid #e5e2dc;background:#faf9f6;font-size:12px;color:#292524;cursor:pointer}
@@ -163,12 +166,39 @@ textarea{min-height:76px;resize:vertical}
 .g-meta{padding:7px;font-size:11px;display:flex;flex-direction:column;gap:5px}
 .g-actions{display:flex;gap:4px}
 .g-actions button{flex:1;padding:5px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid #d6d3cd;background:#fff;cursor:pointer}
-.svc-row{display:grid;grid-template-columns:1fr 110px 36px;gap:6px;margin-bottom:6px;align-items:center}
-.svc-row button{height:38px;border-radius:8px;border:1px solid #d6d3cd;background:#fff;cursor:pointer;font-weight:700}
+.svc-row{display:grid;grid-template-columns:1.2fr minmax(150px,0.9fr) 36px;gap:8px;margin-bottom:8px;align-items:center}
+.svc-row button{height:40px;border-radius:10px;border:1px solid #d6d3cd;background:#fff;cursor:pointer;font-weight:700}
 .tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tpl-card{border:2px solid #e5e2dc;border-radius:12px;padding:10px 8px;text-align:center;cursor:pointer;background:#fff;font-size:12px;font-weight:700}
 .tpl-card.selected{border-color:#c2590a;background:#fff7ed}
 .swatch{height:22px;border-radius:6px;margin-bottom:6px}
+/* SonHøj-Style Living Voice Orb */
+.oc-orb-fab{position:fixed;right:18px;bottom:20px;z-index:998;width:60px;height:60px;padding:0;border-radius:50%;background:linear-gradient(145deg,#181613,#0d0c0a);border:2px solid rgba(212,168,83,.68);box-shadow:0 14px 32px rgba(0,0,0,.38),0 0 0 4px rgba(212,168,83,.16);cursor:pointer;display:grid;place-items:center;transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s ease}
+.oc-orb-fab:hover{transform:scale(1.07);box-shadow:0 18px 38px rgba(0,0,0,.46),0 0 0 6px rgba(212,168,83,.25)}
+.oc-orb-bg{position:fixed;inset:0;background:rgba(12,13,16,.84);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:999;display:none;align-items:center;justify-content:center;padding:18px}
+.oc-orb-bg.open{display:flex}
+.oc-orb-sheet{width:100%;max-width:400px;background:linear-gradient(165deg,#1a1b1f 0%,#101114 100%);color:#f6f4f0;border:1px solid rgba(227,185,138,.3);border-radius:28px;padding:26px 22px 22px;box-shadow:0 36px 90px -18px rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+.oc-orb-kicker{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e3b98a}
+.oc-orb-stage{position:relative;width:152px;height:152px;display:grid;place-items:center;cursor:pointer}
+.oc-orb-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(212,168,83,.28);pointer-events:none}
+.oc-orb-ring.r2{inset:12px;border-color:rgba(227,185,138,.36)}
+.oc-orb-ring.r3{inset:24px;border-color:rgba(212,168,83,.5)}
+.oc-orb-core{position:relative;z-index:2;width:90px;height:90px;border-radius:50%;background:#141311;border:2.5px solid #d4a853;box-shadow:0 0 36px rgba(212,168,83,.34),0 12px 26px rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.oc-orb-stage.is-listening .oc-orb-ring{animation:ocOrbPulse 1.5s ease-out infinite}
+.oc-orb-stage.is-listening .oc-orb-ring.r2{animation-delay:.35s}
+.oc-orb-stage.is-listening .oc-orb-ring.r3{animation-delay:.7s}
+.oc-orb-stage.is-listening .oc-orb-core{transform:scale(1.08);box-shadow:0 0 48px rgba(212,168,83,.68),0 0 0 8px rgba(212,168,83,.18)}
+.oc-orb-stage.is-thinking .oc-orb-core{animation:ocOrbBreathe 1.1s ease-in-out infinite}
+@keyframes ocOrbPulse{0%{transform:scale(.84);opacity:.85}100%{transform:scale(1.26);opacity:0}}
+@keyframes ocOrbBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+.oc-orb-reply{font-family:'Fraunces',Georgia,serif;font-size:18px;line-height:1.42;color:#fff;margin:0;min-height:48px}
+.oc-orb-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:100%}
+.oc-orb-chip{padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:rgba(255,255,255,.92);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.oc-orb-chip:hover{border-color:#e3b98a;background:rgba(227,185,138,.16);color:#f7e7cf}
+.oc-orb-actions{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.oc-orb-primary{padding:11px 18px;border-radius:999px;border:0;background:#d4a853;color:#141311;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.oc-orb-close{padding:11px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#f6f4f0;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+@media(prefers-reduced-motion:reduce){.oc-orb-ring,.oc-orb-core{animation:none!important;transition:none!important}}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #efede8;font-size:13px;font-weight:600}
 .sms-box{font-family:ui-monospace,monospace;font-size:12px;background:#faf9f6;border:1px solid #e5e2dc;border-radius:10px;padding:10px;word-break:break-word}
 .list-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px;border:1px solid #e5e2dc;border-radius:12px;background:#faf9f6;margin-top:8px;font-size:13px}
@@ -1524,6 +1554,132 @@ window.deleteTestimony = async function(id) {
 };
 
 renderStudio();
+
+// SonHøj-Style Living Voice Orb for Pastors
+(function mountPastorVoiceOrb() {
+  const fab = document.createElement('button');
+  fab.id = 'ocOrbFab';
+  fab.type = 'button';
+  fab.className = 'oc-orb-fab';
+  fab.setAttribute('aria-label', 'Open Pastor Living Voice Orb');
+  fab.innerHTML = '<svg width="26" height="26" viewBox="0 0 32 32" fill="none"><path d="M16 5v22M9 12h14" stroke="#d4a853" stroke-width="2.8" stroke-linecap="round"/></svg>';
+
+  const bg = document.createElement('div');
+  bg.id = 'ocOrbBg';
+  bg.className = 'oc-orb-bg';
+  bg.setAttribute('role', 'dialog');
+  bg.setAttribute('aria-modal', 'true');
+  bg.innerHTML =
+    '<div class="oc-orb-sheet">' +
+      '<div class="oc-orb-kicker" id="ocOrbState">PASTOR LIVE VOICE ORB · READY</div>' +
+      '<div class="oc-orb-stage" id="ocOrbStage" role="button" tabindex="0" aria-label="Tap to speak">' +
+        '<div class="oc-orb-ring r1"></div>' +
+        '<div class="oc-orb-ring r2"></div>' +
+        '<div class="oc-orb-ring r3"></div>' +
+        '<div class="oc-orb-core"><svg width="36" height="36" viewBox="0 0 32 32" fill="none"><path d="M16 5v22M9 12h14" stroke="#d4a853" stroke-width="2.6" stroke-linecap="round"/></svg></div>' +
+      '</div>' +
+      '<p class="oc-orb-reply" id="ocOrbReply">Tap the orb and speak to update service times, post a notice, or hear your church briefing.</p>' +
+      '<div class="oc-orb-chips">' +
+        '<button type="button" class="oc-orb-chip" data-orb-action="briefing">Church Briefing</button>' +
+        '<button type="button" class="oc-orb-chip" data-orb-cmd="Next Sunday service is at 10:00 AM. Everyone welcome!">Sunday 10 AM</button>' +
+        '<button type="button" class="oc-orb-chip" data-orb-tab="photos">Upload Photos</button>' +
+        '<button type="button" class="oc-orb-chip" data-orb-tab="grow">5★ Google Review</button>' +
+      '</div>' +
+      '<div class="oc-orb-actions">' +
+        '<button type="button" class="oc-orb-primary" id="ocOrbSpeakBtn">Tap &amp; Speak</button>' +
+        '<button type="button" class="oc-orb-close" id="ocOrbCloseBtn">Close</button>' +
+      '</div>' +
+    '</div>';
+
+  document.body.appendChild(fab);
+  document.body.appendChild(bg);
+
+  const stage = document.getElementById('ocOrbStage');
+  const stateEl = document.getElementById('ocOrbState');
+  const replyEl = document.getElementById('ocOrbReply');
+  const speakBtn = document.getElementById('ocOrbSpeakBtn');
+  const closeBtn = document.getElementById('ocOrbCloseBtn');
+
+  function setOrbMode(mode, label, reply) {
+    stage.classList.remove('is-listening', 'is-thinking');
+    if (mode === 'listening') stage.classList.add('is-listening');
+    if (mode === 'thinking') stage.classList.add('is-thinking');
+    if (label) stateEl.textContent = label;
+    if (reply) replyEl.textContent = reply;
+  }
+
+  function runBriefing() {
+    const candlesCount = (STATE.candles || []).length;
+    const visitsCount = (STATE.visits || []).length;
+    const careCount = (STATE.careMessages || []).length;
+    const photosCount = (STATE.photos || []).length;
+    const msg =
+      STATE.church.name + ' is ' + (STATE.church.status === 'live' ? 'LIVE' : 'in Draft') + '. ' +
+      candlesCount + ' prayer candle(s) lit, ' + visitsCount + ' planned Sunday visit(s), ' +
+      careCount + ' private care message(s), and ' + photosCount + ' church photo(s) uploaded.';
+    setOrbMode('idle', 'CHURCH BRIEFING · LIVE', msg);
+  }
+
+  async function publishOrbVoice(transcript) {
+    setOrbMode('thinking', 'PUBLISHING TO SMARTPHONE & NOKIA...', '“' + transcript + '”');
+    try {
+      const res = await api('/api/church/' + STATE.church.slug + '/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voiceCommand: transcript })
+      });
+      Object.assign(STATE.church, res.church);
+      STATE.smsText = res.smsText;
+      renderStudio();
+      setOrbMode('idle', 'PUBLISHED LIVE', 'Updated! ' + (res.summary || []).join(' · '));
+      toast('Website updated via Living Voice Orb!');
+    } catch (err) {
+      setOrbMode('idle', 'COULD NOT PUBLISH', err.message || 'Please unlock Pastor Studio first.');
+    }
+  }
+
+  function startOrbListening() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      setOrbMode('idle', 'USE WHISPER AI CLIP', 'Live mic is not supported in this browser — tap "Record Whisper AI Clip" in the Voice tab.');
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'en-KE';
+    rec.interimResults = false;
+    rec.onstart = () => setOrbMode('listening', 'LISTENING TO PASTOR...', 'Speak clearly: e.g. "Next Sunday service is at 10 AM, choir practice Saturday 4 PM"');
+    rec.onresult = (e) => {
+      const text = e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
+      if (text) publishOrbVoice(text);
+    };
+    rec.onerror = () => setOrbMode('idle', 'TRY AGAIN', 'Did not catch that. Tap the orb to speak again or choose a quick action below.');
+    rec.start();
+  }
+
+  fab.addEventListener('click', () => {
+    bg.classList.add('open');
+    runBriefing();
+  });
+  closeBtn.addEventListener('click', () => bg.classList.remove('open'));
+  bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.remove('open'); });
+  stage.addEventListener('click', startOrbListening);
+  speakBtn.addEventListener('click', startOrbListening);
+
+  bg.querySelectorAll('.oc-orb-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const action = chip.getAttribute('data-orb-action');
+      const cmd = chip.getAttribute('data-orb-cmd');
+      const tab = chip.getAttribute('data-orb-tab');
+      if (action === 'briefing') return runBriefing();
+      if (cmd) return publishOrbVoice(cmd);
+      if (tab) {
+        bg.classList.remove('open');
+        const btn = document.querySelector('.tab[data-panel="' + tab + '"]');
+        if (btn) btn.click();
+      }
+    });
+  });
+})();
 </script>
 </body>
 </html>`;

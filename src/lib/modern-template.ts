@@ -441,7 +441,7 @@ ${robotsMeta(church)}
 <meta name="description" content="${escapeHtml(church.welcome_text || `Welcome to ${church.name} in ${church.city}, ${church.country}. Service times, monthly village notices, and free prayer candles.`)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">${jsonLd}</script>
 <style>
 :root{
@@ -459,7 +459,7 @@ ${robotsMeta(church)}
   --line:${p.line};
   --line-strong:${p.lineStrong};
   --header-bg:${p.headerBg};
-  --font-display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --font-display:'Fraunces',Georgia,'Times New Roman',serif;
   --font-sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --radius-xl:22px;
   --radius-lg:16px;
