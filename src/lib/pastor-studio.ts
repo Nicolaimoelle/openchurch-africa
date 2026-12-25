@@ -887,8 +887,8 @@ function renderCareChecklist() {
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
         (cleanPhone ? '<a class="btn btn-soft btn-sm" href="tel:' + cleanPhone + '">Call</a>' : '') +
         (waDigits ? '<a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits + '?text=' + waMsg + '">WhatsApp</a>' : '') +
-        '<button type="button" class="btn btn-soft btn-sm" onclick="toggleCareVisit(\'' + escapeAttr(item.id) + '\')">' + (item.visited ? '✓ Visited' : 'Mark Visited') + '</button>' +
-        '<button type="button" class="btn btn-danger btn-sm" onclick="deleteCareVisit(\'' + escapeAttr(item.id) + '\')">Remove</button>' +
+        '<button type="button" class="btn btn-soft btn-sm" onclick="toggleCareVisit(\\'' + escapeAttr(item.id) + '\\')">' + (item.visited ? '✓ Visited' : 'Mark Visited') + '</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="deleteCareVisit(\\'' + escapeAttr(item.id) + '\\')">Remove</button>' +
       '</div></div></div>';
   }).join('');
 }
