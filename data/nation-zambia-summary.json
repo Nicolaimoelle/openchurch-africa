@@ -1,0 +1,31 @@
+{
+  "nation": "Zambia",
+  "generated_at": "2026-12-25T11:37:20.196Z",
+  "total_raw_scanned": 1386,
+  "total_website_free_churches": 752,
+  "no_website_count": 752,
+  "social_only_count": 0,
+  "with_verified_phone": 2,
+  "by_region": {
+    "Lusaka & Central": 444,
+    "Copperbelt (Ndola / Kitwe / Chingola)": 46,
+    "Southern (Livingstone / Choma / Mazabuka)": 80,
+    "Eastern & Northern (Chipata / Kasama / Mansa)": 155,
+    "Western & North-Western (Solwezi / Mongu)": 27
+  },
+  "seed_file": "data/seed-zambia.json",
+  "sample_phone_ready": [
+    {
+      "name": "Church of Christ George Central Congregation",
+      "city": "Lusaka & Central",
+      "phone": "097604821",
+      "denomination": "Community Church"
+    },
+    {
+      "name": "Tanzani Assemblies Of God Sistila,",
+      "city": "Eastern & Northern",
+      "phone": "0787904060",
+      "denomination": "Pentecostal"
+    }
+  ]
+}
