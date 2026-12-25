@@ -269,6 +269,9 @@ textarea{min-height:76px;resize:vertical}
     <button class="tab" data-panel="notices">Monthly Notices</button>
     <button class="tab" data-panel="photos">Photos &amp; Logo</button>
     <button class="tab" data-panel="edit">Edit Info</button>
+    <button class="tab" data-panel="docs">Certificates &amp; Docs</button>
+    <button class="tab" data-panel="treasury">Treasury &amp; Welfare</button>
+    <button class="tab" data-panel="os">Members, Cells &amp; Prep</button>
     <button class="tab" data-panel="style">Style &amp; Season</button>
     <button class="tab" data-panel="preview">Live Preview</button>
     <button class="tab" data-panel="share">Flyer, Staff &amp; SMS</button>
@@ -734,6 +737,329 @@ textarea{min-height:76px;resize:vertical}
         </div>
         <button type="submit" class="btn btn-green" style="margin-top:12px">Request Free Website for Them</button>
       </form>
+    </div>
+  </section>
+
+  <!-- PANEL: CERTIFICATES, DOCS & BACKUP (Sprint A) -->
+  <section id="panel-docs" class="panel">
+    <div class="card">
+      <h2>Printable A4 Certificates &amp; Church Letters</h2>
+      <p class="hint">Generate museum-grade printable A4 certificates and church programs in 1 tap. Print directly or save as PDF to share on WhatsApp.</p>
+      <div class="row2">
+        <div>
+          <label class="lbl" for="doc-recipient">Recipient / Family Name</label>
+          <input id="doc-recipient" type="text" placeholder="e.g. Grace Mensah or The Mensah Family">
+        </div>
+        <div>
+          <label class="lbl" for="doc-date">Date</label>
+          <input id="doc-date" type="text" placeholder="e.g. Sunday, 28 December 2026">
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label class="lbl" for="doc-scripture">Scripture Verse (optional)</label>
+          <input id="doc-scripture" type="text" placeholder="e.g. Numbers 6:24-26">
+        </div>
+        <div>
+          <label class="lbl" for="doc-pastor">Officiating Pastor / Elder</label>
+          <input id="doc-pastor" type="text" placeholder="e.g. Pastor Samuel">
+        </div>
+      </div>
+      <label class="lbl" for="doc-notes">Special Note / Eulogy / Service Order (optional)</label>
+      <textarea id="doc-notes" rows="2" placeholder="Optional blessing, transfer note, or funeral order of service"></textarea>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:14px">
+        <button type="button" class="btn btn-primary btn-sm" data-doc-type="baptism">Baptism Certificate</button>
+        <button type="button" class="btn btn-primary btn-sm" data-doc-type="dedication">Child Dedication</button>
+        <button type="button" class="btn btn-soft btn-sm" data-doc-type="membership">Membership / Transfer</button>
+        <button type="button" class="btn btn-soft btn-sm" data-doc-type="appreciation">Volunteer Appreciation</button>
+        <button type="button" class="btn btn-soft btn-sm" data-doc-type="funeral">Funeral Program A4</button>
+        <button type="button" class="btn btn-soft btn-sm" data-doc-type="guides">Pre-Marital &amp; Family Guides</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Offline Ministry Resource Library</h2>
+      <p class="hint">Share your church's built-in classic &amp; custom Hymns, 8 Sunday School Lessons, 8-Week New Believer Course, and 21-Day Fasting Guide with members (includes A+ Large Print &amp; A4 Print).</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-green btn-sm" style="width:auto" href="/c/${escapeHtml(church.slug)}/resources" target="_blank" rel="noopener">Open Hymns &amp; Lessons Hub ↗</a>
+        <a class="btn btn-soft btn-sm" style="width:auto" href="/partners" target="_blank" rel="noopener">Church Council Partner Portal ↗</a>
+      </div>
+    </div>
+
+    ${isHelperMode ? '' : `<div class="card">
+      <h2>1-Click Full Church Data Ownership Backup</h2>
+      <p class="hint">Your church owns 100% of its data forever. Download a complete JSON backup of your website, notices, sermons, prayer candles, members, ledger, welfare drives, cells, roster, and hymns anytime.</p>
+      <button type="button" id="export-backup-btn" class="btn btn-primary">Download Complete Church Backup (.json)</button>
+    </div>`}
+  </section>
+
+  <!-- PANEL: TREASURY, WELFARE & ASSETS (Sprint B) -->
+  <section id="panel-treasury" class="panel">
+    ${isHelperMode ? '' : `<div class="card">
+      <h2>Simple Treasurer Ledger (Pastor-Only)</h2>
+      <p class="hint">Record Sunday offerings, tithes, and church expenses in seconds. Print an A4 transparent monthly financial summary for your elders and congregation.</p>
+      <div id="ledger-summary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px"><div style="font-size:11px;color:#166534;font-weight:700">INCOME</div><div id="led-in" style="font-size:16px;font-weight:800;color:#14532d">0</div></div>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px"><div style="font-size:11px;color:#991b1b;font-weight:700">EXPENSES</div><div id="led-out" style="font-size:16px;font-weight:800;color:#7f1d1d">0</div></div>
+        <div style="background:#faf9f6;border:1px solid #e7e5e0;border-radius:10px;padding:10px"><div style="font-size:11px;color:#57534e;font-weight:700">BALANCE</div><div id="led-bal" style="font-size:16px;font-weight:800;color:#1c1917">0</div></div>
+      </div>
+      <form id="os-ledger-form">
+        <div class="row2">
+          <div>
+            <label class="lbl" for="led-type">Type</label>
+            <select id="led-type"><option value="income">Income (Offering / Tithe)</option><option value="expense">Expense (Bill / Support)</option></select>
+          </div>
+          <div>
+            <label class="lbl" for="led-amount">Amount (${escapeHtml(church.currency_code || 'KES')})</label>
+            <input id="led-amount" type="number" min="1" required placeholder="e.g. 15000">
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="led-cat">Category</label>
+            <input id="led-cat" type="text" value="Sunday Offering" placeholder="Offering, Tithe, Rent, Welfare...">
+          </div>
+          <div>
+            <label class="lbl" for="led-chan">Channel</label>
+            <select id="led-chan"><option value="Cash">Cash</option><option value="Mobile Money">Mobile Money</option><option value="Bank">Bank Transfer</option></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="led-date">Date</label>
+            <input id="led-date" type="date">
+          </div>
+          <div>
+            <label class="lbl" for="led-note">Short Note</label>
+            <input id="led-note" type="text" placeholder="e.g. 1st & 2nd service combined">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button type="submit" class="btn btn-primary btn-sm" style="width:auto">Add Ledger Entry</button>
+          <a class="btn btn-soft btn-sm" style="width:auto" href="/manage/${escapeHtml(church.slug)}/doc/treasury-report" target="_blank" rel="noopener">Print A4 Monthly Financial Report ↗</a>
+        </div>
+      </form>
+      <div id="os-ledger-list" style="margin-top:12px"></div>
+    </div>`}
+
+    <div class="card">
+      <h2>Community Welfare &amp; Harambee Drives</h2>
+      <p class="hint">Track active church compassion drives (school fees, hospital bills, widow support, roof repairs) transparently.</p>
+      <form id="os-welfare-form">
+        <div class="row2">
+          <div>
+            <label class="lbl" for="wel-title">Drive Title</label>
+            <input id="wel-title" type="text" required placeholder="e.g. Youth School Fees Fund">
+          </div>
+          <div>
+            <label class="lbl" for="wel-cat">Category</label>
+            <select id="wel-cat"><option value="School Fees">School Fees</option><option value="Medical & Hospital">Medical &amp; Hospital</option><option value="Building & Roof">Building &amp; Roof</option><option value="Widows & Orphans">Widows &amp; Orphans</option><option value="Community Welfare">Community Welfare</option></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="wel-raised">Raised So Far</label>
+            <input id="wel-raised" type="number" min="0" value="0">
+          </div>
+          <div>
+            <label class="lbl" for="wel-goal">Goal Amount</label>
+            <input id="wel-goal" type="number" min="0" placeholder="e.g. 50000">
+          </div>
+        </div>
+        <label class="lbl" for="wel-note">Note</label>
+        <input id="wel-note" type="text" placeholder="e.g. Supporting 4 families this term">
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:12px;width:auto">Add Welfare Drive</button>
+      </form>
+      <div id="os-welfare-list" style="margin-top:12px"></div>
+    </div>
+
+    ${isHelperMode ? '' : `<div class="card">
+      <h2>Voluntary Pledge Tracker (Pastor-Only)</h2>
+      <p class="hint">Keep private track of voluntary building or harvest pledges with polite 1-tap WhatsApp thank-you notes.</p>
+      <form id="os-pledges-form">
+        <div class="row2">
+          <div>
+            <label class="lbl" for="pl-name">Member Name</label>
+            <input id="pl-name" type="text" required placeholder="e.g. Elder James Osei">
+          </div>
+          <div>
+            <label class="lbl" for="pl-phone">WhatsApp / Phone</label>
+            <input id="pl-phone" type="tel" placeholder="+233...">
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="pl-purpose">Purpose</label>
+            <input id="pl-purpose" type="text" value="Building Fund" placeholder="Building Fund, Choir Uniforms...">
+          </div>
+          <div>
+            <label class="lbl" for="pl-pledged">Pledged / Paid</label>
+            <div style="display:flex;gap:6px">
+              <input id="pl-pledged" type="number" min="0" placeholder="Pledged">
+              <input id="pl-paid" type="number" min="0" placeholder="Paid">
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:12px;width:auto">Save Pledge</button>
+      </form>
+      <div id="os-pledges-list" style="margin-top:12px"></div>
+    </div>`}
+
+    <div class="card">
+      <h2>Church Equipment &amp; Asset Inventory</h2>
+      <p class="hint">Track microphones, speakers, chairs, keyboards, tents, and who is currently keeping each item.</p>
+      <form id="os-assets-form">
+        <div class="row2">
+          <div>
+            <label class="lbl" for="as-name">Equipment / Asset</label>
+            <input id="as-name" type="text" required placeholder="e.g. Yamaha Keyboard / Wireless Mic">
+          </div>
+          <div>
+            <label class="lbl" for="as-qty">Quantity</label>
+            <input id="as-qty" type="number" min="1" value="1">
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="as-cond">Condition</label>
+            <select id="as-cond"><option value="Good">Good</option><option value="Needs Repair">Needs Repair</option><option value="New">New</option></select>
+          </div>
+          <div>
+            <label class="lbl" for="as-cust">Custodian / Room</label>
+            <input id="as-cust" type="text" placeholder="e.g. Deacon Peter / Media Desk">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:12px;width:auto">Add Equipment Item</button>
+      </form>
+      <div id="os-assets-list" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- PANEL: MEMBERS, CELLS, ATTENDANCE, ROSTER & SERMON PREP (Sprints C & D) -->
+  <section id="panel-os" class="panel">
+    <div class="card">
+      <h2>15-Second Sunday Attendance Counter</h2>
+      <p class="hint">Log weekly attendance right after service to see your church's growth over time.</p>
+      <form id="os-attendance-form">
+        <div class="row2">
+          <div><label class="lbl" for="at-date">Service Date</label><input id="at-date" type="date"></div>
+          <div><label class="lbl" for="at-adults">Adults</label><input id="at-adults" type="number" min="0" value="0"></div>
+        </div>
+        <div class="row2">
+          <div><label class="lbl" for="at-youth">Youth</label><input id="at-youth" type="number" min="0" value="0"></div>
+          <div><label class="lbl" for="at-children">Children</label><input id="at-children" type="number" min="0" value="0"></div>
+        </div>
+        <label class="lbl" for="at-visitors">First-Time Visitors</label>
+        <input id="at-visitors" type="number" min="0" value="0">
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:12px;width:auto">Save Sunday Headcount</button>
+      </form>
+      <div id="os-attendance-list" style="margin-top:12px"></div>
+    </div>
+
+    ${isHelperMode ? '' : `<div class="card">
+      <h2>Private Member &amp; Birthday Register (Pastor-Only)</h2>
+      <p class="hint">Keep families, cell groups, birthdays, and anniversaries close at hand with 1-tap WhatsApp blessings.</p>
+      <form id="os-members-form">
+        <div class="row2">
+          <div><label class="lbl" for="mb-name">Full Name</label><input id="mb-name" type="text" required placeholder="e.g. Sister Abena Boateng"></div>
+          <div><label class="lbl" for="mb-phone">Phone / WhatsApp</label><input id="mb-phone" type="tel" placeholder="+233..."></div>
+        </div>
+        <div class="row2">
+          <div><label class="lbl" for="mb-house">Household / Family</label><input id="mb-house" type="text" placeholder="e.g. Boateng Family"></div>
+          <div><label class="lbl" for="mb-cell">Home Cell Group</label><input id="mb-cell" type="text" placeholder="e.g. East Legon Cell"></div>
+        </div>
+        <div class="row2">
+          <div><label class="lbl" for="mb-bday">Birthday (MM-DD)</label><input id="mb-bday" type="text" placeholder="e.g. 04-18"></div>
+          <div><label class="lbl" for="mb-anniv">Anniversary (MM-DD)</label><input id="mb-anniv" type="text" placeholder="e.g. 11-05"></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px;cursor:pointer">
+          <input id="mb-bap" type="checkbox" style="width:18px;height:18px"> Baptized Member
+        </label>
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:10px;width:auto">Add Member</button>
+      </form>
+      <div id="os-members-list" style="margin-top:12px"></div>
+    </div>`}
+
+    <div class="card">
+      <h2>Home Cell Groups &amp; Neighbourhood Fellowships</h2>
+      <form id="os-cells-form">
+        <div class="row2">
+          <div><label class="lbl" for="cl-name">Cell Group Name</label><input id="cl-name" type="text" required placeholder="e.g. Victory Home Cell"></div>
+          <div><label class="lbl" for="cl-hood">Neighbourhood</label><input id="cl-hood" type="text" placeholder="e.g. Madina / Westlands"></div>
+        </div>
+        <div class="row2">
+          <div><label class="lbl" for="cl-leader">Leader Name</label><input id="cl-leader" type="text" placeholder="e.g. Deaconess Grace"></div>
+          <div><label class="lbl" for="cl-phone">Leader Phone</label><input id="cl-phone" type="tel" placeholder="+233..."></div>
+        </div>
+        <label class="lbl" for="cl-day">Meeting Day &amp; Time</label>
+        <input id="cl-day" type="text" value="Wednesday · 6:00 PM">
+        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:12px;width:auto">Add Home Cell</button>
+      </form>
+      <div id="os-cells-list" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sunday Duty Roster</h2>
+      <p class="hint">Assign Ushers, Choir, Media, Sunday School, and Intercessors — then send 1-tap WhatsApp reminders.</p>
+      <form id="os-roster-form">
+        <div class="row2">
+          <div><label class="lbl" for="ro-date">Sunday / Event</label><input id="ro-date" type="text" value="This Sunday"></div>
+          <div><label class="lbl" for="ro-role">Ministry Role</label><input id="ro-role" type="text" required placeholder="Usher, Worship, Sound, Sunday School..."></div>
+        </div>
+        <div class="row2">
+          <div><label class="lbl" for="ro-person">Volunteer Name</label><input id="ro-person" type="text" required placeholder="e.g. Brother Kwame"></div>
+          <div><label class="lbl" for="ro-phone">WhatsApp / Phone</label><input id="ro-phone" type="tel" placeholder="+233..."></div>
+        </div>
+        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:12px;width:auto">Assign Duty</button>
+      </form>
+      <div id="os-roster-list" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>3-Point Sermon Prep Notebook (Blackout-Safe Autosave)</h2>
+      <p class="hint">Draft your Sunday sermon outline offline on your phone — automatically saved locally even if power or internet drops.</p>
+      <form id="os-sermon-drafts-form">
+        <div class="row2">
+          <div><label class="lbl" for="sd-title">Sermon Title</label><input id="sd-title" type="text" required placeholder="e.g. Walking in Peace Through the Storm"></div>
+          <div><label class="lbl" for="sd-scripture">Main Scripture</label><input id="sd-scripture" type="text" placeholder="e.g. Mark 4:35-41"></div>
+        </div>
+        <label class="lbl" for="sd-p1">Point 1</label><input id="sd-p1" type="text" placeholder="First key truth...">
+        <label class="lbl" for="sd-p2">Point 2</label><input id="sd-p2" type="text" placeholder="Second key truth...">
+        <label class="lbl" for="sd-p3">Point 3</label><input id="sd-p3" type="text" placeholder="Third key truth...">
+        <label class="lbl" for="sd-prayer">Altar Call / Prayer Focus</label><input id="sd-prayer" type="text" placeholder="Closing prayer point...">
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:12px;width:auto">Save Sermon Outline</button>
+      </form>
+      <div id="os-sermon-drafts-list" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Custom Worship Hymns &amp; Local Choruses</h2>
+      <p class="hint">Add songs in English, Swahili, Twi, Luganda, Chichewa, or Shona — they appear immediately in your church's offline Hymns Hub.</p>
+      <form id="os-hymns-form">
+        <div class="row2">
+          <div><label class="lbl" for="hy-title">Song / Hymn Title</label><input id="hy-title" type="text" required placeholder="e.g. Yesu Ni Bwana"></div>
+          <div><label class="lbl" for="hy-lang">Language</label><input id="hy-lang" type="text" value="English" placeholder="English, Swahili, Twi..."></div>
+        </div>
+        <label class="lbl" for="hy-lyrics">Lyrics / Verses</label>
+        <textarea id="hy-lyrics" rows="3" required placeholder="Paste chorus and verses..."></textarea>
+        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:12px;width:auto">Publish to Church Hymns Hub</button>
+      </form>
+      <div id="os-hymns-list" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Inter-Church Equipment Sharing (${escapeHtml(church.country)})</h2>
+      <p class="hint">List sound systems, tents, chairs, or generators your church can lend to neighbouring fellowships in ${escapeHtml(church.country)}.</p>
+      <form id="os-resource-shares-form">
+        <div class="row2">
+          <div><label class="lbl" for="rs-item">Item Available</label><input id="rs-item" type="text" required placeholder="e.g. 100-seater Canopy Tent / Portable PA"></div>
+          <div><label class="lbl" for="rs-avail">Availability</label><input id="rs-avail" type="text" value="Available weekdays &amp; Saturdays"></div>
+        </div>
+        <label class="lbl" for="rs-phone">Contact Phone</label>
+        <input id="rs-phone" type="tel" value="${escapeHtml(church.phone || '')}" placeholder="+233...">
+        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:12px;width:auto">Share with Fellow Churches</button>
+      </form>
+      <div id="os-resource-shares-list" style="margin-top:12px"></div>
     </div>
   </section>
 </div>
@@ -1873,6 +2199,363 @@ renderStudio();
       }
     });
   });
+})();
+
+// ---- Full Church OS (Sprints A + B + C + D) + Blackout-Safe Offline Autosave ----
+(function initChurchOs() {
+  const slug = STATE.church.slug;
+  const cur = STATE.church.currency_code || 'KES';
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  // 1. Printable A4 Certificate & Document Launcher
+  document.querySelectorAll('[data-doc-type]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const type = btn.getAttribute('data-doc-type');
+      const params = new URLSearchParams();
+      const name = ($('doc-recipient') && $('doc-recipient').value || '').trim();
+      const date = ($('doc-date') && $('doc-date').value || '').trim();
+      const scripture = ($('doc-scripture') && $('doc-scripture').value || '').trim();
+      const pastor = ($('doc-pastor') && $('doc-pastor').value || '').trim();
+      const notes = ($('doc-notes') && $('doc-notes').value || '').trim();
+      if (name) params.set('name', name);
+      if (date) params.set('date', date);
+      if (scripture) params.set('scripture', scripture);
+      if (pastor) params.set('pastor', pastor);
+      if (notes) params.set('notes', notes);
+      const q = params.toString();
+      window.open('/manage/' + encodeURIComponent(slug) + '/doc/' + encodeURIComponent(type) + (q ? '?' + q : ''), '_blank', 'noopener');
+    });
+  });
+
+  // 2. 1-Click Full Church Data Ownership Backup (.json)
+  const expBtn = $('export-backup-btn');
+  if (expBtn) {
+    expBtn.addEventListener('click', async () => {
+      try {
+        const authHeaders = {};
+        if (pastorPin) authHeaders['X-Pastor-Pin'] = pastorPin;
+        if (magicKey) authHeaders['X-Pastor-Key'] = magicKey;
+        const res = await fetch('/api/church/' + encodeURIComponent(slug) + '/export', { headers: authHeaders });
+        if (!res.ok) throw new Error('Could not export backup (unlock Pastor Studio first)');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = slug + '-church-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast('Full church JSON backup downloaded!');
+      } catch (err) { toast(err.message || 'Backup failed'); }
+    });
+  }
+
+  // 3. Blackout-Safe Offline Draft Autosave (localStorage)
+  const draftFields = ['f-welcome', 'f-announcement', 'n-title', 'n-body', 'sd-title', 'sd-scripture', 'sd-p1', 'sd-p2', 'sd-p3', 'sd-prayer'];
+  draftFields.forEach((fid) => {
+    const el = $(fid);
+    if (!el) return;
+    const key = 'oc_draft_' + slug + '_' + fid;
+    const saved = localStorage.getItem(key);
+    if (saved && !el.value) el.value = saved;
+    el.addEventListener('input', () => {
+      try { localStorage.setItem(key, el.value); } catch (_) {}
+    });
+  });
+
+  // 4. Generic OS module state + renderers
+  const OS_CACHE = {};
+  const delBtn = (mod, id) => '<button type="button" class="btn btn-danger btn-sm" data-os-mod="' + esc(mod) + '" data-os-del="' + esc(id) + '">Remove</button>';
+
+  function renderOsModule(mod, items) {
+    OS_CACHE[mod] = items || [];
+    const list = OS_CACHE[mod];
+
+    if (mod === 'ledger') {
+      let inc = 0, exp = 0;
+      list.forEach((r) => {
+        const amt = Number(r.amount || 0);
+        if (r.entry_type === 'expense') exp += amt; else inc += amt;
+      });
+      if ($('led-in')) $('led-in').textContent = cur + ' ' + inc.toLocaleString();
+      if ($('led-out')) $('led-out').textContent = cur + ' ' + exp.toLocaleString();
+      if ($('led-bal')) $('led-bal').textContent = cur + ' ' + (inc - exp).toLocaleString();
+      const box = $('os-ledger-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) =>
+        '<div class="list-row"><div><strong>' + esc(r.category) + '</strong> · <span style="font-weight:700;color:' + (r.entry_type === 'expense' ? '#991b1b' : '#166534') + '">' +
+        (r.entry_type === 'expense' ? '-' : '+') + cur + ' ' + Number(r.amount || 0).toLocaleString() + '</span>' +
+        '<div style="font-size:12px;color:#57534e">' + esc(r.entry_date) + ' · ' + esc(r.channel) + (r.note ? ' · ' + esc(r.note) : '') + '</div></div>' +
+        delBtn('ledger', r.id) + '</div>'
+      ).join('') : '<p class="hint">No ledger entries recorded yet.</p>';
+      return;
+    }
+
+    if (mod === 'welfare') {
+      const box = $('os-welfare-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) => {
+        const pct = r.goal_amount > 0 ? Math.min(100, Math.round((r.raised_amount / r.goal_amount) * 100)) : 0;
+        return '<div class="list-row"><div style="flex:1"><strong>' + esc(r.title) + '</strong> <span style="font-size:11px;color:#78350f;background:#f3ede2;padding:2px 7px;border-radius:999px">' + esc(r.category) + '</span>' +
+          '<div style="font-size:12px;color:#57534e;margin-top:3px">' + cur + ' ' + Number(r.raised_amount || 0).toLocaleString() + ' / ' + Number(r.goal_amount || 0).toLocaleString() + ' (' + pct + '%)' + (r.note ? ' · ' + esc(r.note) : '') + '</div>' +
+          '<div style="height:6px;background:#e7e5e0;border-radius:999px;overflow:hidden;margin-top:5px"><div style="height:100%;width:' + pct + '%;background:#b45309"></div></div></div>' +
+          delBtn('welfare', r.id) + '</div>';
+      }).join('') : '<p class="hint">No community welfare drives yet.</p>';
+      return;
+    }
+
+    if (mod === 'pledges') {
+      const box = $('os-pledges-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) => {
+        const wa = String(r.member_phone || '').replace(/[^0-9]/g, '');
+        const msg = encodeURIComponent('Peace be with you ' + r.member_name + '! Thank you for your faithful pledge toward ' + r.purpose + ' at ' + STATE.church.name + '. May God bless you abundantly.');
+        return '<div class="list-row"><div><strong>' + esc(r.member_name) + '</strong> · ' + esc(r.purpose) +
+          '<div style="font-size:12px;color:#57534e">Paid ' + cur + ' ' + Number(r.paid_amount || 0).toLocaleString() + ' of ' + cur + ' ' + Number(r.pledged_amount || 0).toLocaleString() + '</div>' +
+          (wa ? '<div style="margin-top:5px"><a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + msg + '">WhatsApp Thank-You</a></div>' : '') +
+          '</div>' + delBtn('pledges', r.id) + '</div>';
+      }).join('') : '<p class="hint">No voluntary pledges recorded yet.</p>';
+      return;
+    }
+
+    if (mod === 'assets') {
+      const box = $('os-assets-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) =>
+        '<div class="list-row"><div><strong>' + esc(r.item_name) + '</strong> (×' + (r.quantity || 1) + ') · ' + esc(r.condition) +
+        (r.custodian ? '<div style="font-size:12px;color:#57534e">Custodian: ' + esc(r.custodian) + '</div>' : '') +
+        '</div>' + delBtn('assets', r.id) + '</div>'
+      ).join('') : '<p class="hint">No equipment listed yet.</p>';
+      return;
+    }
+
+    if (mod === 'attendance') {
+      const box = $('os-attendance-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) => {
+        const tot = Number(r.adults || 0) + Number(r.youth || 0) + Number(r.children || 0);
+        return '<div class="list-row"><div><strong>' + esc(r.service_date) + '</strong> · Total: <strong>' + tot + '</strong>' +
+          '<div style="font-size:12px;color:#57534e">Adults ' + (r.adults || 0) + ' · Youth ' + (r.youth || 0) + ' · Children ' + (r.children || 0) + ' · Visitors ' + (r.visitors || 0) + '</div></div>' +
+          delBtn('attendance', r.id) + '</div>';
+      }).join('') : '<p class="hint">No Sunday headcounts logged yet.</p>';
+      return;
+    }
+
+    if (mod === 'members') {
+      const box = $('os-members-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) => {
+        const wa = String(r.phone || '').replace(/[^0-9]/g, '');
+        const msg = encodeURIComponent('Peace and blessings ' + r.full_name + '! Thinking of you and praying for you from ' + STATE.church.name + '.');
+        return '<div class="list-row"><div><strong>' + esc(r.full_name) + '</strong>' + (r.baptized ? ' <span style="font-size:11px;color:#166534">✓ Baptized</span>' : '') +
+          '<div style="font-size:12px;color:#57534e">' + [r.household, r.cell_group, r.birthday ? 'Bday ' + r.birthday : '', r.anniversary ? 'Anniv ' + r.anniversary : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
+          (wa ? '<div style="margin-top:5px"><a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + msg + '">WhatsApp Blessing</a></div>' : '') +
+          '</div>' + delBtn('members', r.id) + '</div>';
+      }).join('') : '<p class="hint">No members added yet.</p>';
+      return;
+    }
+
+    if (mod === 'cells') {
+      const box = $('os-cells-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) => {
+        const wa = String(r.leader_phone || '').replace(/[^0-9]/g, '');
+        return '<div class="list-row"><div><strong>' + esc(r.cell_name) + '</strong>' + (r.neighbourhood ? ' (' + esc(r.neighbourhood) + ')' : '') +
+          '<div style="font-size:12px;color:#57534e">' + esc(r.meeting_day) + (r.leader_name ? ' · Leader: ' + esc(r.leader_name) : '') + '</div>' +
+          (wa ? '<div style="margin-top:5px"><a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">WhatsApp Leader</a></div>' : '') +
+          '</div>' + delBtn('cells', r.id) + '</div>';
+      }).join('') : '<p class="hint">No home cell groups yet.</p>';
+      return;
+    }
+
+    if (mod === 'roster') {
+      const box = $('os-roster-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) => {
+        const wa = String(r.person_phone || '').replace(/[^0-9]/g, '');
+        const msg = encodeURIComponent('Hi ' + r.person_name + ', gentle reminder that you are serving as ' + r.role_name + ' on ' + r.service_date + ' at ' + STATE.church.name + '. Thank you for serving!');
+        return '<div class="list-row"><div><strong>' + esc(r.role_name) + '</strong> — ' + esc(r.person_name) +
+          '<div style="font-size:12px;color:#57534e">' + esc(r.service_date) + '</div>' +
+          (wa ? '<div style="margin-top:5px"><a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + msg + '">Send Reminder</a></div>' : '') +
+          '</div>' + delBtn('roster', r.id) + '</div>';
+      }).join('') : '<p class="hint">No Sunday duties assigned yet.</p>';
+      return;
+    }
+
+    if (mod === 'sermon-drafts') {
+      const box = $('os-sermon-drafts-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) =>
+        '<div class="list-row"><div><strong>' + esc(r.title) + '</strong>' + (r.scripture ? ' <span style="color:#9a3412">(' + esc(r.scripture) + ')</span>' : '') +
+        '<div style="font-size:12px;color:#57534e;margin-top:3px">' + [r.point_1, r.point_2, r.point_3].filter(Boolean).map((p, i) => (i + 1) + '. ' + esc(p)).join('<br>') + '</div>' +
+        (r.prayer_focus ? '<div style="font-size:12px;color:#78350f;margin-top:3px">Prayer: ' + esc(r.prayer_focus) + '</div>' : '') +
+        '</div>' + delBtn('sermon-drafts', r.id) + '</div>'
+      ).join('') : '<p class="hint">No saved sermon outlines yet.</p>';
+      return;
+    }
+
+    if (mod === 'hymns') {
+      const box = $('os-hymns-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) =>
+        '<div class="list-row"><div><strong>' + esc(r.title) + '</strong> <span style="font-size:11px;color:#57534e">(' + esc(r.language) + ')</span>' +
+        '<div style="font-size:12px;color:#57534e;white-space:pre-line;margin-top:3px">' + esc(String(r.lyrics || '').slice(0, 140)) + '</div></div>' +
+        delBtn('hymns', r.id) + '</div>'
+      ).join('') : '<p class="hint">No custom hymns added yet (classic hymns are already live on your Hymns Hub).</p>';
+      return;
+    }
+
+    if (mod === 'resource-shares') {
+      const box = $('os-resource-shares-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((r) =>
+        '<div class="list-row"><div><strong>' + esc(r.item_label) + '</strong> · ' + esc(r.city) +
+        '<div style="font-size:12px;color:#57534e">' + esc(r.availability) + (r.contact_phone ? ' · ' + esc(r.contact_phone) : '') + '</div></div>' +
+        (r.church_slug === slug ? delBtn('resource-shares', r.id) : '') + '</div>'
+      ).join('') : '<p class="hint">No shared equipment listed in ' + esc(STATE.church.country) + ' yet.</p>';
+    }
+  }
+
+  async function loadOsGroup(panelId) {
+    const mods = panelId === 'treasury'
+      ? (STATE.isHelperMode ? ['welfare', 'assets'] : ['ledger', 'welfare', 'pledges', 'assets'])
+      : panelId === 'os'
+        ? (STATE.isHelperMode ? ['attendance', 'cells', 'roster', 'sermon-drafts', 'hymns', 'resource-shares'] : ['attendance', 'members', 'cells', 'roster', 'sermon-drafts', 'hymns', 'resource-shares'])
+        : [];
+    await Promise.all(mods.map(async (m) => {
+      try {
+        const res = await api('/api/church/' + encodeURIComponent(slug) + '/os/' + m);
+        renderOsModule(m, res.items || []);
+      } catch (_) {}
+    }));
+  }
+
+  // Lazy-load OS modules when switching to Treasury or OS tabs
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = btn.getAttribute('data-panel');
+      if (p === 'treasury' || p === 'os') loadOsGroup(p);
+    });
+  });
+
+  // Delegated delete handler (zero nested quotes)
+  document.addEventListener('click', async (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-os-del]') : null;
+    if (!btn) return;
+    const mod = btn.getAttribute('data-os-mod');
+    const id = btn.getAttribute('data-os-del');
+    try {
+      const res = await api('/api/church/' + encodeURIComponent(slug) + '/os/' + encodeURIComponent(mod) + '/' + encodeURIComponent(id), { method: 'DELETE' });
+      renderOsModule(mod, res.items || []);
+      toast('Removed');
+    } catch (err) { toast(err.message || 'Could not remove'); }
+  });
+
+  function bindOsForm(formId, mod, getPayload, clearDraftIds) {
+    const f = $(formId);
+    if (!f) return;
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api('/api/church/' + encodeURIComponent(slug) + '/os/' + mod, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(getPayload())
+        });
+        renderOsModule(mod, res.items || []);
+        f.reset();
+        (clearDraftIds || []).forEach((fid) => { try { localStorage.removeItem('oc_draft_' + slug + '_' + fid); } catch (_) {} });
+        toast('Saved!');
+      } catch (err) { toast(err.message || 'Could not save'); }
+    });
+  }
+
+  bindOsForm('os-ledger-form', 'ledger', () => ({
+    entry_type: $('led-type').value,
+    amount: Number($('led-amount').value || 0),
+    category: $('led-cat').value.trim(),
+    channel: $('led-chan').value,
+    entry_date: $('led-date').value || new Date().toISOString().slice(0, 10),
+    note: $('led-note').value.trim()
+  }));
+
+  bindOsForm('os-welfare-form', 'welfare', () => ({
+    title: $('wel-title').value.trim(),
+    category: $('wel-cat').value,
+    raised_amount: Number($('wel-raised').value || 0),
+    goal_amount: Number($('wel-goal').value || 0),
+    note: $('wel-note').value.trim()
+  }));
+
+  bindOsForm('os-pledges-form', 'pledges', () => ({
+    member_name: $('pl-name').value.trim(),
+    member_phone: $('pl-phone').value.trim(),
+    purpose: $('pl-purpose').value.trim(),
+    pledged_amount: Number($('pl-pledged').value || 0),
+    paid_amount: Number($('pl-paid').value || 0)
+  }));
+
+  bindOsForm('os-assets-form', 'assets', () => ({
+    item_name: $('as-name').value.trim(),
+    quantity: Number($('as-qty').value || 1),
+    condition: $('as-cond').value,
+    custodian: $('as-cust').value.trim()
+  }));
+
+  bindOsForm('os-attendance-form', 'attendance', () => ({
+    service_date: $('at-date').value || new Date().toISOString().slice(0, 10),
+    adults: Number($('at-adults').value || 0),
+    youth: Number($('at-youth').value || 0),
+    children: Number($('at-children').value || 0),
+    visitors: Number($('at-visitors').value || 0)
+  }));
+
+  bindOsForm('os-members-form', 'members', () => ({
+    full_name: $('mb-name').value.trim(),
+    phone: $('mb-phone').value.trim(),
+    household: $('mb-house').value.trim(),
+    cell_group: $('mb-cell').value.trim(),
+    birthday: $('mb-bday').value.trim(),
+    anniversary: $('mb-anniv').value.trim(),
+    baptized: $('mb-bap').checked
+  }));
+
+  bindOsForm('os-cells-form', 'cells', () => ({
+    cell_name: $('cl-name').value.trim(),
+    neighbourhood: $('cl-hood').value.trim(),
+    leader_name: $('cl-leader').value.trim(),
+    leader_phone: $('cl-phone').value.trim(),
+    meeting_day: $('cl-day').value.trim()
+  }));
+
+  bindOsForm('os-roster-form', 'roster', () => ({
+    service_date: $('ro-date').value.trim(),
+    role_name: $('ro-role').value.trim(),
+    person_name: $('ro-person').value.trim(),
+    person_phone: $('ro-phone').value.trim()
+  }));
+
+  bindOsForm('os-sermon-drafts-form', 'sermon-drafts', () => ({
+    title: $('sd-title').value.trim(),
+    scripture: $('sd-scripture').value.trim(),
+    point_1: $('sd-p1').value.trim(),
+    point_2: $('sd-p2').value.trim(),
+    point_3: $('sd-p3').value.trim(),
+    prayer_focus: $('sd-prayer').value.trim()
+  }), ['sd-title', 'sd-scripture', 'sd-p1', 'sd-p2', 'sd-p3', 'sd-prayer']);
+
+  bindOsForm('os-hymns-form', 'hymns', () => ({
+    title: $('hy-title').value.trim(),
+    language: $('hy-lang').value.trim(),
+    lyrics: $('hy-lyrics').value.trim()
+  }));
+
+  bindOsForm('os-resource-shares-form', 'resource-shares', () => ({
+    item_label: $('rs-item').value.trim(),
+    availability: $('rs-avail').value.trim(),
+    contact_phone: $('rs-phone').value.trim()
+  }));
 })();
 </script>
 </body>

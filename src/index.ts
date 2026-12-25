@@ -33,6 +33,10 @@ import {
 } from './lib/templates';
 import { renderPastorStudioHtml } from './lib/pastor-studio';
 import { renderAdminCrmHtml, renderAdminLoginHtml, renderClaimPageHtml } from './lib/admin-and-claim';
+import { renderChurchDocumentHtml, type ChurchDocType } from './lib/church-documents';
+import { renderPartnerPortalHtml } from './lib/partner-portal';
+import { renderMinistryLibraryHtml } from './lib/ministry-library';
+import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
 const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
@@ -796,12 +800,130 @@ export default {
         return Response.redirect(`${url.origin}/c/${slug}#testimonies`, 303);
       }
 
-      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/calendar.ics, /c/:slug/contact.vcf
-      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|calendar\.ics|contact\.vcf))?$/);
+      // 4b5. National Church Council & Bishop Partner Portal (/partners & POST /api/partners)
+      if (path === '/partners' && request.method === 'GET') {
+        const countRow = await env.DB.prepare('SELECT COUNT(*) as total FROM churches').first<{ total: number }>();
+        return htmlResponse(renderPartnerPortalHtml(Number(countRow?.total || 0), url.origin));
+      }
+      if (path === '/api/partners' && request.method === 'POST') {
+        if (isRateLimited(`partners:${clientIp}`, 10, 60_000)) {
+          return jsonResponse({ error: 'Too many requests' }, 429);
+        }
+        const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const councilName = String(b.council_name || '').trim().slice(0, 120);
+        const contactName = String(b.contact_name || '').trim().slice(0, 80);
+        if (!councilName || !contactName) return jsonResponse({ error: 'Council and contact name are required' }, 400);
+        const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+        await env.DB.prepare(
+          'INSERT INTO council_partners (id, council_name, contact_name, role_title, country, email, phone, church_count, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )
+          .bind(
+            id,
+            councilName,
+            contactName,
+            String(b.role_title || '').slice(0, 80),
+            String(b.country || '').slice(0, 50),
+            String(b.email || '').slice(0, 100),
+            String(b.phone || '').slice(0, 40),
+            Math.max(1, Math.min(50000, Math.round(Number(b.church_count || 10)))),
+            String(b.notes || '').slice(0, 600)
+          )
+          .run();
+        return jsonResponse({ ok: true, id }, 201);
+      }
+
+      // 4b6. Zero-Internet USSD Shortcode Webhook (POST /api/ussd)
+      if (path === '/api/ussd' && request.method === 'POST') {
+        return handleUssdWebhook(request, env);
+      }
+
+      // 4b7. Public Event / Youth Camp RSVP (POST /c/:slug/rsvp)
+      const rsvpMatch = path.match(/^\/c\/([a-z0-9-]+)\/rsvp$/);
+      if (rsvpMatch && request.method === 'POST') {
+        const slug = rsvpMatch[1];
+        if (isRateLimited(`rsvp:${slug}:${clientIp}`, 8, 60_000)) return jsonResponse({ error: 'Too many requests' }, 429);
+        const church = await getChurch(env, slug);
+        if (!church) return jsonResponse({ error: 'Church not found' }, 404);
+        const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const attendeeName = String(b.attendee_name || '').trim().slice(0, 80);
+        const eventTitle = String(b.event_title || 'Church Event').trim().slice(0, 90);
+        if (!attendeeName) return jsonResponse({ error: 'Name is required' }, 400);
+        const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+        await env.DB.prepare(
+          'INSERT INTO church_rsvps (id, church_slug, event_title, attendee_name, attendee_phone, party_size, notes) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )
+          .bind(
+            id,
+            slug,
+            eventTitle,
+            attendeeName,
+            String(b.attendee_phone || '').slice(0, 40),
+            Math.max(1, Math.min(30, Math.round(Number(b.party_size || 1)))),
+            String(b.notes || '').slice(0, 200)
+          )
+          .run();
+        return jsonResponse({ ok: true, id }, 201);
+      }
+
+      // 4b8. Printable A4 Church Certificates, Funeral Programs, Guides & Treasury Reports
+      const docMatch = path.match(/^\/manage\/([a-z0-9-]+)\/doc\/(baptism|dedication|membership|appreciation|funeral|guides|treasury-report)$/);
+      if (docMatch && request.method === 'GET') {
+        const [, slug, docType] = docMatch;
+        const church = await getChurch(env, slug);
+        if (!church) return new Response('Church not found', { status: 404 });
+        let treasurySummary:
+          | {
+              month: string;
+              totalIncome: number;
+              totalExpense: number;
+              balance: number;
+              rows: Array<{ entry_type: string; category: string; channel: string; amount: number; entry_date: string; note: string }>;
+            }
+          | undefined;
+        if (docType === 'treasury-report') {
+          const rowsRes = await env.DB.prepare(
+            'SELECT entry_type, category, channel, amount, entry_date, note FROM church_ledger WHERE church_slug = ? ORDER BY entry_date DESC, created_at DESC LIMIT 120'
+          )
+            .bind(slug)
+            .all<{ entry_type: string; category: string; channel: string; amount: number; entry_date: string; note: string }>();
+          const rows = rowsRes.results || [];
+          const totalIncome = rows.filter((r) => r.entry_type !== 'expense').reduce((s, r) => s + Number(r.amount || 0), 0);
+          const totalExpense = rows.filter((r) => r.entry_type === 'expense').reduce((s, r) => s + Number(r.amount || 0), 0);
+          treasurySummary = {
+            month: new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+            totalIncome,
+            totalExpense,
+            balance: totalIncome - totalExpense,
+            rows
+          };
+        }
+        return htmlResponse(renderChurchDocumentHtml(church, docType as ChurchDocType, url.searchParams, treasurySummary));
+      }
+
+      // 4b9. Full Church OS API & 1-Click Full Backup Export (/api/church/:slug/export or /api/church/:slug/os/:module)
+      const osApiMatch = path.match(/^\/api\/church\/([a-z0-9-]+)\/(?:(export)|os\/([a-z-]+)(?:\/([a-zA-Z0-9_-]+))?)$/);
+      if (osApiMatch) {
+        const [, slug, exportFlag, modName, itemId] = osApiMatch;
+        const church = await getChurch(env, slug);
+        if (!church) return jsonResponse({ error: 'Church not found' }, 404);
+        const role = getStudioRole(request, church);
+        if (!role) return jsonResponse({ error: 'Invalid Pastor PIN, Magic Key, or Staff Helper Key' }, 401);
+        return handleChurchOsApi(request, env, church, role, exportFlag ? 'export' : modName, itemId);
+      }
+
+      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf
+      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf))?$/);
       if (churchMatch && request.method === 'GET') {
         const [, slug, sub] = churchMatch;
         const church = await getChurch(env, slug);
         if (!church) return new Response('Church not found', { status: 404 });
+
+        if (sub === 'resources') {
+          const hymnsRes = await env.DB.prepare('SELECT title, language, lyrics FROM church_hymns WHERE church_slug = ? ORDER BY title ASC LIMIT 50')
+            .bind(slug)
+            .all<{ title: string; language: string; lyrics: string }>();
+          return htmlResponse(renderMinistryLibraryHtml(church, hymnsRes.results || []));
+        }
 
         if (sub === 'notices') {
           const notices = await getChurchNotices(env, slug);

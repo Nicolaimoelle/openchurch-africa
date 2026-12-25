@@ -1025,6 +1025,7 @@ a{color:inherit}
       <span>&middot; Updated ${escapeHtml(updatedText)}</span>
     </div>
     <div class="utility-links">
+      <a href="/c/${escapeHtml(church.slug)}/resources">Hymns &amp; Lessons</a>
       <a href="/c/${escapeHtml(church.slug)}?lite=1">Old Nokia Lite</a>
       <a href="/c/${escapeHtml(church.slug)}/poster">A4 Poster</a>
       <a href="/manage/${escapeHtml(church.slug)}">Pastor &amp; Staff App</a>
