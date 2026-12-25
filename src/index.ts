@@ -64,7 +64,7 @@ function htmlResponse(html: string, status = 200, extraHeaders?: Record<string, 
 }
 
 const CHURCH_COLUMNS =
-  'slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, google_review_url, verse_text, verse_ref, ministries_json, first_visit_json, status, pastor_pin, magic_token, short_code, outreach_stage, outreach_notes, custom_domain, source_note, created_at, updated_at';
+  'slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, google_review_url, verse_text, verse_ref, ministries_json, first_visit_json, project_title, project_goal, project_raised, project_note, currency_code, mobile_money_label, status, pastor_pin, magic_token, short_code, outreach_stage, outreach_notes, custom_domain, source_note, created_at, updated_at';
 
 async function getChurch(env: Env, slug: string): Promise<ChurchRecord | null> {
   return env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches WHERE slug = ?`).bind(slug).first<ChurchRecord>();
@@ -247,6 +247,20 @@ function serializeChurchForClient(church: ChurchRecord) {
     google_review_url: church.google_review_url || '',
     verse_text: church.verse_text || '',
     verse_ref: church.verse_ref || '',
+    ministries: (() => {
+      try {
+        const parsed = JSON.parse(church.ministries_json || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    })(),
+    project_title: church.project_title || '',
+    project_goal: Number(church.project_goal || 0),
+    project_raised: Number(church.project_raised || 0),
+    project_note: church.project_note || '',
+    currency_code: church.currency_code || 'KES',
+    mobile_money_label: church.mobile_money_label || 'M-Pesa',
     status: church.status,
     custom_domain: church.custom_domain
   };
@@ -450,6 +464,80 @@ export default {
         return jsonResponse({ ok: true, slug, outreach_stage: stage, status: nextStatus });
       }
 
+      // 3e2. Admin API: Batch-import verified Dream-Case churches from this GitHub repo into D1
+      if (path === '/api/admin/import-from-github' && request.method === 'POST') {
+        if (getProvidedAdminKey(request, url) !== getExpectedAdminKey(env)) {
+          return jsonResponse({ error: 'Unauthorized' }, 401);
+        }
+        const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const file = String(body.file || 'data/seed-1000-churches.json').trim();
+        if (!/^data\/[a-z0-9._-]+\.json$/i.test(file)) {
+          return jsonResponse({ error: 'Invalid file path' }, 400);
+        }
+        const offset = Math.max(0, Number(body.offset || 0) || 0);
+        const limit = Math.max(1, Math.min(250, Number(body.limit || 200) || 200));
+
+        const ghUrl = `https://raw.githubusercontent.com/Nicolaimoelle/openchurch-africa/main/${file}`;
+        const ghRes = await fetch(ghUrl, { headers: { 'User-Agent': 'OpenChurchAfrica/1.0' } });
+        if (!ghRes.ok) {
+          return jsonResponse({ error: `Failed to fetch ${file}: HTTP ${ghRes.status}` }, 502);
+        }
+        const allItems = (await ghRes.json()) as Array<Record<string, unknown>>;
+        const slice = allItems.slice(offset, offset + limit);
+
+        const stmtSql = `INSERT OR IGNORE INTO churches (
+          slug, name, denomination, country, city, area, directions, phone, whatsapp,
+          template, welcome_text, announcement, services_json, ministries_json,
+          local_greeting, currency_code, mobile_money_label,
+          verse_text, verse_ref, google_review_url,
+          status, pastor_pin, magic_token, short_code, outreach_stage, source_note
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+        const batch = slice.map((c) =>
+          env.DB.prepare(stmtSql).bind(
+            String(c.slug || '').slice(0, 60),
+            String(c.name || '').slice(0, 100),
+            String(c.denomination || 'Community Church').slice(0, 60),
+            String(c.country || 'Kenya').slice(0, 40),
+            String(c.city || '').slice(0, 50),
+            String(c.area || '').slice(0, 120),
+            String(c.directions || '').slice(0, 300),
+            String(c.phone || '').slice(0, 40),
+            String(c.whatsapp || '').slice(0, 40),
+            String(c.template || 'warm-community'),
+            String(c.welcome_text || '').slice(0, 500),
+            String(c.announcement || '').slice(0, 500),
+            String(c.services_json || '[]'),
+            String(c.ministries_json || '[]'),
+            String(c.local_greeting || '').slice(0, 40),
+            String(c.currency_code || 'KES').slice(0, 8),
+            String(c.mobile_money_label || 'M-Pesa').slice(0, 32),
+            String(c.verse_text || '').slice(0, 320),
+            String(c.verse_ref || '').slice(0, 60),
+            String(c.google_review_url || '').slice(0, 300),
+            String(c.status || 'live'),
+            String(c.pastor_pin || '4821').slice(0, 8),
+            String(c.magic_token || '').slice(0, 32),
+            Number(c.short_code || 0),
+            String(c.outreach_stage || 'ready'),
+            String(c.source_note || '').slice(0, 120)
+          )
+        );
+
+        if (batch.length > 0) {
+          await env.DB.batch(batch);
+        }
+        const countRow = await env.DB.prepare('SELECT COUNT(*) as total FROM churches').first<{ total: number }>();
+        return jsonResponse({
+          ok: true,
+          file,
+          total_in_file: allItems.length,
+          offset,
+          processed: slice.length,
+          total_in_db: Number(countRow?.total || 0)
+        });
+      }
+
       // 3f. Admin API: Convert a Fellow Pastor Referral into a live Church Website in 1 click
       const adminRefMatch = path.match(/^\/api\/admin\/referral\/([a-zA-Z0-9_-]+)\/create$/);
       if (adminRefMatch && request.method === 'POST') {
@@ -558,6 +646,43 @@ export default {
         return Response.redirect(`${url.origin}/c/${slug}${liteSuffix}#prayer-candle`, 303);
       }
 
+      // 4b1. Installable PWA Web App Manifests for Church Site & Pastor App
+      const manifestMatch = path.match(/^\/(c|manage)\/([a-z0-9-]+)\/manifest\.webmanifest$/);
+      if (manifestMatch && request.method === 'GET') {
+        const [, scopeKind, slug] = manifestMatch;
+        const church = await getChurch(env, slug);
+        if (!church) return new Response('Not found', { status: 404 });
+        const isPastorApp = scopeKind === 'manage';
+        const shortName = isPastorApp
+          ? `${church.name.slice(0, 14)} Pastor`
+          : church.name.slice(0, 18);
+        const manifest = {
+          name: isPastorApp ? `${church.name} — Pastor App` : church.name,
+          short_name: shortName,
+          description: isPastorApp
+            ? `Update ${church.name} website by voice and photos.`
+            : `${church.name} — ${church.city}, ${church.country}`,
+          start_url: isPastorApp ? `/manage/${slug}` : `/c/${slug}`,
+          scope: isPastorApp ? `/manage/${slug}` : `/c/${slug}`,
+          display: 'standalone',
+          background_color: '#f8f7f4',
+          theme_color: isPastorApp ? '#0d0d0d' : church.accent_color || '#8c6d32',
+          icons: [
+            {
+              src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0d0d0d"/><path d="M96 34v124M56 76h80" stroke="#c8a96e" stroke-width="16" stroke-linecap="round"/></svg>')}`,
+              sizes: '192x192',
+              type: 'image/svg+xml'
+            }
+          ]
+        };
+        return new Response(JSON.stringify(manifest), {
+          headers: {
+            'Content-Type': 'application/manifest+json; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600'
+          }
+        });
+      }
+
       // 4b2. Plan Your Sunday Visit (POST /c/:slug/visit)
       const visitMatch = path.match(/^\/c\/([a-z0-9-]+)\/visit$/);
       if (visitMatch && request.method === 'POST') {
@@ -570,14 +695,15 @@ export default {
         const form = await request.formData();
         const visitorName = String(form.get('visitor_name') || '').trim().slice(0, 60);
         if (!visitorName) return jsonResponse({ error: 'Name is required' }, 400);
-        const visitorPhone = String(form.get('visitor_phone') || '').trim().slice(0, 40);
+        const visitorPhone = String(form.get('visitor_phone') || form.get('phone') || '').trim().slice(0, 40);
         const visitDate = String(form.get('visit_date') || 'This Sunday').trim().slice(0, 40);
-        const partySize = Math.max(1, Math.min(20, Number(form.get('party_size') || 1) || 1));
+        const partySize = Math.max(1, Math.min(20, Number(form.get('party_size') || form.get('guests_count') || 1) || 1));
+        const notes = String(form.get('notes') || form.get('note') || '').trim().slice(0, 200);
         const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
         await env.DB.prepare(
-          'INSERT INTO church_visits (id, church_slug, visitor_name, visitor_phone, visit_date, party_size) VALUES (?, ?, ?, ?, ?, ?)'
+          'INSERT INTO church_visits (id, church_slug, visitor_name, visitor_phone, visit_date, party_size, notes) VALUES (?, ?, ?, ?, ?, ?, ?)'
         )
-          .bind(id, slug, visitorName, visitorPhone, visitDate, partySize)
+          .bind(id, slug, visitorName, visitorPhone, visitDate, partySize, notes)
           .run();
         if ((request.headers.get('accept') || '').includes('application/json')) {
           return jsonResponse({ ok: true, id }, 201);
@@ -598,8 +724,8 @@ export default {
         const senderName = String(form.get('sender_name') || '').trim().slice(0, 60);
         const message = String(form.get('message') || '').trim().slice(0, 500);
         if (!senderName || !message) return jsonResponse({ error: 'Name and message are required' }, 400);
-        const senderPhone = String(form.get('sender_phone') || '').trim().slice(0, 40);
-        const topic = String(form.get('topic') || 'Private Prayer Request').trim().slice(0, 60);
+        const senderPhone = String(form.get('sender_phone') || form.get('phone') || '').trim().slice(0, 40);
+        const topic = String(form.get('topic') || 'Prayer & Counseling').trim().slice(0, 60);
         const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
         await env.DB.prepare(
           'INSERT INTO pastor_messages (id, church_slug, sender_name, sender_phone, topic, message) VALUES (?, ?, ?, ?, ?, ?)'
@@ -952,6 +1078,38 @@ export default {
             typeof body.verse_text === 'string' ? body.verse_text.trim().slice(0, 320) : church.verse_text || '';
           const verseRef =
             typeof body.verse_ref === 'string' ? body.verse_ref.trim().slice(0, 60) : church.verse_ref || '';
+          let ministriesJson = church.ministries_json || '[]';
+          if (Array.isArray(body.ministries)) {
+            const cleaned = (body.ministries as Array<Record<string, unknown>>)
+              .filter((m) => m && typeof m.name === 'string' && m.name.trim())
+              .map((m) => ({
+                name: String(m.name || '').trim().slice(0, 60),
+                schedule: String(m.schedule || '').trim().slice(0, 50),
+                description: String(m.description || '').trim().slice(0, 180)
+              }))
+              .slice(0, 10);
+            ministriesJson = JSON.stringify(cleaned);
+          }
+          const projectTitle =
+            typeof body.project_title === 'string' ? body.project_title.trim().slice(0, 90) : church.project_title || '';
+          const projectGoal =
+            body.project_goal !== undefined
+              ? Math.max(0, Math.min(100_000_000, Math.round(Number(body.project_goal) || 0)))
+              : Number(church.project_goal || 0);
+          const projectRaised =
+            body.project_raised !== undefined
+              ? Math.max(0, Math.min(100_000_000, Math.round(Number(body.project_raised) || 0)))
+              : Number(church.project_raised || 0);
+          const projectNote =
+            typeof body.project_note === 'string' ? body.project_note.trim().slice(0, 220) : church.project_note || '';
+          const currencyCode =
+            typeof body.currency_code === 'string' && /^[A-Z]{3}$/.test(body.currency_code.trim().toUpperCase())
+              ? body.currency_code.trim().toUpperCase()
+              : church.currency_code || 'KES';
+          const mobileMoneyLabel =
+            typeof body.mobile_money_label === 'string' && body.mobile_money_label.trim()
+              ? body.mobile_money_label.trim().slice(0, 32)
+              : church.mobile_money_label || 'M-Pesa';
           const showGiving = typeof body.show_giving === 'boolean' ? (body.show_giving ? 1 : 0) : church.show_giving;
           const showLivestream =
             typeof body.show_livestream === 'boolean' ? (body.show_livestream ? 1 : 0) : church.show_livestream;
@@ -964,6 +1122,8 @@ export default {
               phone = ?, whatsapp = ?, mpesa_paybill = ?, mpesa_account = ?,
               livestream_url = ?, template = ?, accent_color = ?,
               hero_focus = ?, local_greeting = ?, google_review_url = ?, verse_text = ?, verse_ref = ?,
+              ministries_json = ?, project_title = ?, project_goal = ?, project_raised = ?, project_note = ?,
+              currency_code = ?, mobile_money_label = ?,
               show_giving = ?, show_livestream = ?, show_candles = ?, updated_at = datetime('now')
             WHERE slug = ?`
           )
@@ -984,6 +1144,13 @@ export default {
               googleReviewUrl,
               verseText,
               verseRef,
+              ministriesJson,
+              projectTitle,
+              projectGoal,
+              projectRaised,
+              projectNote,
+              currencyCode,
+              mobileMoneyLabel,
               showGiving,
               showLivestream,
               showCandles,

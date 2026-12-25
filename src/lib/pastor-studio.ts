@@ -75,6 +75,20 @@ export function renderPastorStudioHtml(
       google_review_url: church.google_review_url || '',
       verse_text: church.verse_text || '',
       verse_ref: church.verse_ref || '',
+      ministries: (() => {
+        try {
+          const parsed = JSON.parse(church.ministries_json || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      })(),
+      project_title: church.project_title || '',
+      project_goal: Number(church.project_goal || 0),
+      project_raised: Number(church.project_raised || 0),
+      project_note: church.project_note || '',
+      currency_code: church.currency_code || 'KES',
+      mobile_money_label: church.mobile_money_label || 'M-Pesa',
       status: church.status,
       custom_domain: church.custom_domain
     },
@@ -97,6 +111,9 @@ export function renderPastorStudioHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manage/${escapeHtml(church.slug)}/manifest.webmanifest">
 <meta name="robots" content="noindex, nofollow">
 <title>Pastor Studio — ${escapeHtml(church.name)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -195,6 +212,7 @@ textarea{min-height:76px;resize:vertical}
       <a href="/c/${escapeHtml(church.slug)}?lite=1" target="_blank">Old Nokia View</a>
       <a href="/c/${escapeHtml(church.slug)}/notices" target="_blank">Monthly Notices</a>
       <a href="/c/${escapeHtml(church.slug)}/poster" target="_blank">A4 Gate Poster</a>
+      <button id="install-app-btn" type="button" style="border:1px solid rgba(200,169,110,.55);background:rgba(200,169,110,.16);color:#f3dfc1;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer">+ Install Pastor App</button>
     </div>
   </header>
 
@@ -441,13 +459,47 @@ textarea{min-height:76px;resize:vertical}
 
     <div class="row2">
       <div>
-        <label class="lbl" for="f-paybill">M-Pesa / Mobile Money Paybill</label>
+        <label class="lbl" for="f-mm-label">Mobile Money Provider</label>
+        <input id="f-mm-label" type="text" placeholder="e.g. M-Pesa, MTN MoMo, EcoCash">
+      </div>
+      <div>
+        <label class="lbl" for="f-currency">Currency Code</label>
+        <input id="f-currency" type="text" maxlength="3" placeholder="KES / UGX / GHS / USD">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label class="lbl" for="f-paybill">Mobile Money Paybill / Number</label>
         <input id="f-paybill" type="text" placeholder="e.g. 247247">
       </div>
       <div>
-        <label class="lbl" for="f-account">Account Name</label>
+        <label class="lbl" for="f-account">Account / Reference</label>
         <input id="f-account" type="text" placeholder="e.g. GRACE-CHURCH">
       </div>
+    </div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid #efede8">
+      <label class="lbl" for="f-proj-title">Community / Building Project Fund (Optional Progress Bar)</label>
+      <input id="f-proj-title" type="text" placeholder="e.g. Sanctuary Roof &amp; Chairs Fund or School Fees Drive">
+      <div class="row2">
+        <div>
+          <label class="lbl" for="f-proj-raised">Amount Raised</label>
+          <input id="f-proj-raised" type="number" min="0" placeholder="e.g. 120000">
+        </div>
+        <div>
+          <label class="lbl" for="f-proj-goal">Target Goal</label>
+          <input id="f-proj-goal" type="number" min="0" placeholder="e.g. 250000">
+        </div>
+      </div>
+      <label class="lbl" for="f-proj-note">Short Project Note (Optional)</label>
+      <input id="f-proj-note" type="text" placeholder="e.g. Every gift goes directly to iron sheets &amp; timber.">
+    </div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid #efede8">
+      <label class="lbl">Ministries &amp; Fellowships (Choir, Youth, Women, Men, Sunday School)</label>
+      <div id="ministries-editor"></div>
+      <button id="add-ministry-btn" type="button" class="btn btn-soft btn-sm" style="margin-top:6px">+ Add Ministry</button>
     </div>
 
     <label class="lbl" for="f-livestream">YouTube / Facebook Livestream Link (Optional)</label>
@@ -652,8 +704,14 @@ function renderStudio() {
   $('f-directions').value = c.directions || '';
   $('f-phone').value = c.phone || '';
   $('f-whatsapp').value = c.whatsapp || '';
+  $('f-mm-label').value = c.mobile_money_label || 'M-Pesa';
+  $('f-currency').value = c.currency_code || 'KES';
   $('f-paybill').value = c.mpesa_paybill || '';
   $('f-account').value = c.mpesa_account || '';
+  $('f-proj-title').value = c.project_title || '';
+  $('f-proj-raised').value = c.project_raised ? String(c.project_raised) : '';
+  $('f-proj-goal').value = c.project_goal ? String(c.project_goal) : '';
+  $('f-proj-note').value = c.project_note || '';
   $('f-livestream').value = c.livestream_url || '';
   $('f-accent').value = c.accent_color || '';
   $('f-hero-focus').value = c.hero_focus || 'center';
@@ -675,11 +733,72 @@ function renderStudio() {
   });
 
   renderServicesEditor();
+  renderMinistriesEditor();
   renderGallery();
   renderNotices();
   renderCandlesMod();
   renderMonthlySms();
   renderGrowPanels();
+}
+
+function renderMinistriesEditor() {
+  const box = $('ministries-editor');
+  if (!box) return;
+  const list = Array.isArray(STATE.church.ministries) ? STATE.church.ministries : [];
+  box.innerHTML = list.map((m, idx) =>
+    '<div class="ministry-row" style="border:1px solid #e7e5e0;border-radius:10px;padding:10px;margin-bottom:8px;background:#faf9f6">' +
+      '<div class="row2">' +
+        '<input class="min-name" type="text" value="' + escapeAttr(m.name) + '" placeholder="Ministry (e.g. Youth Fellowship)">' +
+        '<input class="min-sched" type="text" value="' + escapeAttr(m.schedule) + '" placeholder="When (e.g. Saturday 3 PM)">' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:6px">' +
+        '<input class="min-desc" type="text" value="' + escapeAttr(m.description) + '" placeholder="Short description">' +
+        '<button type="button" class="btn btn-soft btn-sm" style="width:auto" onclick="removeMinistry(' + idx + ')">Remove</button>' +
+      '</div>' +
+    '</div>'
+  ).join('');
+}
+
+function collectMinistriesFromDom() {
+  const rows = document.querySelectorAll('#ministries-editor .ministry-row');
+  return Array.from(rows).map(r => ({
+    name: r.querySelector('.min-name').value.trim(),
+    schedule: r.querySelector('.min-sched').value.trim(),
+    description: r.querySelector('.min-desc').value.trim()
+  })).filter(m => m.name);
+}
+
+window.removeMinistry = function(idx) {
+  STATE.church.ministries = collectMinistriesFromDom();
+  STATE.church.ministries.splice(idx, 1);
+  renderMinistriesEditor();
+};
+
+const addMinBtn = $('add-ministry-btn');
+if (addMinBtn) {
+  addMinBtn.addEventListener('click', () => {
+    STATE.church.ministries = collectMinistriesFromDom();
+    STATE.church.ministries.push({ name: '', schedule: '', description: '' });
+    renderMinistriesEditor();
+  });
+}
+
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+const installBtn = $('install-app-btn');
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    } else {
+      toast('Tap your browser menu (⋮ or Share) → "Add to Home Screen" to install your Pastor App.');
+    }
+  });
 }
 
 function renderMonthlySms() {
@@ -1102,6 +1221,7 @@ window.deletePhoto = async function(id) {
 $('save-details-btn').addEventListener('click', async () => {
   try {
     const services = collectServicesFromDom();
+    const ministries = collectMinistriesFromDom();
     const res = await api('/api/church/' + STATE.church.slug + '/update', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1110,11 +1230,18 @@ $('save-details-btn').addEventListener('click', async () => {
         welcome_text: $('f-welcome').value.trim(),
         announcement: $('f-announcement').value.trim(),
         services,
+        ministries,
         directions: $('f-directions').value.trim(),
         phone: $('f-phone').value.trim(),
         whatsapp: $('f-whatsapp').value.trim(),
+        mobile_money_label: $('f-mm-label').value.trim() || 'M-Pesa',
+        currency_code: ($('f-currency').value.trim() || 'KES').toUpperCase(),
         mpesa_paybill: $('f-paybill').value.trim(),
         mpesa_account: $('f-account').value.trim(),
+        project_title: $('f-proj-title').value.trim(),
+        project_raised: Number($('f-proj-raised').value || 0),
+        project_goal: Number($('f-proj-goal').value || 0),
+        project_note: $('f-proj-note').value.trim(),
         livestream_url: $('f-livestream').value.trim()
       })
     });

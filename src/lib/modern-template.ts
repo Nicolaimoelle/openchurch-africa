@@ -344,17 +344,40 @@ export function renderChurchModernHtml(
   const verseText = church.verse_text || 'The Lord bless you and keep you; the Lord make his face shine upon you and give you peace.';
   const verseRef = church.verse_ref || 'Numbers 6:24–26';
 
+  const mobileMoneyLabel = church.mobile_money_label || 'M-Pesa';
+  const currencyCode = church.currency_code || 'KES';
+  const projectTitle = (church.project_title || '').trim();
+  const projectGoal = Number(church.project_goal || 0);
+  const projectRaised = Number(church.project_raised || 0);
+  const projectPct = projectGoal > 0 ? Math.min(100, Math.round((projectRaised / projectGoal) * 100)) : 0;
+  const projectBarHtml = projectTitle
+    ? `<div style="margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--surface-warm);border:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px">
+          <strong style="font-size:14.5px;color:var(--ink)">${escapeHtml(projectTitle)}</strong>
+          ${projectGoal > 0 ? `<span style="font-size:12px;font-weight:700;color:var(--accent)">${projectPct}% reached</span>` : ''}
+        </div>
+        ${
+          projectGoal > 0
+            ? `<div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${projectPct}%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:999px"></div></div>
+               <div style="font-size:12.5px;color:var(--muted)"><strong>${escapeHtml(currencyCode)} ${projectRaised.toLocaleString('en-US')}</strong> raised of ${escapeHtml(currencyCode)} ${projectGoal.toLocaleString('en-US')} goal</div>`
+            : ''
+        }
+        ${church.project_note ? `<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">${escapeHtml(church.project_note)}</p>` : ''}
+      </div>`
+    : '';
+
   const givingPanelHtml =
-    church.show_giving && (church.mpesa_paybill || church.mpesa_account)
+    church.show_giving && (church.mpesa_paybill || church.mpesa_account || projectTitle)
       ? `<div class="panel" data-reveal>
           <span class="eyebrow-sm">Supporting the Ministry</span>
-          <h3 class="panel-title">Mobile Money Giving</h3>
-          <p class="panel-lead">Give directly to the church through official Mobile Money. Zero middlemen, zero fees taken by this website.</p>
+          <h3 class="panel-title">${escapeHtml(mobileMoneyLabel)} &amp; Community Giving</h3>
+          <p class="panel-lead">Give directly to the church through official ${escapeHtml(mobileMoneyLabel)}. Zero middlemen, zero fees taken by this website.</p>
+          ${projectBarHtml}
           <div class="mpesa-box">
             ${
               church.mpesa_paybill
                 ? `<div class="mpesa-row">
-                    <div><span class="mpesa-lbl">Paybill / Till</span><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>
+                    <div><span class="mpesa-lbl">${escapeHtml(mobileMoneyLabel)} Paybill / Number</span><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>
                     <button type="button" class="copy-btn" data-copy="${escapeHtml(church.mpesa_paybill)}">Copy</button>
                   </div>`
                 : ''
@@ -362,7 +385,7 @@ export function renderChurchModernHtml(
             ${
               church.mpesa_account
                 ? `<div class="mpesa-row">
-                    <div><span class="mpesa-lbl">Account Name</span><strong>${escapeHtml(church.mpesa_account)}</strong></div>
+                    <div><span class="mpesa-lbl">Account / Reference</span><strong>${escapeHtml(church.mpesa_account)}</strong></div>
                     <button type="button" class="copy-btn" data-copy="${escapeHtml(church.mpesa_account)}">Copy</button>
                   </div>`
                 : ''
@@ -409,6 +432,9 @@ export function renderChurchModernHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="${p.accent}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/c/${escapeHtml(church.slug)}/manifest.webmanifest">
 ${robotsMeta(church)}
 <title>${escapeHtml(church.name)} — ${escapeHtml(church.city)}, ${escapeHtml(church.country)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -1157,7 +1183,7 @@ a{color:inherit}
               </div>
               <div class="field">
                 <label for="v-phone">Phone / WhatsApp (optional)</label>
-                <input id="v-phone" class="input" name="phone" maxlength="32" placeholder="+254 ...">
+                <input id="v-phone" class="input" name="visitor_phone" maxlength="32" placeholder="+254 / +256 ...">
               </div>
             </div>
             <div class="form-row">
@@ -1167,23 +1193,23 @@ a{color:inherit}
               </div>
               <div class="field">
                 <label for="v-guests">People Coming</label>
-                <input id="v-guests" class="input" name="guests_count" type="number" min="1" max="20" value="1">
+                <input id="v-guests" class="input" name="party_size" type="number" min="1" max="20" value="1">
               </div>
             </div>
             <div class="field">
               <label for="v-note">Anything we should know? (optional)</label>
-              <input id="v-note" class="input" name="note" maxlength="160" placeholder="e.g. Bringing 2 children for Sunday school">
+              <input id="v-note" class="input" name="notes" maxlength="160" placeholder="e.g. Bringing 2 children for Sunday school">
             </div>
             <button type="submit" class="btn btn-primary">Confirm My Visit</button>
           </form>
         </div>
 
-        <div class="panel" data-reveal>
-          <span class="eyebrow-sm">Pastoral Care</span>
+        <div id="pastor-care" class="panel" data-reveal>
+          <span class="eyebrow-sm">Pastoral Care &amp; Life Events</span>
           <h3 class="panel-title">Private Message to the Pastor</h3>
-          <p class="panel-lead">Need private prayer, a hospital visit, counselling, or have a question? Only the Pastor sees this message.</p>
+          <p class="panel-lead">Need private prayer, a wedding or baptism inquiry, bereavement support, or a hospital visit? Only the Pastor sees this message.</p>
           <div id="care-ok" class="ok-banner">Your private message has been delivered to the Pastor&rsquo;s inbox.</div>
-          <form id="care-form" class="form-stack" method="POST" action="/c/${escapeHtml(church.slug)}/pastor-message">
+          <form id="care-form" class="form-stack" method="POST" action="/c/${escapeHtml(church.slug)}/care">
             <div class="form-row">
               <div class="field">
                 <label for="m-name">Your Name</label>
@@ -1191,8 +1217,20 @@ a{color:inherit}
               </div>
               <div class="field">
                 <label for="m-phone">Phone / WhatsApp (optional)</label>
-                <input id="m-phone" class="input" name="phone" maxlength="32" placeholder="+254 ...">
+                <input id="m-phone" class="input" name="sender_phone" maxlength="32" placeholder="+254 / +256 ...">
               </div>
+            </div>
+            <div class="field">
+              <label for="m-topic">How Can the Pastor Help?</label>
+              <select id="m-topic" class="input" name="topic">
+                <option value="Prayer & Counseling">Prayer &amp; Private Counseling</option>
+                <option value="Wedding & Premarital Blessing">Wedding &amp; Premarital Blessing</option>
+                <option value="Baptism / Child Dedication">Baptism / Child Dedication</option>
+                <option value="Funeral & Bereavement Support">Funeral &amp; Bereavement Support</option>
+                <option value="Hospital or Home Visit">Hospital or Home Visit</option>
+                <option value="House Blessing / Thanksgiving">House Blessing / Thanksgiving</option>
+                <option value="Joining a Ministry / New Member">Joining a Ministry / New Member</option>
+              </select>
             </div>
             <div class="field">
               <label for="m-msg">Private Message or Prayer Request</label>

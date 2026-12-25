@@ -98,9 +98,19 @@ export function renderChurchLiteHtml(
           .join('')}</ul><p><a href="/c/${escapeHtml(church.slug)}/notices?lite=1">View All Monthly Notices</a></p>`
       : '';
 
+  const mobileMoneyLabel = (church.mobile_money_label || 'Mobile Money').toUpperCase();
+  const currencyCode = church.currency_code || 'KES';
+  const projectTitle = (church.project_title || '').trim();
+  const projectGoal = Number(church.project_goal || 0);
+  const projectRaised = Number(church.project_raised || 0);
+  const projectPct = projectGoal > 0 ? Math.min(100, Math.round((projectRaised / projectGoal) * 100)) : 0;
+  const projectLine = projectTitle
+    ? `<p><b>PROJECT:</b> ${escapeHtml(projectTitle)}${projectGoal > 0 ? ` (${projectPct}% — ${escapeHtml(currencyCode)} ${projectRaised.toLocaleString('en-US')} / ${projectGoal.toLocaleString('en-US')})` : ''}${church.project_note ? `<br>${escapeHtml(church.project_note)}` : ''}</p>`
+    : '';
+
   const givingHtml =
-    church.show_giving && (church.mpesa_paybill || church.mpesa_account)
-      ? `<hr><h2>GIVING (MOBILE MONEY)</h2><p>Paybill/Till: <b>${escapeHtml(church.mpesa_paybill || '-')}</b><br>Account: <b>${escapeHtml(church.mpesa_account || '-')}</b></p>`
+    church.show_giving && (church.mpesa_paybill || church.mpesa_account || projectTitle)
+      ? `<hr><h2>GIVING (${escapeHtml(mobileMoneyLabel)})</h2>${projectLine}${church.mpesa_paybill || church.mpesa_account ? `<p>Paybill/Number: <b>${escapeHtml(church.mpesa_paybill || '-')}</b><br>Account: <b>${escapeHtml(church.mpesa_account || '-')}</b></p>` : ''}`
       : '';
 
   const liveHtml =
@@ -140,6 +150,7 @@ ${robotsMeta(church)}
 <style>body{font-family:sans-serif;background:#fff;color:#000;margin:10px;line-height:1.45;font-size:15px}h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}p,ul{margin:4px 0 8px}ul{padding-left:18px}.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:bold;margin:4px 4px 4px 0}.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}hr{border:0;border-top:1px solid #888;margin:12px 0}.foot{font-size:12px;color:#444}</style>
 </head>
 <body>
+${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` : ''}
 <h1>${escapeHtml(church.name)}</h1>
 <p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (Lite View · Updated ${escapeHtml(updatedText)})</p>
 ${church.announcement ? `<div class="box"><b>THIS WEEK:</b><br>${escapeHtml(church.announcement)}</div>` : ''}

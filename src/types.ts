@@ -116,6 +116,12 @@ export interface ChurchRecord {
   verse_ref: string;
   ministries_json: string;
   first_visit_json: string;
+  project_title?: string;
+  project_goal?: number;
+  project_raised?: number;
+  project_note?: string;
+  currency_code?: string;
+  mobile_money_label?: string;
   status: 'draft' | 'live';
   pastor_pin: string;
   magic_token: string;
