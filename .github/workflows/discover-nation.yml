@@ -1,0 +1,30 @@
+name: Sweep Full Nation for Website-Free Churches
+
+on:
+  workflow_dispatch:
+    inputs:
+      nation:
+        description: 'Nation to sweep (kenya, ghana, uganda, zambia, zimbabwe, malawi, tanzania, botswana, namibia)'
+        required: true
+        default: 'kenya'
+
+permissions:
+  contents: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sweep entire nation for website-free churches
+        run: node scripts/discover-nation.mjs "${{ inputs.nation }}"
+      - name: Commit discovered nation leads & D1 seed
+        run: |
+          git config user.name "OpenChurch Discovery Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/nation-${{ inputs.nation }}-leads.csv data/nation-${{ inputs.nation }}-summary.json data/seed-${{ inputs.nation }}.json
+          git diff --cached --quiet || git commit -m "data(${{ inputs.nation }}): full nation sweep of website-free churches + D1 seed"
+          git push origin main
