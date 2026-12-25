@@ -1,0 +1,78 @@
+{
+  "nation": "Tanzania",
+  "generated_at": "2026-12-25T11:39:18.417Z",
+  "total_raw_scanned": 2821,
+  "total_website_free_churches": 1360,
+  "no_website_count": 1359,
+  "social_only_count": 1,
+  "with_verified_phone": 17,
+  "by_region": {
+    "Dar es Salaam & Coast": 640,
+    "Arusha & Kilimanjaro (Moshi)": 95,
+    "Mwanza & Lake Zone": 295,
+    "Dodoma, Morogoro & Mbeya": 330
+  },
+  "seed_file": "data/seed-tanzania.json",
+  "sample_phone_ready": [
+    {
+      "name": "Anglikana Church Bariadi",
+      "city": "Mwanza & Lake Zone",
+      "phone": "0766030037",
+      "denomination": "Anglican"
+    },
+    {
+      "name": "Betheli Church",
+      "city": "Dar es Salaam",
+      "phone": "0784690863",
+      "denomination": "Protestant"
+    },
+    {
+      "name": "EAGT kigogo",
+      "city": "Dar es Salaam",
+      "phone": "0672881034",
+      "denomination": "Protestant"
+    },
+    {
+      "name": "Efatha",
+      "city": "Dar es Salaam",
+      "phone": "0743042977",
+      "denomination": "Catholic"
+    },
+    {
+      "name": "Eternal Gospel Ministry",
+      "city": "Dar es Salaam",
+      "phone": "0624083727",
+      "denomination": "Protestant"
+    },
+    {
+      "name": "Kanisa Halisi la Mungu Baba",
+      "city": "Dar es Salaam",
+      "phone": "+255769724140",
+      "denomination": "Protestant"
+    },
+    {
+      "name": "Kanisa Katoliki Parokia ya Msimbazi",
+      "city": "Dar es Salaam",
+      "phone": "0672881034",
+      "denomination": "Catholic"
+    },
+    {
+      "name": "Kanisa la Pentekoste Tanzania Mchikichini Parish Center",
+      "city": "Dar es Salaam",
+      "phone": "+255769724140",
+      "denomination": "Protestant"
+    },
+    {
+      "name": "kigango Cha kristo mfalme Mchikichini Parokia ya Msimbazi",
+      "city": "Dar es Salaam",
+      "phone": "0692950141",
+      "denomination": "Catholic"
+    },
+    {
+      "name": "KKKT Magomeni Diocese Church",
+      "city": "Dar es Salaam",
+      "phone": "0764126015",
+      "denomination": "Catholic"
+    }
+  ]
+}
