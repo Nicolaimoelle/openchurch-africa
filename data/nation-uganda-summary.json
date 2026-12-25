@@ -1,0 +1,78 @@
+{
+  "nation": "Uganda",
+  "generated_at": "2026-12-25T11:33:15.911Z",
+  "total_raw_scanned": 3342,
+  "total_website_free_churches": 2603,
+  "no_website_count": 2601,
+  "social_only_count": 2,
+  "with_verified_phone": 20,
+  "by_region": {
+    "Kampala, Wakiso & Entebbe": 367,
+    "Eastern Uganda (Jinja / Mbale / Soroti)": 368,
+    "Western Uganda (Mbarara / Fort Portal / Kabale)": 852,
+    "Northern Uganda (Gulu / Lira / Arua)": 1016
+  },
+  "seed_file": "data/seed-uganda.json",
+  "sample_phone_ready": [
+    {
+      "name": "City Church Kampala",
+      "city": "Kampala, Wakiso & Entebbe",
+      "phone": "+256701711992",
+      "denomination": "Community Church"
+    },
+    {
+      "name": "Antioch Church",
+      "city": "Northern Uganda",
+      "phone": "+256 783 270 383",
+      "denomination": "Community Church"
+    },
+    {
+      "name": "Entebbe Presbyterian Church",
+      "city": "Kampala, Wakiso & Entebbe",
+      "phone": "+256 772 424 107",
+      "denomination": "Presbyterian"
+    },
+    {
+      "name": "Grace Baptist Church",
+      "city": "Northern Uganda",
+      "phone": "+256793610340",
+      "denomination": "Baptist"
+    },
+    {
+      "name": "Mt. Zion Presbyterian Church",
+      "city": "Western Uganda",
+      "phone": "+256785404205",
+      "denomination": "Presbyterian"
+    },
+    {
+      "name": "New Life Presbyterian Church Kajjansi",
+      "city": "Kampala, Wakiso & Entebbe",
+      "phone": "0703 436 402",
+      "denomination": "Presbyterian"
+    },
+    {
+      "name": "Freedom Centre the Big Church",
+      "city": "Kampala",
+      "phone": "+256 758 834300",
+      "denomination": "Community Church"
+    },
+    {
+      "name": "GOSPEL ASSEMBLEY CHURCH INTERNATIONAL",
+      "city": "Mbale",
+      "phone": "256-0454-436246",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "Watoto Church Entebbe",
+      "city": "Kampala, Wakiso & Entebbe",
+      "phone": "+256778208159",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "Zana Community Church",
+      "city": "Kampala, Wakiso & Entebbe",
+      "phone": "+256772409438",
+      "denomination": "Community Church"
+    }
+  ]
+}
