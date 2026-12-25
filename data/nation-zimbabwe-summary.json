@@ -1,0 +1,48 @@
+{
+  "nation": "Zimbabwe",
+  "generated_at": "2026-12-25T11:37:52.758Z",
+  "total_raw_scanned": 525,
+  "total_website_free_churches": 350,
+  "no_website_count": 350,
+  "social_only_count": 0,
+  "with_verified_phone": 5,
+  "by_region": {
+    "Harare & Mashonaland": 136,
+    "Bulawayo & Matabeleland": 137,
+    "Midlands & Masvingo (Gweru / Kwekwe)": 63,
+    "Manicaland (Mutare & East)": 14
+  },
+  "seed_file": "data/seed-zimbabwe.json",
+  "sample_phone_ready": [
+    {
+      "name": "MRC DIVINE POWER ASSEMBLY SEKE",
+      "city": "Harare & Mashonaland",
+      "phone": "+263774819755",
+      "denomination": "Community Church"
+    },
+    {
+      "name": "our lady of Fatima Catholic church",
+      "city": "Bulawayo & Matabeleland",
+      "phone": "09421851",
+      "denomination": "Roman Catholic"
+    },
+    {
+      "name": "Reformed Church in Zimbabwe-Kuwadzana Congregation",
+      "city": "Harare & Mashonaland",
+      "phone": "+263242211909",
+      "denomination": "Reform"
+    },
+    {
+      "name": "St Theresa Roman Catholic Church",
+      "city": "Harare & Mashonaland",
+      "phone": "+26327022981",
+      "denomination": "Roman Catholic"
+    },
+    {
+      "name": "River of life Church",
+      "city": "Harare & Mashonaland",
+      "phone": "+263 4 782 122",
+      "denomination": "Community Church"
+    }
+  ]
+}
