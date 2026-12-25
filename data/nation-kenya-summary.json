@@ -1,0 +1,82 @@
+{
+  "nation": "Kenya",
+  "generated_at": "2026-12-25T11:29:38.982Z",
+  "total_raw_scanned": 3755,
+  "total_website_free_churches": 2952,
+  "no_website_count": 2952,
+  "social_only_count": 0,
+  "with_verified_phone": 14,
+  "by_region": {
+    "Nairobi & Kiambu": 1277,
+    "Central & Mount Kenya": 173,
+    "Rift Valley North (Eldoret / Kitale)": 193,
+    "Rift Valley Central & South (Nakuru / Kericho / Narok)": 172,
+    "Western & Nyanza (Kisumu / Kakamega / Kisii)": 556,
+    "Coast (Mombasa / Kilifi / Malindi / Kwale)": 190,
+    "Eastern & Machakos / Kitui / Makueni": 200,
+    "Northern Kenya (Isiolo / Marsabit / Garissa / Turkana)": 191
+  },
+  "seed_file": "data/seed-kenya.json",
+  "sample_phone_ready": [
+    {
+      "name": "Winners' Chapel International Eldoret",
+      "city": "Rift Valley North",
+      "phone": "+254720618406",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "Winners' Chapel International Eldoret",
+      "city": "Northern Kenya",
+      "phone": "+254720618406",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "CITAM Woodley church",
+      "city": "Nairobi",
+      "phone": "+254 709861100",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "St. Monica Njiru Catholic Church",
+      "city": "Nairobi",
+      "phone": "+254 736 414797",
+      "denomination": "Catholic"
+    },
+    {
+      "name": "St. Thomas Church (ACK)",
+      "city": "Kilifi",
+      "phone": "+254 (0)202196730",
+      "denomination": "Anglican"
+    },
+    {
+      "name": "GOSPEL ASSEMBLEY CHURCH INTERNATIONAL",
+      "city": "Mbale",
+      "phone": "256-0454-436246",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "Mutomo Catholic Mission",
+      "city": "Nairobi & Kiambu",
+      "phone": "+254723281855",
+      "denomination": "Catholic"
+    },
+    {
+      "name": "PCEA Kasarani Chiiko Church",
+      "city": "Nairobi",
+      "phone": "+254 721994481",
+      "denomination": "Presbyterian"
+    },
+    {
+      "name": "PCEA Satellite Church Riruta",
+      "city": "Nairobi",
+      "phone": "+254715261276",
+      "denomination": "Presbyterian"
+    },
+    {
+      "name": "Repentance and holiness church, kisumu altar",
+      "city": "Western & Nyanza",
+      "phone": "+254 723 006326",
+      "denomination": "Community Church"
+    }
+  ]
+}
