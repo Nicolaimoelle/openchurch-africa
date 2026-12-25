@@ -151,6 +151,7 @@ ${robotsMeta(church)}
 <style>body{font-family:sans-serif;background:#fff;color:#000;margin:10px;line-height:1.45;font-size:15px}h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}p,ul{margin:4px 0 8px}ul{padding-left:18px}.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:bold;margin:4px 4px 4px 0}.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}hr{border:0;border-top:1px solid #888;margin:12px 0}.foot{font-size:12px;color:#444}</style>
 </head>
 <body>
+${church.church_season && church.church_season !== 'normal' ? `<div class="box"><b>SEASON: ${escapeHtml(church.church_season.toUpperCase())}</b></div>` : ''}
 ${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` : ''}
 <h1>${escapeHtml(church.name)}</h1>
 <p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (Lite View · Updated ${escapeHtml(updatedText)})</p>

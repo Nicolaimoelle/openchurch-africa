@@ -1,4 +1,5 @@
 import type {
+  CareChecklistItem,
   ChurchNotice,
   ChurchPhoto,
   ChurchRecord,
@@ -64,7 +65,7 @@ function htmlResponse(html: string, status = 200, extraHeaders?: Record<string, 
 }
 
 const CHURCH_COLUMNS =
-  'slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, google_review_url, verse_text, verse_ref, ministries_json, first_visit_json, project_title, project_goal, project_raised, project_note, currency_code, mobile_money_label, status, pastor_pin, magic_token, short_code, outreach_stage, outreach_notes, custom_domain, source_note, created_at, updated_at';
+  'slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, google_review_url, verse_text, verse_ref, ministries_json, first_visit_json, project_title, project_goal, project_raised, project_note, currency_code, mobile_money_label, church_season, helper_token, status, pastor_pin, magic_token, short_code, outreach_stage, outreach_notes, custom_domain, source_note, created_at, updated_at';
 
 async function getChurch(env: Env, slug: string): Promise<ChurchRecord | null> {
   return env.DB.prepare(`SELECT ${CHURCH_COLUMNS} FROM churches WHERE slug = ?`).bind(slug).first<ChurchRecord>();
@@ -207,13 +208,26 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-function checkPastorAuth(request: Request, church: ChurchRecord): boolean {
+async function getCareChecklist(env: Env, slug: string): Promise<CareChecklistItem[]> {
+  const res = await env.DB.prepare(
+    'SELECT * FROM care_checklist WHERE church_slug = ? ORDER BY visited ASC, created_at DESC LIMIT 60'
+  )
+    .bind(slug)
+    .all<CareChecklistItem>();
+  return res.results || [];
+}
+
+function getStudioRole(request: Request, church: ChurchRecord): 'pastor' | 'helper' | null {
   const pin = (request.headers.get('x-pastor-pin') || '').trim();
   const key = (request.headers.get('x-pastor-key') || '').trim();
-  if (pin && pin === church.pastor_pin) return true;
-  if (key && church.magic_token && key === church.magic_token) return true;
-  return false;
+  const helper = (request.headers.get('x-helper-key') || '').trim();
+  if (pin && pin === church.pastor_pin) return 'pastor';
+  if (key && church.magic_token && key === church.magic_token) return 'pastor';
+  if (helper && church.helper_token && helper === church.helper_token) return 'helper';
+  return null;
 }
+
+const VALID_SEASONS = new Set(['normal', 'easter', 'christmas', 'harvest', 'fasting', 'revival']);
 
 function serializeChurchForClient(church: ChurchRecord) {
   return {
@@ -261,6 +275,7 @@ function serializeChurchForClient(church: ChurchRecord) {
     project_note: church.project_note || '',
     currency_code: church.currency_code || 'KES',
     mobile_money_label: church.mobile_money_label || 'M-Pesa',
+    church_season: church.church_season || 'normal',
     status: church.status,
     custom_domain: church.custom_domain
   };
@@ -797,10 +812,11 @@ export default {
           return htmlResponse(renderChurchPosterHtml(church, `${url.origin}/c/${church.slug}`, notices));
         }
         if (sub === 'calendar.ics') {
-          return new Response(buildSundayIcs(church), {
+          const notices = await getChurchNotices(env, slug);
+          return new Response(buildSundayIcs(church, notices), {
             headers: {
               'Content-Type': 'text/calendar; charset=utf-8',
-              'Content-Disposition': `attachment; filename="${church.slug}-sunday.ics"`
+              'Content-Disposition': `attachment; filename="${church.slug}-calendar.ics"`
             }
           });
         }
@@ -827,24 +843,49 @@ export default {
         return htmlResponse(html);
       }
 
-      // 5. Pastor Whisperflow Studio: /manage/:slug (supports ?key=<magic_token>)
+      // 5. Pastor & Staff Whisperflow App: /manage/:slug (supports ?key=<magic_token> or ?helper=<helper_token>)
       const manageMatch = path.match(/^\/manage\/([a-z0-9-]+)$/);
       if (manageMatch && request.method === 'GET') {
         const slug = manageMatch[1];
         const church = await getChurch(env, slug);
         if (!church) return new Response('Church not found', { status: 404 });
-        const [photos, notices, candles, sermons, testimonies, visits, careMessages] = await Promise.all([
+
+        // Lazily provision a delegated Staff/Secretary Helper token if missing
+        if (!church.helper_token) {
+          const newHelper = crypto.randomUUID().replace(/-/g, '').slice(0, 18);
+          await env.DB.prepare('UPDATE churches SET helper_token = ? WHERE slug = ?').bind(newHelper, slug).run();
+          church.helper_token = newHelper;
+        }
+
+        const magicKey = (url.searchParams.get('key') || '').trim();
+        const helperKey = (url.searchParams.get('helper') || '').trim();
+        const isHelperSession = Boolean(helperKey && church.helper_token && helperKey === church.helper_token);
+
+        const [photos, notices, candles, sermons, testimonies, visits, careMessages, careChecklist] = await Promise.all([
           getChurchPhotos(env, slug),
           getChurchNotices(env, slug),
           getChurchCandles(env, slug),
           getChurchSermons(env, slug),
           getChurchTestimonies(env, slug),
           getChurchVisits(env, slug),
-          getPastorMessages(env, slug)
+          isHelperSession ? Promise.resolve([]) : getPastorMessages(env, slug),
+          isHelperSession ? Promise.resolve([]) : getCareChecklist(env, slug)
         ]);
-        const magicKey = (url.searchParams.get('key') || '').trim();
         return htmlResponse(
-          renderPastorStudioHtml(church, photos, url.origin, notices, candles, magicKey, sermons, testimonies, visits, careMessages)
+          renderPastorStudioHtml(
+            church,
+            photos,
+            url.origin,
+            notices,
+            candles,
+            magicKey,
+            sermons,
+            testimonies,
+            visits,
+            careMessages,
+            careChecklist,
+            isHelperSession ? helperKey : ''
+          )
         );
       }
 
@@ -871,18 +912,67 @@ export default {
         return jsonResponse({ ok: true, id }, 201);
       }
 
-      // 7. API: Church Pastor Studio endpoints (PIN or Magic Key protected)
+      // 7. API: Church Pastor & Staff App endpoints (PIN, Magic Key, or Staff Helper Key protected)
       const apiMatch = path.match(
-        /^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos|notices|candles|transcribe|audio|sermons|testimonies|visits|care)(?:\/([a-zA-Z0-9_-]+))?$/
+        /^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos|notices|candles|transcribe|audio|sermons|testimonies|visits|care|care-list|helper-token)(?:\/([a-zA-Z0-9_-]+))?$/
       );
       if (apiMatch) {
         const [, slug, action, itemId] = apiMatch;
         const church = await getChurch(env, slug);
         if (!church) return jsonResponse({ error: 'Church not found' }, 404);
-        if (!checkPastorAuth(request, church)) return jsonResponse({ error: 'Invalid Pastor PIN or Magic Key' }, 401);
+        const role = getStudioRole(request, church);
+        if (!role) return jsonResponse({ error: 'Invalid Pastor PIN, Magic Key, or Staff Helper Key' }, 401);
+
+        // Strictly Pastor-only actions: private care inbox, hospital/bereavement care checklist, helper-token rotation
+        if (role === 'helper' && (action === 'care' || action === 'care-list' || action === 'helper-token')) {
+          return jsonResponse({ error: 'This pastoral care tool is strictly Pastor-only.' }, 403);
+        }
+
+        if (action === 'helper-token' && request.method === 'POST') {
+          const nextToken = crypto.randomUUID().replace(/-/g, '').slice(0, 18);
+          await env.DB.prepare("UPDATE churches SET helper_token = ?, updated_at = datetime('now') WHERE slug = ?")
+            .bind(nextToken, slug)
+            .run();
+          return jsonResponse({ ok: true, helper_token: nextToken });
+        }
+
+        if (action === 'care-list' && request.method === 'POST') {
+          const body = (await request.json()) as Record<string, string>;
+          const memberName = String(body.member_name || '').trim().slice(0, 80);
+          if (!memberName) return jsonResponse({ error: 'Member name is required' }, 400);
+          const memberPhone = String(body.member_phone || '').trim().slice(0, 40);
+          const category = String(body.category || 'Hospital Visit').trim().slice(0, 50);
+          const notes = String(body.notes || '').trim().slice(0, 260);
+          const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+          await env.DB.prepare(
+            'INSERT INTO care_checklist (id, church_slug, member_name, member_phone, category, notes, visited) VALUES (?, ?, ?, ?, ?, ?, 0)'
+          )
+            .bind(id, slug, memberName, memberPhone, category, notes)
+            .run();
+          const careChecklist = await getCareChecklist(env, slug);
+          return jsonResponse({ ok: true, id, careChecklist }, 201);
+        }
+
+        if (action === 'care-list' && request.method === 'PATCH' && itemId) {
+          await env.DB.prepare(
+            'UPDATE care_checklist SET visited = CASE WHEN visited = 1 THEN 0 ELSE 1 END WHERE id = ? AND church_slug = ?'
+          )
+            .bind(itemId, slug)
+            .run();
+          const careChecklist = await getCareChecklist(env, slug);
+          return jsonResponse({ ok: true, careChecklist });
+        }
+
+        if (action === 'care-list' && request.method === 'DELETE' && itemId) {
+          await env.DB.prepare('DELETE FROM care_checklist WHERE id = ? AND church_slug = ?')
+            .bind(itemId, slug)
+            .run();
+          const careChecklist = await getCareChecklist(env, slug);
+          return jsonResponse({ ok: true, careChecklist });
+        }
 
         if (action === 'verify-pin' && request.method === 'POST') {
-          return jsonResponse({ ok: true });
+          return jsonResponse({ ok: true, role });
         }
 
         if (action === 'approve' && request.method === 'POST') {
@@ -1110,6 +1200,10 @@ export default {
             typeof body.mobile_money_label === 'string' && body.mobile_money_label.trim()
               ? body.mobile_money_label.trim().slice(0, 32)
               : church.mobile_money_label || 'M-Pesa';
+          const churchSeason =
+            typeof body.church_season === 'string' && VALID_SEASONS.has(body.church_season.trim())
+              ? body.church_season.trim()
+              : church.church_season || 'normal';
           const showGiving = typeof body.show_giving === 'boolean' ? (body.show_giving ? 1 : 0) : church.show_giving;
           const showLivestream =
             typeof body.show_livestream === 'boolean' ? (body.show_livestream ? 1 : 0) : church.show_livestream;
@@ -1123,7 +1217,7 @@ export default {
               livestream_url = ?, template = ?, accent_color = ?,
               hero_focus = ?, local_greeting = ?, google_review_url = ?, verse_text = ?, verse_ref = ?,
               ministries_json = ?, project_title = ?, project_goal = ?, project_raised = ?, project_note = ?,
-              currency_code = ?, mobile_money_label = ?,
+              currency_code = ?, mobile_money_label = ?, church_season = ?,
               show_giving = ?, show_livestream = ?, show_candles = ?, updated_at = datetime('now')
             WHERE slug = ?`
           )
@@ -1151,6 +1245,7 @@ export default {
               projectNote,
               currencyCode,
               mobileMoneyLabel,
+              churchSeason,
               showGiving,
               showLivestream,
               showCandles,

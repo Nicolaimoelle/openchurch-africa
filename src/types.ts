@@ -84,6 +84,17 @@ export interface PastorMessage {
   created_at: string;
 }
 
+export interface CareChecklistItem {
+  id: string;
+  church_slug: string;
+  member_name: string;
+  member_phone: string;
+  category: string;
+  notes: string;
+  visited: number;
+  created_at: string;
+}
+
 export interface ChurchRecord {
   slug: string;
   name: string;
@@ -122,6 +133,8 @@ export interface ChurchRecord {
   project_note?: string;
   currency_code?: string;
   mobile_money_label?: string;
+  church_season?: string;
+  helper_token?: string;
   status: 'draft' | 'live';
   pastor_pin: string;
   magic_token: string;

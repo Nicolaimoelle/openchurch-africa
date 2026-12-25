@@ -116,9 +116,12 @@ export function getCountryUtcOffsetHours(country: string): number {
  * Generates an RFC 5545 .ics calendar file for the church's next Sunday service
  * using the church's African country timezone offset.
  */
-export function buildSundayIcs(church: ChurchRecord): string {
+export function buildSundayIcs(church: ChurchRecord, notices: ChurchNotice[] = []): string {
   const services = parseServices(church.services_json);
-  const summary = `${church.name} — Sunday Worship`;
+  const isSda = /adventist|sda/i.test(`${church.denomination} ${church.name}`);
+  const targetDayIdx = isSda ? 6 : 0; // Saturday for SDA, Sunday for all other churches
+  const worshipLabel = isSda ? 'Sabbath Worship' : 'Sunday Worship';
+  const summary = `${church.name} — ${worshipLabel}`;
   const location = church.directions || church.area || `${church.city}, ${church.country}`;
   const description = [
     church.announcement,
@@ -133,28 +136,72 @@ export function buildSundayIcs(church: ChurchRecord): string {
   const utcStartHour = Math.max(0, localStartHour - utcOffset);
 
   const now = new Date();
-  const daysUntilSunday = (7 - now.getUTCDay()) % 7 || 7;
-  const nextSun = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilSunday, utcStartHour, 0, 0)
+  const daysUntil = (targetDayIdx - now.getUTCDay() + 7) % 7 || 7;
+  const nextService = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntil, utcStartHour, 0, 0)
   );
-  const endSun = new Date(nextSun.getTime() + 2 * 60 * 60 * 1000);
+  const endService = new Date(nextService.getTime() + 2 * 60 * 60 * 1000);
   const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const cleanIcs = (s: string) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/([,;])/g, '\\$1');
 
-  return [
+  const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//OpenChurch Africa//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${cleanIcs(church.name)}`,
     'BEGIN:VEVENT',
-    `UID:${church.slug}-sunday@openchurch-africa`,
+    `UID:${church.slug}-weekly-worship@openchurch-africa`,
     `DTSTAMP:${fmt(now)}`,
-    `DTSTART:${fmt(nextSun)}`,
-    `DTEND:${fmt(endSun)}`,
-    `SUMMARY:${summary.replace(/[\r\n]+/g, ' ')}`,
-    `LOCATION:${location.replace(/[\r\n]+/g, ' ')}`,
+    `DTSTART:${fmt(nextService)}`,
+    `DTEND:${fmt(endService)}`,
+    `RRULE:FREQ=WEEKLY;BYDAY=${isSda ? 'SA' : 'SU'}`,
+    `SUMMARY:${cleanIcs(summary)}`,
+    `LOCATION:${cleanIcs(location)}`,
     `DESCRIPTION:${description.replace(/[\r\n]+/g, ' ')}`,
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].join('\r\n');
+    'BEGIN:VALARM',
+    'TRIGGER:-PT24H',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:Tomorrow: ${cleanIcs(summary)}`,
+    'END:VALARM',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT2H',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:In 2 hours: ${cleanIcs(summary)}`,
+    'END:VALARM',
+    'END:VEVENT'
+  ];
+
+  // Add upcoming Monthly Village Noticeboard events
+  for (let i = 0; i < Math.min(notices.length, 12); i++) {
+    const n = notices[i];
+    const parsed = n.event_date ? new Date(n.event_date) : null;
+    const start =
+      parsed && !isNaN(parsed.getTime())
+        ? new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate(), utcStartHour, 0, 0))
+        : new Date(nextService.getTime() + (i + 1) * 7 * 24 * 60 * 60 * 1000);
+    const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${church.slug}-notice-${n.id}@openchurch-africa`,
+      `DTSTAMP:${fmt(now)}`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${cleanIcs(`${church.name}: ${n.title}`)}`,
+      `LOCATION:${cleanIcs(location)}`,
+      `DESCRIPTION:${cleanIcs(n.body || n.event_date || n.month_label || church.name)}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-PT24H',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:Reminder: ${cleanIcs(n.title)}`,
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  }
+
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
 }
 
 export interface VoiceUpdateResult {

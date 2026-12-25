@@ -948,10 +948,23 @@ a{color:inherit}
     <div class="utility-links">
       <a href="/c/${escapeHtml(church.slug)}?lite=1">Old Nokia Lite</a>
       <a href="/c/${escapeHtml(church.slug)}/poster">A4 Poster</a>
-      <a href="/manage/${escapeHtml(church.slug)}">Pastor Studio</a>
+      <a href="/manage/${escapeHtml(church.slug)}">Pastor &amp; Staff App</a>
     </div>
   </div>
 </div>
+${(() => {
+  const s = (church.church_season || 'normal').toLowerCase();
+  const seasons: Record<string, { label: string; sub: string; bg: string }> = {
+    easter: { label: 'He Is Risen · Easter Celebration Season', sub: 'Join us for Resurrection Worship & Fellowship', bg: 'linear-gradient(90deg,#5b21b6,#8c6d32)' },
+    christmas: { label: 'Christmas & Advent Season', sub: 'Celebrating the Birth of Christ — All Families Welcome', bg: 'linear-gradient(90deg,#7f1d1d,#14532d)' },
+    harvest: { label: 'Harvest & Thanksgiving Season', sub: 'Giving Thanks Together for God’s Faithfulness', bg: 'linear-gradient(90deg,#78350f,#b45309)' },
+    fasting: { label: '21-Day Fasting & Prayer Season', sub: 'Seeking God Together in Prayer, Scripture & Unity', bg: 'linear-gradient(90deg,#1e3a5f,#334155)' },
+    revival: { label: 'Revival & Youth Conference Week', sub: 'Special Evening Services — Invite a Friend or Neighbour', bg: 'linear-gradient(90deg,#8c4427,#141311)' }
+  };
+  const info = seasons[s];
+  if (!info) return '';
+  return `<div style="background:${info.bg};color:#fff;padding:10px 16px;text-align:center;font-size:13px;letter-spacing:.01em"><strong>${escapeHtml(info.label)}</strong> &nbsp;&middot;&nbsp; <span style="opacity:.9">${escapeHtml(info.sub)}</span></div>`;
+})()}
 
 <header class="site-header">
   <div class="container header-inner">
@@ -1027,6 +1040,7 @@ a{color:inherit}
         <span class="eyebrow-sm">Scripture of the Week</span>
         <blockquote class="scripture-quote">&ldquo;${escapeHtml(verseText)}&rdquo;</blockquote>
         <div class="scripture-ref">&mdash; ${escapeHtml(verseRef)}</div>
+        <button type="button" id="dl-verse-card-btn" class="btn btn-outline btn-sm" style="margin-top:16px;border-color:rgba(212,168,83,.45);color:inherit" data-verse="${escapeHtml(verseText)}" data-ref="${escapeHtml(verseRef)}" data-church="${escapeHtml(church.name)}" data-city="${escapeHtml(`${church.city}, ${church.country}`)}">Download Verse Card (WhatsApp Status)</button>
       </aside>
     </div>
   </section>
@@ -1431,6 +1445,35 @@ a{color:inherit}
         .then(function(d){if(d&&d.ok&&b){b.classList.add('done');var num=b.querySelector('.praise-num');if(num)num.textContent=String(d.praise_count);}}).catch(function(){});
     });
   });
+  var vBtn=document.getElementById('dl-verse-card-btn');
+  if(vBtn){
+    vBtn.addEventListener('click',function(){
+      var cv=document.createElement('canvas');cv.width=1080;cv.height=1080;
+      var ctx=cv.getContext('2d');if(!ctx)return;
+      var g=ctx.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#141311');g.addColorStop(1,'#241d17');
+      ctx.fillStyle=g;ctx.fillRect(0,0,1080,1080);
+      ctx.strokeStyle='#d4a853';ctx.lineWidth=4;ctx.strokeRect(48,48,984,984);
+      ctx.fillStyle='#d4a853';ctx.textAlign='center';
+      ctx.font='700 24px "Plus Jakarta Sans",sans-serif';
+      ctx.fillText('SCRIPTURE OF THE WEEK',540,150);
+      ctx.fillStyle='#ffffff';ctx.font='500 50px "Fraunces",Georgia,serif';
+      var words=('“'+(vBtn.getAttribute('data-verse')||'')+'”').split(/\s+/);
+      var line='',y=330,maxW=820;
+      for(var i=0;i<words.length;i++){
+        var test=line?line+' '+words[i]:words[i];
+        if(ctx.measureText(test).width>maxW&&line){ctx.fillText(line,540,y);line=words[i];y+=68;}
+        else{line=test;}
+      }
+      if(line)ctx.fillText(line,540,y);
+      ctx.fillStyle='#e3b98a';ctx.font='600 32px "Plus Jakarta Sans",sans-serif';
+      ctx.fillText('— '+(vBtn.getAttribute('data-ref')||''),540,y+86);
+      ctx.fillStyle='rgba(255,255,255,0.88)';ctx.font='600 30px "Fraunces",Georgia,serif';
+      ctx.fillText(vBtn.getAttribute('data-church')||'',540,910);
+      ctx.fillStyle='rgba(255,255,255,0.62)';ctx.font='500 22px "Plus Jakarta Sans",sans-serif';
+      ctx.fillText(vBtn.getAttribute('data-city')||'',540,952);
+      var a=document.createElement('a');a.download='verse-of-the-week.png';a.href=cv.toDataURL('image/png');a.click();
+    });
+  }
 })();
 </script>
 </body>

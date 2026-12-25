@@ -1,4 +1,5 @@
 import type {
+  CareChecklistItem,
   ChurchNotice,
   ChurchPhoto,
   ChurchRecord,
@@ -17,13 +18,12 @@ import {
 } from './lite-detect';
 
 /**
- * Sprint 4 Pastor Whisperflow Studio (/manage/:slug):
- * - Browser SpeechRecognition + Cloudflare Workers AI Whisper audio recorder fallback
- * - Cover photo focal framing (Top/Center/Bottom) + 1-Tap Logo background cutout (transparent PNG)
- * - Pastor Weekly Voice Encouragement recorder/uploader
- * - Google 5-Star Review Booster, Scripture of the Week, Weekly Sermon Notes, Visitors & Care Inboxes
- * - Live Smartphone + Old Nokia Lite side-by-side preview tab
- * - 1-Tap 1080x1080 WhatsApp Sunday Flyer PNG generator
+ * Complete 30/30 Pastor & Staff Whisperflow App (/manage/:slug):
+ * - SonHøj-grade Fraunces typography + Living Voice Orb
+ * - Delegated Church Secretary / Youth Media Helper mode (?helper=<token>)
+ * - Church Season Switcher, Hospital & Bereavement Care Checklist, Donor Thank-You WhatsApp
+ * - Browser SpeechRecognition + Cloudflare Workers AI Whisper, Cover Framing, Logo Cutout
+ * - Live Smartphone + Old Nokia Lite preview + 1-Tap 1080x1080 Sunday Flyer & Verse Card
  */
 export function renderPastorStudioHtml(
   church: ChurchRecord,
@@ -35,13 +35,17 @@ export function renderPastorStudioHtml(
   sermons: ChurchSermon[] = [],
   testimonies: ChurchTestimony[] = [],
   visits: ChurchVisit[] = [],
-  careMessages: PastorMessage[] = []
+  careMessages: PastorMessage[] = [],
+  careChecklist: CareChecklistItem[] = [],
+  helperKey = ''
 ): string {
   const services = parseServices(church.services_json);
   const smsText = buildSmsBulletin(church);
   const monthlySmsParts = buildMonthlySmsBroadcast(church, notices);
   const reviewInviteText = buildReviewInviteMessage(church, origin);
-  const autoUnlocked = Boolean(magicKey && church.magic_token && magicKey === church.magic_token);
+  const isHelperMode = Boolean(helperKey && church.helper_token && helperKey === church.helper_token);
+  const autoUnlocked =
+    Boolean(magicKey && church.magic_token && magicKey === church.magic_token) || isHelperMode;
 
   const initialStateJson = JSON.stringify({
     church: {
@@ -89,6 +93,8 @@ export function renderPastorStudioHtml(
       project_note: church.project_note || '',
       currency_code: church.currency_code || 'KES',
       mobile_money_label: church.mobile_money_label || 'M-Pesa',
+      church_season: church.church_season || 'normal',
+      helper_token: isHelperMode ? '' : church.helper_token || '',
       status: church.status,
       custom_domain: church.custom_domain
     },
@@ -99,11 +105,14 @@ export function renderPastorStudioHtml(
     testimonies,
     visits,
     careMessages,
+    careChecklist,
     origin,
     smsText,
     monthlySmsParts,
     reviewInviteText,
-    magicKey: autoUnlocked ? magicKey : ''
+    magicKey: !isHelperMode && autoUnlocked ? magicKey : '',
+    helperKey: isHelperMode ? helperKey : '',
+    isHelperMode
   }).replace(/</g, '\\u003c');
 
   return `<!DOCTYPE html>
@@ -364,10 +373,44 @@ textarea{min-height:76px;resize:vertical}
       <div id="visits-list"></div>
     </div>
 
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+    <div id="pastor-care-private-block" style="${isHelperMode ? 'display:none;' : ''}margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
       <h2 style="font-size:15px">Private Pastor Care Inbox (Confidential)</h2>
       <p class="hint">Private prayer, hospital visitation, and counseling requests sent directly to you.</p>
       <div id="care-list"></div>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
+        <h2 style="font-size:15px">Hospital &amp; Bereavement Care Checklist (Pastor-Only)</h2>
+        <p class="hint">Track sick members, bereaved families, and elders needing visits this week with 1-tap Call &amp; WhatsApp check-ins.</p>
+        <form id="care-check-form">
+          <div class="row2">
+            <div>
+              <label class="lbl" for="cc-name">Member / Family Name</label>
+              <input id="cc-name" type="text" required maxlength="80" placeholder="e.g. Mama Esther / Brother John">
+            </div>
+            <div>
+              <label class="lbl" for="cc-phone">Phone / WhatsApp (Optional)</label>
+              <input id="cc-phone" type="tel" maxlength="40" placeholder="+254 / +233 ...">
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label class="lbl" for="cc-cat">Care Type</label>
+              <select id="cc-cat">
+                <option value="Hospital Visit">Hospital Visit</option>
+                <option value="Bereavement & Funeral">Bereavement &amp; Funeral</option>
+                <option value="Elder Home Visit">Elder Home Visit</option>
+                <option value="New Baby & Blessing">New Baby &amp; Blessing</option>
+              </select>
+            </div>
+            <div>
+              <label class="lbl" for="cc-notes">Short Note (Optional)</label>
+              <input id="cc-notes" type="text" maxlength="200" placeholder="e.g. Ward 4, visit Thursday afternoon">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-dark" style="margin-top:8px">+ Add to Care Visit List</button>
+        </form>
+        <div id="care-checklist-items" style="margin-top:10px"></div>
+      </div>
     </div>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
@@ -579,7 +622,19 @@ textarea{min-height:76px;resize:vertical}
       </label>
     </div>
 
-    <button id="save-style-btn" type="button" class="btn btn-primary" style="margin-top:14px">Save Style &amp; Sections</button>
+    <div style="margin-top:14px">
+      <label class="lbl" for="f-season">1-Tap Church Season Atmosphere (Shows on Smartphone &amp; Old Nokia)</label>
+      <select id="f-season">
+        <option value="normal">Normal Sunday (Standard Editorial Look)</option>
+        <option value="easter">Easter Celebration ("He Is Risen")</option>
+        <option value="christmas">Christmas &amp; Advent Season</option>
+        <option value="harvest">Harvest &amp; Thanksgiving Season</option>
+        <option value="fasting">21-Day Fasting &amp; Prayer Season</option>
+        <option value="revival">Revival &amp; Youth Conference Week</option>
+      </select>
+    </div>
+
+    <button id="save-style-btn" type="button" class="btn btn-primary" style="margin-top:14px">Save Style &amp; Season</button>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
       <h2 style="font-size:14px">Moderate Prayer Candles</h2>
@@ -603,19 +658,55 @@ textarea{min-height:76px;resize:vertical}
         <iframe id="iframe-smart" title="Smartphone preview"></iframe>
       </div>
       <div class="preview-frame">
-        <div class="preview-bar"><span>Old Nokia Lite</span><span>11 KB · 2G</span></div>
+        <div class="preview-bar"><span>Old Nokia Lite</span><span>2.2 KB · 2G</span></div>
         <iframe id="iframe-nokia" title="Old Nokia preview"></iframe>
       </div>
     </div>
   </section>
 
-  <!-- PANEL 7: WHATSAPP SUNDAY FLYER PNG, SMS & FELLOW PASTOR REFERRAL -->
+  <!-- PANEL 7: WHATSAPP SUNDAY FLYER, DONOR THANK-YOU, STAFF HELPER APP, SMS & REFERRAL -->
   <section id="panel-share" class="panel card">
     <h2>1-Tap WhatsApp Sunday Flyer (PNG)</h2>
     <p class="hint">Automatically creates a clean square Sunday invite image ready to post on WhatsApp Status &amp; Facebook.</p>
     <button id="gen-flyer-btn" type="button" class="btn btn-primary" style="margin-bottom:10px">Download WhatsApp Sunday Flyer (PNG)</button>
 
-    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #efede8">
+    <div id="staff-helper-card" style="${isHelperMode ? 'display:none;' : ''}margin-top:18px;padding-top:16px;border-top:1px solid #efede8">
+      <h2>Church Secretary &amp; Youth Media Staff App Link</h2>
+      <p class="hint">Share this private link with your church secretary or youth media helper so they can upload photos, change service times, and post notices from their phone — while your private pastoral care messages stay strictly Pastor-only.</p>
+      <div id="helper-link-box" class="sms-box" style="margin-bottom:8px"></div>
+      <div class="row2">
+        <button id="copy-helper-btn" type="button" class="btn btn-dark">Copy Staff App Link</button>
+        <button id="rotate-helper-btn" type="button" class="btn btn-soft">Revoke &amp; New Link</button>
+      </div>
+    </div>
+
+    <div style="margin-top:18px;padding-top:16px;border-top:1px solid #efede8">
+      <h2>1-Tap Offering / Project Donor Thank-You (WhatsApp)</h2>
+      <p class="hint">Send a warm, dignified church thank-you &amp; blessing message right after someone supports your church or building fund.</p>
+      <div class="row2">
+        <div>
+          <label class="lbl" for="ty-name">Donor First Name</label>
+          <input id="ty-name" type="text" placeholder="e.g. Sister Grace">
+        </div>
+        <div>
+          <label class="lbl" for="ty-phone">Donor WhatsApp (Optional)</label>
+          <input id="ty-phone" type="tel" placeholder="+254 / +233 ...">
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label class="lbl" for="ty-amount">Amount (Optional)</label>
+          <input id="ty-amount" type="text" placeholder="e.g. KES 2,000">
+        </div>
+        <div>
+          <label class="lbl" for="ty-project">Project / Purpose</label>
+          <input id="ty-project" type="text" placeholder="e.g. Sanctuary Roof Fund">
+        </div>
+      </div>
+      <button id="send-ty-wa-btn" type="button" class="btn btn-green" style="margin-top:10px">Send Thank-You Blessing on WhatsApp</button>
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #efede8">
       <h2>SMS Broadcast for Village / Non-Internet Phones</h2>
       <p class="hint">Auto-formatted into clean 160-character SMS messages so members on basic keypad phones stay informed.</p>
       <div id="monthly-sms-list"></div>
@@ -627,7 +718,7 @@ textarea{min-height:76px;resize:vertical}
 
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid #efede8">
       <h2>Gift a Free Website to a Fellow Pastor</h2>
-      <p class="hint">Know another church in Kenya or Africa without a website? Enter their details below and we will build them a free website too.</p>
+      <p class="hint">Know another church in Africa without a website? Enter their details below and we will build them a free website too.</p>
       <form id="referral-form">
         <label class="lbl" for="r-name">Fellow Church Name</label>
         <input id="r-name" type="text" required placeholder="e.g. Hope Chapel Kisumu">
@@ -653,6 +744,7 @@ textarea{min-height:76px;resize:vertical}
 const STATE = ${initialStateJson};
 let pastorPin = sessionStorage.getItem('openchurch_pin_' + STATE.church.slug) || '';
 let magicKey = STATE.magicKey || '';
+let helperKey = STATE.helperKey || '';
 
 const $ = (id) => document.getElementById(id);
 function toast(msg) {
@@ -667,6 +759,7 @@ async function api(path, opts = {}) {
   const authHeaders = {};
   if (pastorPin) authHeaders['X-Pastor-Pin'] = pastorPin;
   if (magicKey) authHeaders['X-Pastor-Key'] = magicKey;
+  if (helperKey) authHeaders['X-Helper-Key'] = helperKey;
   const headers = Object.assign(authHeaders, opts.headers || {});
   const res = await fetch(path, Object.assign({}, opts, { headers }));
   const data = await res.json().catch(() => ({}));
@@ -674,14 +767,14 @@ async function api(path, opts = {}) {
   return data;
 }
 
-// ---- PIN / Magic Link Gate ----
+// ---- PIN / Magic Link / Staff Helper Gate ----
 async function unlockWithPin(pin) {
   pastorPin = pin;
   await api('/api/church/' + STATE.church.slug + '/verify-pin', { method: 'POST' });
   sessionStorage.setItem('openchurch_pin_' + STATE.church.slug, pin);
   $('pin-overlay').style.display = 'none';
 }
-if (!magicKey && pastorPin) {
+if (!magicKey && !helperKey && pastorPin) {
   unlockWithPin(pastorPin).catch(() => { pastorPin = ''; });
 }
 $('pin-form').addEventListener('submit', async (e) => {
@@ -744,6 +837,10 @@ function renderStudio() {
   $('f-proj-note').value = c.project_note || '';
   $('f-livestream').value = c.livestream_url || '';
   $('f-accent').value = c.accent_color || '';
+  if ($('f-season')) $('f-season').value = c.church_season || 'normal';
+  if ($('helper-link-box') && c.helper_token) {
+    $('helper-link-box').textContent = STATE.origin + '/manage/' + c.slug + '?helper=' + c.helper_token;
+  }
   $('f-hero-focus').value = c.hero_focus || 'center';
   $('f-google-review').value = c.google_review_url || '';
   $('f-verse-text').value = c.verse_text || '';
@@ -769,6 +866,102 @@ function renderStudio() {
   renderCandlesMod();
   renderMonthlySms();
   renderGrowPanels();
+  renderCareChecklist();
+}
+
+function renderCareChecklist() {
+  const el = $('care-checklist-items');
+  if (!el || STATE.isHelperMode) return;
+  const list = Array.isArray(STATE.careChecklist) ? STATE.careChecklist : [];
+  if (!list.length) {
+    el.innerHTML = '<p class="hint">No hospital or bereavement visits logged yet. Add a member above to track pastoral visits.</p>';
+    return;
+  }
+  el.innerHTML = list.map(item => {
+    const cleanPhone = String(item.member_phone || '').replace(/[^0-9+]/g, '');
+    const waDigits = cleanPhone.replace(/[^0-9]/g, '');
+    const waMsg = encodeURIComponent('Peace be with you ' + item.member_name + '. We are praying for you from ' + STATE.church.name + ' and checking in on how you are doing.');
+    return '<div class="list-row" style="' + (item.visited ? 'opacity:.62;' : '') + '">' +
+      '<div><strong>' + escapeAttr(item.member_name) + '</strong> <span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#f3ede2;color:#78350f">' + escapeAttr(item.category) + '</span>' +
+      (item.notes ? '<div style="font-size:12px;color:#57534e;margin-top:3px">' + escapeAttr(item.notes) + '</div>' : '') +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
+        (cleanPhone ? '<a class="btn btn-soft btn-sm" href="tel:' + cleanPhone + '">Call</a>' : '') +
+        (waDigits ? '<a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits + '?text=' + waMsg + '">WhatsApp</a>' : '') +
+        '<button type="button" class="btn btn-soft btn-sm" onclick="toggleCareVisit(\'' + escapeAttr(item.id) + '\')">' + (item.visited ? '✓ Visited' : 'Mark Visited') + '</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="deleteCareVisit(\'' + escapeAttr(item.id) + '\')">Remove</button>' +
+      '</div></div></div>';
+  }).join('');
+}
+
+window.toggleCareVisit = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/care-list/' + encodeURIComponent(id), { method: 'PATCH' });
+    STATE.careChecklist = res.careChecklist;
+    renderCareChecklist();
+    toast('Care visit status updated');
+  } catch (err) { toast(err.message); }
+};
+
+window.deleteCareVisit = async function(id) {
+  try {
+    const res = await api('/api/church/' + STATE.church.slug + '/care-list/' + encodeURIComponent(id), { method: 'DELETE' });
+    STATE.careChecklist = res.careChecklist;
+    renderCareChecklist();
+    toast('Care visit removed');
+  } catch (err) { toast(err.message); }
+};
+
+const careCheckForm = $('care-check-form');
+if (careCheckForm) {
+  careCheckForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api('/api/church/' + STATE.church.slug + '/care-list', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          member_name: $('cc-name').value.trim(),
+          member_phone: $('cc-phone').value.trim(),
+          category: $('cc-cat').value,
+          notes: $('cc-notes').value.trim()
+        })
+      });
+      STATE.careChecklist = res.careChecklist;
+      careCheckForm.reset();
+      renderCareChecklist();
+      toast('Added to Hospital & Bereavement Care List');
+    } catch (err) { toast(err.message); }
+  });
+}
+
+if ($('copy-helper-btn')) {
+  $('copy-helper-btn').addEventListener('click', () => {
+    const txt = $('helper-link-box').textContent || '';
+    if (navigator.clipboard && txt) navigator.clipboard.writeText(txt).then(() => toast('Staff App link copied!'));
+  });
+}
+
+if ($('rotate-helper-btn')) {
+  $('rotate-helper-btn').addEventListener('click', async () => {
+    try {
+      const res = await api('/api/church/' + STATE.church.slug + '/helper-token', { method: 'POST' });
+      STATE.church.helper_token = res.helper_token;
+      renderStudio();
+      toast('Old Staff App link revoked & new link generated!');
+    } catch (err) { toast(err.message); }
+  });
+}
+
+if ($('send-ty-wa-btn')) {
+  $('send-ty-wa-btn').addEventListener('click', () => {
+    const name = ($('ty-name').value || 'Dear Friend').trim();
+    const phone = ($('ty-phone').value || '').replace(/[^0-9]/g, '');
+    const amt = ($('ty-amount').value || '').trim();
+    const proj = ($('ty-project').value || STATE.church.project_title || 'our church ministry').trim();
+    const msg = 'Dear ' + name + ', thank you so much for your generous gift' + (amt ? ' of ' + amt : '') + ' toward ' + proj + ' at ' + STATE.church.name + '. May the Lord bless you and your family abundantly! — ' + STATE.church.name + ', ' + STATE.church.city;
+    const url = (phone ? 'https://wa.me/' + phone : 'https://wa.me/') + '?text=' + encodeURIComponent(msg);
+    window.open(url, '_blank', 'noopener');
+  });
 }
 
 function renderMinistriesEditor() {
@@ -1301,6 +1494,7 @@ $('save-style-btn').addEventListener('click', async () => {
       body: JSON.stringify({
         template: STATE.church.template,
         accent_color: $('f-accent').value.trim(),
+        church_season: $('f-season') ? $('f-season').value : 'normal',
         show_candles: $('f-show-candles').checked,
         show_giving: $('f-show-giving').checked,
         show_livestream: $('f-show-livestream').checked
