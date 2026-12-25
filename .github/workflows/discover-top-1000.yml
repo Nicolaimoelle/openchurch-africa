@@ -1,0 +1,25 @@
+name: Discover Top 1000 African Church Leads (OSM)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run 26-city English-speaking Africa OSM church discovery
+        run: node scripts/discover-top-1000-osm.mjs
+      - name: Commit discovered Top 1000 leads
+        run: |
+          git config user.name "OpenChurch Discovery Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/top-1000-africa-church-leads.csv data/top-1000-africa-church-leads.json data/top-1000-summary.json
+          git diff --cached --quiet || git commit -m "data: discover and score top 1,000 website-free African church leads (26 cities)"
+          git push origin main
