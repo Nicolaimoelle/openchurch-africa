@@ -1,0 +1,80 @@
+{
+  "nation": "Ghana",
+  "generated_at": "2026-12-25T11:31:27.910Z",
+  "total_raw_scanned": 4306,
+  "total_website_free_churches": 2528,
+  "no_website_count": 2528,
+  "social_only_count": 0,
+  "with_verified_phone": 66,
+  "by_region": {
+    "Greater Accra & Tema": 810,
+    "Ashanti (Kumasi & Region)": 332,
+    "Central & Western (Cape Coast / Takoradi)": 347,
+    "Eastern & Volta": 695,
+    "Brong-Ahafo / Bono": 167,
+    "Northern, Upper East & Upper West (Tamale / Bolgatanga)": 177
+  },
+  "seed_file": "data/seed-ghana.json",
+  "sample_phone_ready": [
+    {
+      "name": "Charismatic Living Fire Church (CLFC)",
+      "city": "Greater Accra & Tema",
+      "phone": "+233 27 426 8639",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "St. Peter Catholic Church, Ngleshie Amanfro",
+      "city": "Greater Accra & Tema",
+      "phone": "+233302860725",
+      "denomination": "Roman Catholic"
+    },
+    {
+      "name": "Cross Gates Ministries",
+      "city": "Accra",
+      "phone": "0244494525",
+      "denomination": "Evangelical"
+    },
+    {
+      "name": "Faith and Hope Chapel International",
+      "city": "Accra",
+      "phone": "0276937658",
+      "denomination": "Evangelical"
+    },
+    {
+      "name": "God's Ministry International Mega Church",
+      "city": "Accra",
+      "phone": "0249212080",
+      "denomination": "Evangelical"
+    },
+    {
+      "name": "Jesus Demonstration Ministry International",
+      "city": "Accra",
+      "phone": "0246187572",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "KVCCI",
+      "city": "Accra",
+      "phone": "0246113558",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "Power Mission Chapel International",
+      "city": "Accra",
+      "phone": "+233244958985",
+      "denomination": "Pentecostal"
+    },
+    {
+      "name": "Saints Peter And Paul Catholic Church",
+      "city": "Tema",
+      "phone": "+233202177302,+233546301914",
+      "denomination": "Roman Catholic"
+    },
+    {
+      "name": "St. Peter's Anglican Church",
+      "city": "Central & Western",
+      "phone": "+233546617991",
+      "denomination": "Anglican"
+    }
+  ]
+}
