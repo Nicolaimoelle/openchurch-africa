@@ -75,7 +75,8 @@ export function renderChurchLiteHtml(
   canonicalUrl: string,
   candles: PrayerCandle[] = [],
   candleJustLit = false,
-  notices: ChurchNotice[] = []
+  notices: ChurchNotice[] = [],
+  customBlocks: Array<{ title: string; badge?: string; body: string }> = []
 ): string {
   const services = parseServices(church.services_json);
   const telHref = cleanTelHref(church.phone);
@@ -157,6 +158,7 @@ ${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` :
 <p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (Lite View · Updated ${escapeHtml(updatedText)})</p>
 ${church.announcement ? `<div class="box"><b>THIS WEEK:</b><br>${escapeHtml(church.announcement)}</div>` : ''}
 ${noticesHtml}
+${customBlocks.length > 0 ? customBlocks.slice(0, 6).map((b) => `<hr><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.body)}</p>`).join('') : ''}
 <h2>SERVICE TIMES</h2>
 <ul>${servicesHtml}</ul>
 <h2>HOW TO FIND US</h2>
@@ -167,7 +169,7 @@ ${givingHtml}
 ${liveHtml}
 <hr>
 <p class="foot">Images skipped to save mobile data.<br>
-<a href="${escapeHtml(canonicalUrl)}?lite=0">Full Smartphone View</a> | <a href="/c/${escapeHtml(church.slug)}/poster">Print A4 Poster</a> | <a href="/manage/${escapeHtml(church.slug)}">Pastor Update</a></p>
+<a href="${escapeHtml(canonicalUrl)}?lite=0">Full Smartphone View</a> | <a href="/c/${escapeHtml(church.slug)}/resources">Hymns &amp; Lessons</a> | <a href="/c/${escapeHtml(church.slug)}/poster">Print A4 Poster</a> | <a href="/manage/${escapeHtml(church.slug)}">Pastor Login</a></p>
 </body>
 </html>`;
 }

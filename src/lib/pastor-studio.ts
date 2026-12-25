@@ -279,6 +279,7 @@ textarea{min-height:76px;resize:vertical}
 
   <nav class="tabs">
     <button class="tab active" data-panel="voice">Voice Update</button>
+    <button class="tab" data-panel="dream">Dream Builder (AI)</button>
     <button class="tab" data-panel="grow">Reviews, Sermons &amp; Care</button>
     <button class="tab" data-panel="notices">Monthly Notices</button>
     <button class="tab" data-panel="photos">Photos &amp; Logo</button>
@@ -328,6 +329,41 @@ textarea{min-height:76px;resize:vertical}
         <button id="audio-del-btn" type="button" class="btn btn-danger" style="display:none">Remove Voice Note</button>
       </div>
       <div id="audio-status" class="hint" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- PANEL: DREAM-CASE AI CHURCH BUILDER (Free Self-Build Tool) -->
+  <section id="panel-dream" class="panel">
+    <div class="card">
+      <h2>Dream-Case AI Church Builder (100% Free)</h2>
+      <p class="hint">Write down your dream-case vision for your church website in plain English — service times, youth programs, revival conferences, school-fees welfare drives, or brand-new website sections. Our free AI builds it live for both Smartphones and Old Nokia phones in 1 tap.</p>
+      <label class="lbl" for="dream-input">Describe Your Dream Church Feature or Update</label>
+      <textarea id="dream-input" rows="4" placeholder="Example: We want a warm welcome for university students and families, Sunday worship at 8:30 AM and 10:30 AM, a Youth Choir every Saturday at 4 PM, a Community School Fees Fund with a goal of 50,000, and a special website section for our Women's Prayer Fellowship."></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        <button type="button" class="btn btn-soft btn-sm" style="width:auto" data-dream-preset="We are preparing for a 3-day Easter Revival Conference starting Friday at 6 PM. Set the Easter season banner, invite families and neighbours, add a Youth Choir practice Saturday 4 PM, and add a custom section explaining our Easter Resurrection Service and community fellowship meal.">Preset: Easter Revival</button>
+        <button type="button" class="btn btn-soft btn-sm" style="width:auto" data-dream-preset="Add a Community School Fees Welfare Drive with goal 50000 to help 10 children in our parish, add a Women's Fellowship every Thursday at 5 PM, and create a custom website section introducing our Widows and Orphans Care Ministry.">Preset: Welfare &amp; Ministries</button>
+        <button type="button" class="btn btn-soft btn-sm" style="width:auto" data-dream-preset="Set our church season to 21-Day Fasting &amp; Prayer, post a notice for daily 6 AM morning prayer, and add a custom section explaining how families can join our Home Cell Bible Study groups across town.">Preset: 21-Day Fasting</button>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <button type="button" id="dream-preview-btn" class="btn btn-primary">1. Preview My Dream Build (Free AI)</button>
+        <button type="button" id="dream-apply-btn" class="btn btn-green" style="display:none">2. Build &amp; Publish Live Now</button>
+      </div>
+      <div id="dream-preview-box" style="display:none;margin-top:14px;background:#faf9f6;border:1px solid #d6c8b0;border-radius:12px;padding:12px;font-size:13px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Custom Website Sections (Smartphone &amp; Old Nokia)</h2>
+      <p class="hint">Any section created by the Dream Builder — or added below — appears automatically on both your Modern Smartphone Website and Old Nokia Lite Website.</p>
+      <form id="os-custom-blocks-form">
+        <div class="row2">
+          <div><label class="lbl" for="cb-title">Section Title</label><input id="cb-title" type="text" required placeholder="e.g. Community Food &amp; School Fees Program"></div>
+          <div><label class="lbl" for="cb-badge">Short Label</label><input id="cb-badge" type="text" value="Church Feature" placeholder="e.g. Outreach / Youth / Vision"></div>
+        </div>
+        <label class="lbl" for="cb-body">Section Text</label>
+        <textarea id="cb-body" rows="2" required placeholder="Write 2-3 clear sentences for your congregation and visitors..."></textarea>
+        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:10px;width:auto">Add Custom Section to Website</button>
+      </form>
+      <div id="os-custom-blocks-list" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -2570,6 +2606,118 @@ renderStudio();
     availability: $('rs-avail').value.trim(),
     contact_phone: $('rs-phone').value.trim()
   }));
+
+  // 5. Dream-Case AI Church Builder + Custom Website Sections
+  function renderCustomBlocks(items) {
+    const box = $('os-custom-blocks-list');
+    if (!box) return;
+    const list = items || [];
+    box.innerHTML = list.length ? list.map((b) =>
+      '<div class="list-row"><div><strong>' + esc(b.title) + '</strong> <span style="font-size:11px;color:#78350f;background:#f3ede2;padding:2px 7px;border-radius:999px">' + esc(b.badge || 'Church Feature') + '</span>' +
+      '<div style="font-size:12px;color:#57534e;margin-top:3px">' + esc(b.body) + '</div></div>' +
+      delBtn('custom-blocks', b.id) + '</div>'
+    ).join('') : '<p class="hint">No custom sections yet. Describe your dream feature above or add one manually.</p>';
+  }
+
+  async function loadCustomBlocks() {
+    try {
+      const res = await api('/api/church/' + encodeURIComponent(slug) + '/os/custom-blocks');
+      renderCustomBlocks(res.items || []);
+    } catch (_) {}
+  }
+
+  const origRenderOs = renderOsModule;
+  renderOsModule = function(mod, items) {
+    if (mod === 'custom-blocks') return renderCustomBlocks(items);
+    return origRenderOs(mod, items);
+  };
+
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.getAttribute('data-panel') === 'dream') loadCustomBlocks();
+    });
+  });
+
+  bindOsForm('os-custom-blocks-form', 'custom-blocks', () => ({
+    title: $('cb-title').value.trim(),
+    badge: $('cb-badge').value.trim() || 'Church Feature',
+    body: $('cb-body').value.trim()
+  }));
+
+  document.querySelectorAll('[data-dream-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if ($('dream-input')) $('dream-input').value = btn.getAttribute('data-dream-preset') || '';
+    });
+  });
+
+  let lastDreamPlan = null;
+  const previewBtn = $('dream-preview-btn');
+  const applyBtn = $('dream-apply-btn');
+  const previewBox = $('dream-preview-box');
+
+  if (previewBtn && applyBtn && previewBox) {
+    previewBtn.addEventListener('click', async () => {
+      const dreamText = ($('dream-input') && $('dream-input').value || '').trim();
+      if (!dreamText) { toast('Write your dream-case vision first!'); return; }
+      previewBtn.disabled = true;
+      previewBtn.textContent = 'Building Your Dream Plan...';
+      try {
+        const res = await api('/api/church/' + encodeURIComponent(slug) + '/dream-build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dreamText, mode: 'preview' })
+        });
+        const p = res.plan;
+        lastDreamPlan = p;
+        const lines = [];
+        if (p.church_season) lines.push('<li><strong>Church Season Banner:</strong> ' + esc(p.church_season) + '</li>');
+        if (p.local_greeting) lines.push('<li><strong>Greeting:</strong> ' + esc(p.local_greeting) + '</li>');
+        if (p.welcome_text) lines.push('<li><strong>Welcome Message:</strong> ' + esc(p.welcome_text) + '</li>');
+        if (p.announcement) lines.push('<li><strong>Announcement:</strong> ' + esc(p.announcement) + '</li>');
+        if (p.services && p.services.length) lines.push('<li><strong>Service Times:</strong> ' + p.services.map((s) => esc(s.day + ' ' + s.time)).join(' · ') + '</li>');
+        if (p.ministries && p.ministries.length) lines.push('<li><strong>Ministries:</strong> ' + p.ministries.map((m) => esc(m.name)).join(', ') + '</li>');
+        if (p.notices && p.notices.length) lines.push('<li><strong>Monthly Notices:</strong> ' + p.notices.map((n) => esc(n.title)).join(', ') + '</li>');
+        if (p.welfare_drives && p.welfare_drives.length) lines.push('<li><strong>Welfare Drives:</strong> ' + p.welfare_drives.map((w) => esc(w.title)).join(', ') + '</li>');
+        if (p.custom_blocks && p.custom_blocks.length) lines.push('<li><strong>New Custom Website Sections:</strong> ' + p.custom_blocks.map((b) => esc(b.title)).join(', ') + '</li>');
+        previewBox.innerHTML =
+          '<div style="font-weight:700;color:#78350f;margin-bottom:6px">' + esc(p.summary) + (p.used_ai ? ' (AI Built)' : '') + '</div>' +
+          '<ul style="margin:0 0 4px 18px;padding:0;line-height:1.55">' + (lines.join('') || '<li>Ready to apply your custom update.</li>') + '</ul>';
+        previewBox.style.display = 'block';
+        applyBtn.style.display = 'inline-flex';
+        toast('Dream build preview ready — tap Build & Publish Live!');
+      } catch (err) {
+        toast(err.message || 'Could not generate preview');
+      } finally {
+        previewBtn.disabled = false;
+        previewBtn.textContent = '1. Preview My Dream Build (Free AI)';
+      }
+    });
+
+    applyBtn.addEventListener('click', async () => {
+      if (!lastDreamPlan) return;
+      applyBtn.disabled = true;
+      applyBtn.textContent = 'Publishing Live...';
+      try {
+        const res = await api('/api/church/' + encodeURIComponent(slug) + '/dream-build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'apply', plan: lastDreamPlan })
+        });
+        if (res.church) Object.assign(STATE.church, res.church);
+        renderStudio();
+        await loadCustomBlocks();
+        previewBox.innerHTML = '<div style="font-weight:700;color:#166534">Built &amp; Published Live! ' + esc((res.applied || []).join(' · ')) + '</div>';
+        applyBtn.style.display = 'none';
+        lastDreamPlan = null;
+        toast('Your dream church updates are now LIVE on Smartphone & Old Nokia!');
+      } catch (err) {
+        toast(err.message || 'Could not apply dream build');
+      } finally {
+        applyBtn.disabled = false;
+        applyBtn.textContent = '2. Build & Publish Live Now';
+      }
+    });
+  }
 })();
 </script>
 </body>

@@ -93,7 +93,8 @@ export async function handleChurchOsApi(
     rsvps: 'church_rsvps',
     'sermon-drafts': 'church_sermon_drafts',
     hymns: 'church_hymns',
-    'resource-shares': 'church_resource_shares'
+    'resource-shares': 'church_resource_shares',
+    'custom-blocks': 'church_custom_blocks'
   };
 
   const table = TABLE_MAP[moduleName];
@@ -243,6 +244,13 @@ export async function handleChurchOsApi(
         String(b.availability || 'Available to borrow').slice(0, 60),
         String(b.contact_phone || church.phone || '').slice(0, 40)
       ).run();
+    } else if (moduleName === 'custom-blocks') {
+      const title = String(b.title || '').trim().slice(0, 80);
+      const body = String(b.body || '').trim().slice(0, 500);
+      if (!title || !body) return json({ error: 'Section title and content are required' }, 400);
+      await env.DB.prepare(
+        'INSERT INTO church_custom_blocks (id, church_slug, title, badge, body) VALUES (?, ?, ?, ?, ?)'
+      ).bind(id, slug, title, String(b.badge || 'Church Feature').trim().slice(0, 36), body).run();
     }
 
     const rows = await env.DB.prepare(`SELECT * FROM ${table} WHERE church_slug = ? ORDER BY created_at DESC LIMIT 100`).bind(slug).all();

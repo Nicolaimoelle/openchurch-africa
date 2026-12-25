@@ -1,13 +1,13 @@
-var gt=Object.defineProperty;var p=(e,a)=>gt(e,"name",{value:a,configurable:!0});var ht=/nokia|kaios|opera mini|operamini|ucbrowser|ucweb|blackberry|symbian|series40|s40|midp|cldc|wap|netfront|obigo|dorado|maui/i;function pe(e,a){let r=a.searchParams.get("lite");if(r==="1"||r==="true")return!0;if(r==="0"||r==="false")return!1;let n=e.headers.get("user-agent")||"";return ht.test(n)}p(pe,"isLiteRequest");function t(e){return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}p(t,"escapeHtml");function q(e){let a=String(e||"").trim();return a&&/^https?:\/\//i.test(a)?a:""}p(q,"sanitizeUrl");function j(e){try{let a=JSON.parse(e);return Array.isArray(a)?a.filter(r=>r&&typeof r.day=="string"&&typeof r.time=="string").map(r=>({day:r.day.trim(),time:r.time.trim()})).filter(r=>r.day.length>0&&r.time.length>0):[]}catch{return[]}}p(j,"parseServices");function me(e){return String(e||"").replace(/[^\d+]/g,"")}p(me,"cleanTelHref");function Pe(e,a){let r=String(e||"").replace(/\D/g,"");if(!r)return"";let n=encodeURIComponent(`Hello ${a}, I found your church website and would like to connect.`);return`https://wa.me/${r}?text=${n}`}p(Pe,"cleanWhatsAppHref");function ie(e){let a=new Date(e||Date.now());return Number.isNaN(a.getTime())?"Recently updated":a.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}p(ie,"formatLastUpdated");function ne(e){let a=j(e.services_json),r=a[0]?` ${a[0].day}: ${a[0].time}.`:"",n=e.area?` Loc: ${e.area}.`:"",d=e.phone?` Call ${e.phone}`:"",f=e.announcement?` ${e.announcement}`:"",g=`${e.name}:${f}${r}${n}${d}`.replace(/\s+/g," ").trim();return g.length<=160?g:`${g.slice(0,157)}...`}p(ne,"buildSmsBulletin");function se(e,a){if(a.length===0)return[ne(e)];let r=a.slice(0,6).map(k=>{let S=k.event_date?` (${k.event_date})`:"",u=k.body?` - ${k.body}`:"";return`${k.title}${S}${u}`.replace(/\s+/g," ").trim()}),n=`${e.name} Monthly Notices: ${r.join(" | ")}`;if(n.length<=160)return[n];let d=[],f=`${e.name} Notices:`;for(let k of r){let S=`${f} ${k};`;S.length<=152?f=S:(f.length>`${e.name} Notices:`.length&&d.push(f.trim()),f=`${e.name}: ${k};`.slice(0,152))}f.trim()&&d.push(f.trim());let g=d.length;return d.map((k,S)=>g>1?`(${S+1}/${g}) ${k}`.slice(0,160):k.slice(0,160))}p(se,"buildMonthlySmsBroadcast");function _e(e){let a=String(e||"").trim().toLowerCase();return a.includes("kenya")||a.includes("uganda")||a.includes("tanzania")||a.includes("ethiopia")?3:a.includes("south africa")||a.includes("zambia")||a.includes("zimbabwe")||a.includes("malawi")||a.includes("rwanda")||a.includes("botswana")||a.includes("namibia")?2:a.includes("nigeria")||a.includes("cameroon")?1:a.includes("ghana")||a.includes("sierra leone")||a.includes("liberia")||a.includes("gambia")?0:3}p(_e,"getCountryUtcOffsetHours");function Re(e,a=[]){let r=j(e.services_json),n=/adventist|sda/i.test(`${e.denomination} ${e.name}`),d=n?6:0,f=n?"Sabbath Worship":"Sunday Worship",g=`${e.name} \u2014 ${f}`,k=e.directions||e.area||`${e.city}, ${e.country}`,S=[e.announcement,r.length>0?`Services: ${r.map(N=>`${N.day} ${N.time}`).join(", ")}`:"",e.phone?`Phone: ${e.phone}`:""].filter(Boolean).join("\\n"),u=_e(e.country),x=Math.max(0,9-u),A=new Date,b=(d-A.getUTCDay()+7)%7||7,_=new Date(Date.UTC(A.getUTCFullYear(),A.getUTCMonth(),A.getUTCDate()+b,x,0,0)),D=new Date(_.getTime()+7200*1e3),T=p(N=>N.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"),"fmt"),L=p(N=>String(N||"").replace(/[\r\n]+/g," ").replace(/([,;])/g,"\\$1"),"cleanIcs"),B=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//OpenChurch Africa//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH",`X-WR-CALNAME:${L(e.name)}`,"BEGIN:VEVENT",`UID:${e.slug}-weekly-worship@openchurch-africa`,`DTSTAMP:${T(A)}`,`DTSTART:${T(_)}`,`DTEND:${T(D)}`,`RRULE:FREQ=WEEKLY;BYDAY=${n?"SA":"SU"}`,`SUMMARY:${L(g)}`,`LOCATION:${L(k)}`,`DESCRIPTION:${S.replace(/[\r\n]+/g," ")}`,"BEGIN:VALARM","TRIGGER:-PT24H","ACTION:DISPLAY",`DESCRIPTION:Tomorrow: ${L(g)}`,"END:VALARM","BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY",`DESCRIPTION:In 2 hours: ${L(g)}`,"END:VALARM","END:VEVENT"];for(let N=0;N<Math.min(a.length,12);N++){let z=a[N],M=z.event_date?new Date(z.event_date):null,o=M&&!isNaN(M.getTime())?new Date(Date.UTC(M.getUTCFullYear(),M.getUTCMonth(),M.getUTCDate(),x,0,0)):new Date(_.getTime()+(N+1)*7*24*60*60*1e3),l=new Date(o.getTime()+7200*1e3);B.push("BEGIN:VEVENT",`UID:${e.slug}-notice-${z.id}@openchurch-africa`,`DTSTAMP:${T(A)}`,`DTSTART:${T(o)}`,`DTEND:${T(l)}`,`SUMMARY:${L(`${e.name}: ${z.title}`)}`,`LOCATION:${L(k)}`,`DESCRIPTION:${L(z.body||z.event_date||z.month_label||e.name)}`,"BEGIN:VALARM","TRIGGER:-PT24H","ACTION:DISPLAY",`DESCRIPTION:Reminder: ${L(z.title)}`,"END:VALARM","END:VEVENT")}return B.push("END:VCALENDAR"),B.join(`\r
-`)}p(Re,"buildSundayIcs");function Me(e,a){let r=e.trim(),n=a.map(_=>({..._})),d=[],f=p((_,D,T)=>{let L=n.findIndex(B=>_.test(B.day));L>=0?n[L].time=T:n.push({day:D,time:T})},"upsertService"),g=p((_,D)=>{let T=_.trim().toUpperCase().replace(/\s+/g," ");return T.includes("AM")||T.includes("PM")?T:`${T} ${D}`},"normalizeTime"),k=r.match(/(?:sunday|next\s+mass|\bmass\b)[^0-9]{0,30}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);if(k){let _=g(k[1],"AM");f(/sunday|mass/i,"Sunday Service",_),d.push(`Sunday Service \u2192 ${_}`)}let S=r.match(/(?:wednesday|midweek|prayer)[^0-9]{0,25}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);if(S){let _=g(S[1],"PM");f(/wednesday|prayer|midweek/i,"Wednesday Prayer",_),d.push(`Wednesday Prayer \u2192 ${_}`)}let u=r.match(/(?:saturday|youth|choir)[^0-9]{0,25}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);if(u){let _=g(u[1],"PM");f(/saturday|youth|choir/i,"Saturday Youth & Choir",_),d.push(`Saturday Youth & Choir \u2192 ${_}`)}let m,x=r.match(/paybill\s*(?:number|is|to)?\s*(\d{5,8})/i);x&&(m=x[1],d.push(`M-Pesa Paybill \u2192 ${m}`));let A,b=r.match(/account\s+(?:name\s+)?(?:is\s+|to\s+)?([a-z0-9\s-]{2,28})/i);return b&&(A=b[1].split(/[.,;!?]/)[0].trim().toUpperCase().replace(/\s+/g,"-"),d.push(`M-Pesa Account \u2192 ${A}`)),d.unshift("Weekly announcement updated"),{announcement:r,services:n,mpesa_paybill:m,mpesa_account:A,summary:d}}p(Me,"parsePastorVoiceCommand");function Le(e){if(!e)return[];try{let a=JSON.parse(e);return Array.isArray(a)?a.filter(r=>r&&typeof r.name=="string"&&r.name.trim()).map(r=>({name:String(r.name).trim().slice(0,60),schedule:String(r.schedule||"").trim().slice(0,60),description:String(r.description||"").trim().slice(0,180)})).slice(0,10):[]}catch{return[]}}p(Le,"parseMinistries");function Ee(e){let a=q(e.google_review_url||"");return a||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.name}, ${e.city}, ${e.country}`)}`}p(Ee,"buildGoogleReviewUrl");function ue(e,a){let r=Ee(e);return`Thank you for worshipping with ${e.name} in ${e.city}! If our church blessed you or your family, a quick Google review helps neighbours and newcomers find us: ${r} \u2014 God bless you! (${a}/c/${e.slug})`}p(ue,"buildReviewInviteMessage");function Ne(e,a){let r=p(f=>(f||"").replace(/[\r\n,;]/g," ").trim(),"esc"),n=e.short_code>0?`${a}/${e.short_code}`:`${a}/c/${e.slug}`;return`${["BEGIN:VCARD","VERSION:3.0",`FN:${r(e.name)}`,`ORG:${r(e.name)}`,e.phone?`TEL;TYPE=CELL,VOICE:${r(e.phone)}`:"",`ADR;TYPE=WORK:;;${r(e.area||e.directions)};${r(e.city)};;;${r(e.country)}`,`URL:${n}`,`NOTE:Sunday worship & Monthly Village Noticeboard at ${n}`,"END:VCARD"].filter(Boolean).join(`\r
+var xt=Object.defineProperty;var h=(e,t)=>xt(e,"name",{value:t,configurable:!0});var wt=/nokia|kaios|opera mini|operamini|ucbrowser|ucweb|blackberry|symbian|series40|s40|midp|cldc|wap|netfront|obigo|dorado|maui/i;function ue(e,t){let r=t.searchParams.get("lite");if(r==="1"||r==="true")return!0;if(r==="0"||r==="false")return!1;let o=e.headers.get("user-agent")||"";return wt.test(o)}h(ue,"isLiteRequest");function a(e){return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}h(a,"escapeHtml");function J(e){let t=String(e||"").trim();return t&&/^https?:\/\//i.test(t)?t:""}h(J,"sanitizeUrl");function V(e){try{let t=JSON.parse(e);return Array.isArray(t)?t.filter(r=>r&&typeof r.day=="string"&&typeof r.time=="string").map(r=>({day:r.day.trim(),time:r.time.trim()})).filter(r=>r.day.length>0&&r.time.length>0):[]}catch{return[]}}h(V,"parseServices");function he(e){return String(e||"").replace(/[^\d+]/g,"")}h(he,"cleanTelHref");function Oe(e,t){let r=String(e||"").replace(/\D/g,"");if(!r)return"";let o=encodeURIComponent(`Hello ${t}, I found your church website and would like to connect.`);return`https://wa.me/${r}?text=${o}`}h(Oe,"cleanWhatsAppHref");function se(e){let t=new Date(e||Date.now());return Number.isNaN(t.getTime())?"Recently updated":t.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}h(se,"formatLastUpdated");function le(e){let t=V(e.services_json),r=t[0]?` ${t[0].day}: ${t[0].time}.`:"",o=e.area?` Loc: ${e.area}.`:"",l=e.phone?` Call ${e.phone}`:"",g=e.announcement?` ${e.announcement}`:"",u=`${e.name}:${g}${r}${o}${l}`.replace(/\s+/g," ").trim();return u.length<=160?u:`${u.slice(0,157)}...`}h(le,"buildSmsBulletin");function ce(e,t){if(t.length===0)return[le(e)];let r=t.slice(0,6).map(x=>{let k=x.event_date?` (${x.event_date})`:"",d=x.body?` - ${x.body}`:"";return`${x.title}${k}${d}`.replace(/\s+/g," ").trim()}),o=`${e.name} Monthly Notices: ${r.join(" | ")}`;if(o.length<=160)return[o];let l=[],g=`${e.name} Notices:`;for(let x of r){let k=`${g} ${x};`;k.length<=152?g=k:(g.length>`${e.name} Notices:`.length&&l.push(g.trim()),g=`${e.name}: ${x};`.slice(0,152))}g.trim()&&l.push(g.trim());let u=l.length;return l.map((x,k)=>u>1?`(${k+1}/${u}) ${x}`.slice(0,160):x.slice(0,160))}h(ce,"buildMonthlySmsBroadcast");function $e(e){let t=String(e||"").trim().toLowerCase();return t.includes("kenya")||t.includes("uganda")||t.includes("tanzania")||t.includes("ethiopia")?3:t.includes("south africa")||t.includes("zambia")||t.includes("zimbabwe")||t.includes("malawi")||t.includes("rwanda")||t.includes("botswana")||t.includes("namibia")?2:t.includes("nigeria")||t.includes("cameroon")?1:t.includes("ghana")||t.includes("sierra leone")||t.includes("liberia")||t.includes("gambia")?0:3}h($e,"getCountryUtcOffsetHours");function Ie(e,t=[]){let r=V(e.services_json),o=/adventist|sda/i.test(`${e.denomination} ${e.name}`),l=o?6:0,g=o?"Sabbath Worship":"Sunday Worship",u=`${e.name} \u2014 ${g}`,x=e.directions||e.area||`${e.city}, ${e.country}`,k=[e.announcement,r.length>0?`Services: ${r.map(N=>`${N.day} ${N.time}`).join(", ")}`:"",e.phone?`Phone: ${e.phone}`:""].filter(Boolean).join("\\n"),d=$e(e.country),b=Math.max(0,9-d),A=new Date,y=(l-A.getUTCDay()+7)%7||7,_=new Date(Date.UTC(A.getUTCFullYear(),A.getUTCMonth(),A.getUTCDate()+y,b,0,0)),B=new Date(_.getTime()+7200*1e3),T=h(N=>N.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"),"fmt"),M=h(N=>String(N||"").replace(/[\r\n]+/g," ").replace(/([,;])/g,"\\$1"),"cleanIcs"),W=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//OpenChurch Africa//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH",`X-WR-CALNAME:${M(e.name)}`,"BEGIN:VEVENT",`UID:${e.slug}-weekly-worship@openchurch-africa`,`DTSTAMP:${T(A)}`,`DTSTART:${T(_)}`,`DTEND:${T(B)}`,`RRULE:FREQ=WEEKLY;BYDAY=${o?"SA":"SU"}`,`SUMMARY:${M(u)}`,`LOCATION:${M(x)}`,`DESCRIPTION:${k.replace(/[\r\n]+/g," ")}`,"BEGIN:VALARM","TRIGGER:-PT24H","ACTION:DISPLAY",`DESCRIPTION:Tomorrow: ${M(u)}`,"END:VALARM","BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY",`DESCRIPTION:In 2 hours: ${M(u)}`,"END:VALARM","END:VEVENT"];for(let N=0;N<Math.min(t.length,12);N++){let j=t[N],F=j.event_date?new Date(j.event_date):null,R=F&&!isNaN(F.getTime())?new Date(Date.UTC(F.getUTCFullYear(),F.getUTCMonth(),F.getUTCDate(),b,0,0)):new Date(_.getTime()+(N+1)*7*24*60*60*1e3),i=new Date(R.getTime()+7200*1e3);W.push("BEGIN:VEVENT",`UID:${e.slug}-notice-${j.id}@openchurch-africa`,`DTSTAMP:${T(A)}`,`DTSTART:${T(R)}`,`DTEND:${T(i)}`,`SUMMARY:${M(`${e.name}: ${j.title}`)}`,`LOCATION:${M(x)}`,`DESCRIPTION:${M(j.body||j.event_date||j.month_label||e.name)}`,"BEGIN:VALARM","TRIGGER:-PT24H","ACTION:DISPLAY",`DESCRIPTION:Reminder: ${M(j.title)}`,"END:VALARM","END:VEVENT")}return W.push("END:VCALENDAR"),W.join(`\r
+`)}h(Ie,"buildSundayIcs");function Be(e,t){let r=e.trim(),o=t.map(_=>({..._})),l=[],g=h((_,B,T)=>{let M=o.findIndex(W=>_.test(W.day));M>=0?o[M].time=T:o.push({day:B,time:T})},"upsertService"),u=h((_,B)=>{let T=_.trim().toUpperCase().replace(/\s+/g," ");return T.includes("AM")||T.includes("PM")?T:`${T} ${B}`},"normalizeTime"),x=r.match(/(?:sunday|next\s+mass|\bmass\b)[^0-9]{0,30}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);if(x){let _=u(x[1],"AM");g(/sunday|mass/i,"Sunday Service",_),l.push(`Sunday Service \u2192 ${_}`)}let k=r.match(/(?:wednesday|midweek|prayer)[^0-9]{0,25}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);if(k){let _=u(k[1],"PM");g(/wednesday|prayer|midweek/i,"Wednesday Prayer",_),l.push(`Wednesday Prayer \u2192 ${_}`)}let d=r.match(/(?:saturday|youth|choir)[^0-9]{0,25}(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);if(d){let _=u(d[1],"PM");g(/saturday|youth|choir/i,"Saturday Youth & Choir",_),l.push(`Saturday Youth & Choir \u2192 ${_}`)}let p,b=r.match(/paybill\s*(?:number|is|to)?\s*(\d{5,8})/i);b&&(p=b[1],l.push(`M-Pesa Paybill \u2192 ${p}`));let A,y=r.match(/account\s+(?:name\s+)?(?:is\s+|to\s+)?([a-z0-9\s-]{2,28})/i);return y&&(A=y[1].split(/[.,;!?]/)[0].trim().toUpperCase().replace(/\s+/g,"-"),l.push(`M-Pesa Account \u2192 ${A}`)),l.unshift("Weekly announcement updated"),{announcement:r,services:o,mpesa_paybill:p,mpesa_account:A,summary:l}}h(Be,"parsePastorVoiceCommand");function ze(e){if(!e)return[];try{let t=JSON.parse(e);return Array.isArray(t)?t.filter(r=>r&&typeof r.name=="string"&&r.name.trim()).map(r=>({name:String(r.name).trim().slice(0,60),schedule:String(r.schedule||"").trim().slice(0,60),description:String(r.description||"").trim().slice(0,180)})).slice(0,10):[]}catch{return[]}}h(ze,"parseMinistries");function Ce(e){let t=J(e.google_review_url||"");return t||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.name}, ${e.city}, ${e.country}`)}`}h(Ce,"buildGoogleReviewUrl");function ge(e,t){let r=Ce(e);return`Thank you for worshipping with ${e.name} in ${e.city}! If our church blessed you or your family, a quick Google review helps neighbours and newcomers find us: ${r} \u2014 God bless you! (${t}/c/${e.slug})`}h(ge,"buildReviewInviteMessage");function We(e,t){let r=h(g=>(g||"").replace(/[\r\n,;]/g," ").trim(),"esc"),o=e.short_code>0?`${t}/${e.short_code}`:`${t}/c/${e.slug}`;return`${["BEGIN:VCARD","VERSION:3.0",`FN:${r(e.name)}`,`ORG:${r(e.name)}`,e.phone?`TEL;TYPE=CELL,VOICE:${r(e.phone)}`:"",`ADR;TYPE=WORK:;;${r(e.area||e.directions)};${r(e.city)};;;${r(e.country)}`,`URL:${o}`,`NOTE:Sunday worship & Monthly Village Noticeboard at ${o}`,"END:VCARD"].filter(Boolean).join(`\r
 `)}\r
-`}p(Ne,"buildChurchVCard");var K=p((e,a)=>`<svg width="${e}" height="${e}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a}</svg>`,"base"),O={phone:p((e=16)=>K(e,'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>'),"phone"),whatsapp:p((e=16)=>K(e,'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'),"whatsapp"),mapPin:p((e=16)=>K(e,'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'),"mapPin"),calendar:p((e=16)=>K(e,'<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>'),"calendar"),candle:p((e=16)=>K(e,'<path d="M12 2c1.8 2.4 2.2 4.5 0 6.5-2.2-2-1.8-4.1 0-6.5Z"/><rect x="8.5" y="10.5" width="7" height="11.5" rx="1.5"/>'),"candle"),mic:p((e=16)=>K(e,'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>'),"mic"),megaphone:p((e=16)=>K(e,'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'),"megaphone"),sanctuary:p((e=22)=>K(e,'<path d="M12 3v4"/><path d="M10 5h4"/><path d="M5 21V11l7-4 7 4v10"/><path d="M9 21v-5a3 3 0 0 1 6 0v5"/><path d="M3 21h18"/>'),"sanctuary"),community:p((e=22)=>K(e,'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),"community"),amen:p((e=14)=>K(e,'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),"amen")};var Oe={"warm-community":{label:"Warm Community",bg:"#fbfaf7",surface:"#ffffff",surfaceWarm:"#f4efe6",accent:"#8c4427",accentDeep:"#5c2814",accentSoft:"#f9ede6",gold:"#b5893e",goldSoft:"rgba(181, 137, 62, 0.14)",ink:"#171513",inkSoft:"#49433d",muted:"#736c64",line:"rgba(23, 21, 19, 0.09)",lineStrong:"rgba(23, 21, 19, 0.18)",headerBg:"rgba(251, 250, 247, 0.88)",dark:!1},"classic-sanctuary":{label:"Classic Sanctuary",bg:"#f8f7f3",surface:"#ffffff",surfaceWarm:"#efede6",accent:"#1b365d",accentDeep:"#10223d",accentSoft:"#eaf0f7",gold:"#a67c37",goldSoft:"rgba(166, 124, 55, 0.14)",ink:"#121620",inkSoft:"#404856",muted:"#68707f",line:"rgba(18, 22, 32, 0.09)",lineStrong:"rgba(18, 22, 32, 0.18)",headerBg:"rgba(248, 247, 243, 0.88)",dark:!1},"modern-worship":{label:"Modern Worship & Youth",bg:"#0b1210",surface:"#111c18",surfaceWarm:"#16241f",accent:"#10b981",accentDeep:"#059669",accentSoft:"rgba(16, 185, 129, 0.14)",gold:"#d4a853",goldSoft:"rgba(212, 168, 83, 0.16)",ink:"#f3f7f4",inkSoft:"#c2d3c9",muted:"#8aa195",line:"rgba(255, 255, 255, 0.10)",lineStrong:"rgba(255, 255, 255, 0.20)",headerBg:"rgba(11, 18, 16, 0.86)",dark:!0}};function ft(e){let a=Oe[e.template]||Oe["warm-community"],r=/^#[0-9a-fA-F]{6}$/.test(e.accent_color||"")?e.accent_color:"";return r?{...a,accent:r,accentDeep:r}:a}p(ft,"getArchPalette");function bt(e){return e.status==="live"?'<meta name="robots" content="index, follow">':'<meta name="robots" content="noindex, nofollow">'}p(bt,"robotsMeta");function yt(e){let a=(e%5*.35).toFixed(2),r=22+e%3*5;return`<svg class="altar-candle" width="26" height="46" viewBox="0 0 26 46" aria-hidden="true">
+`}h(We,"buildChurchVCard");var Z=h((e,t)=>`<svg width="${e}" height="${e}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`,"base"),I={phone:h((e=16)=>Z(e,'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>'),"phone"),whatsapp:h((e=16)=>Z(e,'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'),"whatsapp"),mapPin:h((e=16)=>Z(e,'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'),"mapPin"),calendar:h((e=16)=>Z(e,'<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>'),"calendar"),candle:h((e=16)=>Z(e,'<path d="M12 2c1.8 2.4 2.2 4.5 0 6.5-2.2-2-1.8-4.1 0-6.5Z"/><rect x="8.5" y="10.5" width="7" height="11.5" rx="1.5"/>'),"candle"),mic:h((e=16)=>Z(e,'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>'),"mic"),megaphone:h((e=16)=>Z(e,'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'),"megaphone"),sanctuary:h((e=22)=>Z(e,'<path d="M12 3v4"/><path d="M10 5h4"/><path d="M5 21V11l7-4 7 4v10"/><path d="M9 21v-5a3 3 0 0 1 6 0v5"/><path d="M3 21h18"/>'),"sanctuary"),community:h((e=22)=>Z(e,'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),"community"),amen:h((e=14)=>Z(e,'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),"amen")};var je={"warm-community":{label:"Warm Community",bg:"#fbfaf7",surface:"#ffffff",surfaceWarm:"#f4efe6",accent:"#8c4427",accentDeep:"#5c2814",accentSoft:"#f9ede6",gold:"#b5893e",goldSoft:"rgba(181, 137, 62, 0.14)",ink:"#171513",inkSoft:"#49433d",muted:"#736c64",line:"rgba(23, 21, 19, 0.09)",lineStrong:"rgba(23, 21, 19, 0.18)",headerBg:"rgba(251, 250, 247, 0.88)",dark:!1},"classic-sanctuary":{label:"Classic Sanctuary",bg:"#f8f7f3",surface:"#ffffff",surfaceWarm:"#efede6",accent:"#1b365d",accentDeep:"#10223d",accentSoft:"#eaf0f7",gold:"#a67c37",goldSoft:"rgba(166, 124, 55, 0.14)",ink:"#121620",inkSoft:"#404856",muted:"#68707f",line:"rgba(18, 22, 32, 0.09)",lineStrong:"rgba(18, 22, 32, 0.18)",headerBg:"rgba(248, 247, 243, 0.88)",dark:!1},"modern-worship":{label:"Modern Worship & Youth",bg:"#0b1210",surface:"#111c18",surfaceWarm:"#16241f",accent:"#10b981",accentDeep:"#059669",accentSoft:"rgba(16, 185, 129, 0.14)",gold:"#d4a853",goldSoft:"rgba(212, 168, 83, 0.16)",ink:"#f3f7f4",inkSoft:"#c2d3c9",muted:"#8aa195",line:"rgba(255, 255, 255, 0.10)",lineStrong:"rgba(255, 255, 255, 0.20)",headerBg:"rgba(11, 18, 16, 0.86)",dark:!0}};function St(e){let t=je[e.template]||je["warm-community"],r=/^#[0-9a-fA-F]{6}$/.test(e.accent_color||"")?e.accent_color:"";return r?{...t,accent:r,accentDeep:r}:t}h(St,"getArchPalette");function kt(e){return e.status==="live"?'<meta name="robots" content="index, follow">':'<meta name="robots" content="noindex, nofollow">'}h(kt,"robotsMeta");function _t(e){let t=(e%5*.35).toFixed(2),r=22+e%3*5;return`<svg class="altar-candle" width="26" height="46" viewBox="0 0 26 46" aria-hidden="true">
     <ellipse cx="13" cy="11" rx="9" ry="9" fill="#fbbf24" opacity="0.24"/>
-    <path class="flame" style="animation-delay:${a}s" d="M13 3 C16 7.5, 16.5 12, 13 15.5 C9.5 12, 10 7.5, 13 3 Z" fill="#f59e0b"/>
+    <path class="flame" style="animation-delay:${t}s" d="M13 3 C16 7.5, 16.5 12, 13 15.5 C9.5 12, 10 7.5, 13 3 Z" fill="#f59e0b"/>
     <path d="M13 7.5 C14.5 10, 14.5 12.5, 13 14.5 C11.5 12.5, 11.5 10, 13 7.5 Z" fill="#fef3c7"/>
     <rect x="12.3" y="15.5" width="1.4" height="3" fill="#78716c"/>
     <rect x="7" y="${44-r}" width="12" height="${r}" rx="3" fill="#fffbeb" opacity="0.95"/>
-  </svg>`}p(yt,"renderMiniCandleSvg");function vt(){let e='<svg width="18" height="18" viewBox="0 0 24 24" fill="#d4a853" stroke="#b5893e" stroke-width="1.2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';return`<span class="stars-row" aria-label="5 out of 5 stars">${e}${e}${e}${e}${e}</span>`}p(vt,"renderFiveStarsSvg");function xt(e){let a=e.trim().split(/\s+/);if(a.length<=1)return t(e);let r=a.pop()||"";return`${t(a.join(" "))} <em>${t(r)}</em>`}p(xt,"splitHeroHeadline");function ge(e,a,r,n=[],d=!1,f=[],g=[],k=[]){let S=ft(e),u=j(e.services_json),m=Le(e.ministries_json),x=me(e.phone),A=Pe(e.whatsapp||e.phone,e.name),b=q(e.livestream_url),D=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.name}, ${e.area||e.city}, ${e.country}`)}`,T=Ee(e),L=ie(e.updated_at),B=_e(e.country),N=e.short_code>0?`${r}/${e.short_code}`:`${r}/c/${e.slug}`,z=`https://wa.me/?text=${encodeURIComponent(`Join us at ${e.name} in ${e.city}! Service times, monthly notices & prayer wall: ${N}`)}`,M=e.hero_focus==="top"?"top":e.hero_focus==="bottom"?"bottom":"center",o=e.hero_photo_key?`<img src="/media/${t(e.hero_photo_key)}" alt="${t(e.name)}" style="object-position:${M}" class="zoomable-img" loading="eager">`:`<div class="sanctuary-art">
+  </svg>`}h(_t,"renderMiniCandleSvg");function Et(){let e='<svg width="18" height="18" viewBox="0 0 24 24" fill="#d4a853" stroke="#b5893e" stroke-width="1.2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';return`<span class="stars-row" aria-label="5 out of 5 stars">${e}${e}${e}${e}${e}</span>`}h(Et,"renderFiveStarsSvg");function $t(e){let t=e.trim().split(/\s+/);if(t.length<=1)return a(e);let r=t.pop()||"";return`${a(t.join(" "))} <em>${a(r)}</em>`}h($t,"splitHeroHeadline");function fe(e,t,r,o=[],l=!1,g=[],u=[],x=[],k=[]){let d=St(e),p=V(e.services_json),b=ze(e.ministries_json),A=he(e.phone),y=Oe(e.whatsapp||e.phone,e.name),_=J(e.livestream_url),T=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.name}, ${e.area||e.city}, ${e.country}`)}`,M=Ce(e),W=se(e.updated_at),N=$e(e.country),j=e.short_code>0?`${r}/${e.short_code}`:`${r}/c/${e.slug}`,F=`https://wa.me/?text=${encodeURIComponent(`Join us at ${e.name} in ${e.city}! Service times, monthly notices & prayer wall: ${j}`)}`,R=e.hero_focus==="top"?"top":e.hero_focus==="bottom"?"bottom":"center",i=e.hero_photo_key?`<img src="/media/${a(e.hero_photo_key)}" alt="${a(e.name)}" style="object-position:${R}" class="zoomable-img" loading="eager">`:`<div class="sanctuary-art">
         <svg class="sanctuary-arch-svg" viewBox="0 0 400 300" fill="none" aria-hidden="true">
           <defs>
             <linearGradient id="gArch" x1="0" y1="0" x2="400" y2="300" gradientUnits="userSpaceOnUse">
@@ -21,158 +21,158 @@ var gt=Object.defineProperty;var p=(e,a)=>gt(e,"name",{value:a,configurable:!0})
           <circle cx="200" cy="140" r="56" stroke="#f0c497" stroke-opacity="0.16" stroke-width="1"/>
         </svg>
         <div class="sanctuary-art-top">
-          <span class="sanctuary-art-pill">${t(e.local_greeting||"Welcome Home")}</span>
-          <span class="sanctuary-art-city">${t(e.city)}, ${t(e.country)}</span>
+          <span class="sanctuary-art-pill">${a(e.local_greeting||"Welcome Home")}</span>
+          <span class="sanctuary-art-city">${a(e.city)}, ${a(e.country)}</span>
         </div>
         <div class="sanctuary-art-foot">
           <div>
-            <strong>${t(e.name)}</strong>
-            <span>${t(e.denomination||"Christian Fellowship")}</span>
+            <strong>${a(e.name)}</strong>
+            <span>${a(e.denomination||"Christian Fellowship")}</span>
           </div>
-          <a class="sanctuary-art-btn" href="/manage/${t(e.slug)}#photos">Add Photo &rarr;</a>
+          <a class="sanctuary-art-btn" href="#visit">Plan a Visit &rarr;</a>
         </div>
-      </div>`,l=e.logo_photo_key?`<img class="brand-logo-img" src="/media/${t(e.logo_photo_key)}" alt="${t(e.name)} logo">`:'<span class="brand-wordmark-line" aria-hidden="true"></span>',s=u[0]?`${u[0].day} \xB7 ${u[0].time}`:"Sunday Worship \xB7 All Welcome",c=u.length>0?u.map((w,ee)=>`
+      </div>`,s=e.logo_photo_key?`<img class="brand-logo-img" src="/media/${a(e.logo_photo_key)}" alt="${a(e.name)} logo">`:'<span class="brand-wordmark-line" aria-hidden="true"></span>',c=p[0]?`${p[0].day} \xB7 ${p[0].time}`:"Sunday Worship \xB7 All Welcome",m=p.length>0?p.map((S,ae)=>`
           <article class="service-card" data-reveal>
-            <div class="service-num">0${ee+1}</div>
-            <h3>${t(w.day)}</h3>
-            <p class="service-time">${t(w.time)}</p>
+            <div class="service-num">0${ae+1}</div>
+            <h3>${a(S.day)}</h3>
+            <p class="service-time">${a(S.time)}</p>
             <p class="service-note">Doors open 20 minutes early. Families, children, and first-time visitors are warmly welcomed.</p>
           </article>`).join(""):`<article class="service-card" data-reveal>
           <div class="service-num">01</div>
           <h3>Sunday Worship Service</h3>
           <p class="service-time">Times updated weekly by the Pastor</p>
           <p class="service-note">Call or message the church on WhatsApp to confirm this Sunday's gathering time.</p>
-        </article>`,y=f.length>0?f.slice(0,5).map(w=>`
+        </article>`,w=g.length>0?g.slice(0,5).map(S=>`
           <article class="notice-row">
             <div class="notice-head">
-              <strong>${t(w.title)}</strong>
-              ${w.event_date?`<span class="tag">${t(w.event_date)}</span>`:w.month_label?`<span class="tag">${t(w.month_label)}</span>`:""}
+              <strong>${a(S.title)}</strong>
+              ${S.event_date?`<span class="tag">${a(S.event_date)}</span>`:S.month_label?`<span class="tag">${a(S.month_label)}</span>`:""}
             </div>
-            ${w.body?`<p>${t(w.body)}</p>`:""}
-          </article>`).join(""):'<p class="empty-note">No monthly notices posted yet. The Pastor can publish monthly village events directly by voice or phone in Pastor Studio.</p>',i=g.length>0?g.slice(0,4).map(w=>{let ee=q(w.media_url);return`
+            ${S.body?`<p>${a(S.body)}</p>`:""}
+          </article>`).join(""):'<p class="empty-note">No monthly notices posted yet. The Pastor can publish monthly village events directly by voice or phone in Pastor Studio.</p>',n=u.length>0?u.slice(0,4).map(S=>{let ae=J(S.media_url);return`
             <article class="sermon-row">
               <div class="notice-head">
-                <strong>${t(w.title)}</strong>
-                ${w.preached_date?`<span class="tag">${t(w.preached_date)}</span>`:""}
+                <strong>${a(S.title)}</strong>
+                ${S.preached_date?`<span class="tag">${a(S.preached_date)}</span>`:""}
               </div>
-              <div class="sermon-meta">${t([w.speaker,w.scripture].filter(Boolean).join(" \xB7 "))}</div>
-              ${w.summary?`<p>${t(w.summary)}</p>`:""}
-              ${ee?`<a class="text-link" href="${t(ee)}" target="_blank" rel="noopener">Listen / Watch Recording &rarr;</a>`:""}
-            </article>`}).join(""):'<p class="empty-note">Weekly sermon outlines and scripture notes will appear here as the Pastor shares them.</p>',v=m.length>0?m.map(w=>`
+              <div class="sermon-meta">${a([S.speaker,S.scripture].filter(Boolean).join(" \xB7 "))}</div>
+              ${S.summary?`<p>${a(S.summary)}</p>`:""}
+              ${ae?`<a class="text-link" href="${a(ae)}" target="_blank" rel="noopener">Listen / Watch Recording &rarr;</a>`:""}
+            </article>`}).join(""):'<p class="empty-note">Weekly sermon outlines and scripture notes will appear here as the Pastor shares them.</p>',v=b.length>0?b.map(S=>`
           <article class="focus-card" data-reveal>
-            ${w.schedule?`<span class="focus-tag">${t(w.schedule)}</span>`:'<span class="focus-tag">Fellowship</span>'}
-            <h3>${t(w.name)}</h3>
-            <p>${t(w.description||"Open to all church members and neighbours.")}</p>
-          </article>`).join(""):[{name:"Sunday Worship & Choir",schedule:"Sundays",desc:"Congregational worship, choir ministry, and joyful praise."},{name:"Youth & Young Adults",schedule:"Saturdays",desc:"Scripture study, mentorship, music, and community friendship."},{name:"Women & Men Fellowships",schedule:"Midweek",desc:"Prayer circles, family encouragement, and neighbourhood support."},{name:"Children & Sunday School",schedule:"During Service",desc:"Safe, welcoming Bible stories and songs for children."}].map(w=>`
+            ${S.schedule?`<span class="focus-tag">${a(S.schedule)}</span>`:'<span class="focus-tag">Fellowship</span>'}
+            <h3>${a(S.name)}</h3>
+            <p>${a(S.description||"Open to all church members and neighbours.")}</p>
+          </article>`).join(""):[{name:"Sunday Worship & Choir",schedule:"Sundays",desc:"Congregational worship, choir ministry, and joyful praise."},{name:"Youth & Young Adults",schedule:"Saturdays",desc:"Scripture study, mentorship, music, and community friendship."},{name:"Women & Men Fellowships",schedule:"Midweek",desc:"Prayer circles, family encouragement, and neighbourhood support."},{name:"Children & Sunday School",schedule:"During Service",desc:"Safe, welcoming Bible stories and songs for children."}].map(S=>`
           <article class="focus-card" data-reveal>
-            <span class="focus-tag">${t(w.schedule)}</span>
-            <h3>${t(w.name)}</h3>
-            <p>${t(w.desc)}</p>
-          </article>`).join(""),C=a.length>0?a.slice(0,6).map(w=>`
+            <span class="focus-tag">${a(S.schedule)}</span>
+            <h3>${a(S.name)}</h3>
+            <p>${a(S.desc)}</p>
+          </article>`).join(""),$=t.length>0?t.slice(0,6).map(S=>`
           <figure class="project-card" data-reveal>
             <div class="project-media">
-              <img src="/media/${t(w.r2_key)}" alt="${t(w.caption||e.name)}" class="zoomable-img" loading="lazy">
+              <img src="/media/${a(S.r2_key)}" alt="${a(S.caption||e.name)}" class="zoomable-img" loading="lazy">
             </div>
-            ${w.caption?`<figcaption>${t(w.caption)}</figcaption>`:""}
-          </figure>`).join(""):[{label:"01 \xB7 Sanctuary & Choir",title:"Sunday Worship Atmosphere",desc:"Add a real photo of the sanctuary, choir, or congregation gathered in worship."},{label:"02 \xB7 Fellowship & Tea",title:"Community After Service",desc:"Show families, elders, and youth greeting one another outside the church."},{label:"03 \xB7 Village Outreach",title:"Serving Our Neighbours",desc:"Share moments from food drives, youth days, or prayer walks in the area."}].map(w=>`
+            ${S.caption?`<figcaption>${a(S.caption)}</figcaption>`:""}
+          </figure>`).join(""):[{label:"01 \xB7 Sanctuary & Choir",title:"Sunday Worship Atmosphere",desc:"Add a real photo of the sanctuary, choir, or congregation gathered in worship."},{label:"02 \xB7 Fellowship & Tea",title:"Community After Service",desc:"Show families, elders, and youth greeting one another outside the church."},{label:"03 \xB7 Village Outreach",title:"Serving Our Neighbours",desc:"Share moments from food drives, youth days, or prayer walks in the area."}].map(S=>`
           <div class="project-slot" data-reveal>
-            <span class="slot-label">${t(w.label)}</span>
-            <h3>${t(w.title)}</h3>
-            <p>${t(w.desc)}</p>
-          </div>`).join(""),$=Math.min(Math.max(n.length,3),10),P=Array.from({length:$},(w,ee)=>yt(ee)).join(""),R=n.slice(0,8).map(w=>`
+            <span class="slot-label">${a(S.label)}</span>
+            <h3>${a(S.title)}</h3>
+            <p>${a(S.desc)}</p>
+          </div>`).join(""),C=Math.min(Math.max(o.length,3),10),P=Array.from({length:C},(S,ae)=>_t(ae)).join(""),D=o.slice(0,8).map(S=>`
       <li>
         <div class="c-text">
-          <span><strong>${t(w.first_name||"Anonymous")}</strong>${w.intention?` \u2014 ${t(w.intention)}`:" lit a candle in prayer"}</span>
+          <span><strong>${a(S.first_name||"Anonymous")}</strong>${S.intention?` \u2014 ${a(S.intention)}`:" lit a candle in prayer"}</span>
         </div>
-        <form class="amen-form" method="POST" action="/c/${t(e.slug)}/candle/${t(w.id)}/amen">
-          <button type="submit" class="amen-btn">${O.amen(13)} Amen <span class="amen-num">${w.amen_count||0}</span></button>
+        <form class="amen-form" method="POST" action="/c/${a(e.slug)}/candle/${a(S.id)}/amen">
+          <button type="submit" class="amen-btn">${I.amen(13)} Amen <span class="amen-num">${S.amen_count||0}</span></button>
         </form>
-      </li>`).join(""),E=k.length>0?k.slice(0,5).map(w=>`
+      </li>`).join(""),E=x.length>0?x.slice(0,5).map(S=>`
           <article class="testimony-item">
-            <p>&ldquo;${t(w.body)}&rdquo;</p>
+            <p>&ldquo;${a(S.body)}&rdquo;</p>
             <div class="testimony-foot">
-              <strong>&mdash; ${t(w.author_name||"Church Member")}</strong>
-              <form class="praise-form" method="POST" action="/c/${t(e.slug)}/testimony/${t(w.id)}/praise">
-                <button type="submit" class="praise-btn">${O.amen(13)} Praise God <span class="praise-num">${w.praise_count||0}</span></button>
+              <strong>&mdash; ${a(S.author_name||"Church Member")}</strong>
+              <form class="praise-form" method="POST" action="/c/${a(e.slug)}/testimony/${a(S.id)}/praise">
+                <button type="submit" class="praise-btn">${I.amen(13)} Praise God <span class="praise-num">${S.praise_count||0}</span></button>
               </form>
             </div>
-          </article>`).join(""):'<p id="testimony-empty" class="empty-note">Be the first in our congregation to share a short praise report or answered prayer.</p>',U=e.audio_mime?`<div class="audio-box">
-        <div class="audio-label">${O.mic(15)} <span>${t(e.audio_title||"Pastor's Weekly Voice Encouragement")}</span></div>
-        <audio controls preload="none" src="/audio/${t(e.slug)}" style="width:100%;margin-top:10px"></audio>
-      </div>`:"",W=e.verse_text||"The Lord bless you and keep you; the Lord make his face shine upon you and give you peace.",G=e.verse_ref||"Numbers 6:24\u201326",Y=e.mobile_money_label||"M-Pesa",Z=e.currency_code||"KES",X=(e.project_title||"").trim(),Q=Number(e.project_goal||0),le=Number(e.project_raised||0),ce=Q>0?Math.min(100,Math.round(le/Q*100)):0,we=X?`<div style="margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--surface-warm);border:1px solid var(--line)">
+          </article>`).join(""):'<p id="testimony-empty" class="empty-note">Be the first in our congregation to share a short praise report or answered prayer.</p>',O=e.audio_mime?`<div class="audio-box">
+        <div class="audio-label">${I.mic(15)} <span>${a(e.audio_title||"Pastor's Weekly Voice Encouragement")}</span></div>
+        <audio controls preload="none" src="/audio/${a(e.slug)}" style="width:100%;margin-top:10px"></audio>
+      </div>`:"",G=e.verse_text||"The Lord bless you and keep you; the Lord make his face shine upon you and give you peace.",Y=e.verse_ref||"Numbers 6:24\u201326",K=e.mobile_money_label||"M-Pesa",Q=e.currency_code||"KES",ee=(e.project_title||"").trim(),te=Number(e.project_goal||0),de=Number(e.project_raised||0),pe=te>0?Math.min(100,Math.round(de/te*100)):0,ke=ee?`<div style="margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--surface-warm);border:1px solid var(--line)">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px">
-          <strong style="font-size:14.5px;color:var(--ink)">${t(X)}</strong>
-          ${Q>0?`<span style="font-size:12px;font-weight:700;color:var(--accent)">${ce}% reached</span>`:""}
+          <strong style="font-size:14.5px;color:var(--ink)">${a(ee)}</strong>
+          ${te>0?`<span style="font-size:12px;font-weight:700;color:var(--accent)">${pe}% reached</span>`:""}
         </div>
-        ${Q>0?`<div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${ce}%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:999px"></div></div>
-               <div style="font-size:12.5px;color:var(--muted)"><strong>${t(Z)} ${le.toLocaleString("en-US")}</strong> raised of ${t(Z)} ${Q.toLocaleString("en-US")} goal</div>`:""}
-        ${e.project_note?`<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">${t(e.project_note)}</p>`:""}
-      </div>`:"",Se=e.show_giving&&(e.mpesa_paybill||e.mpesa_account||X)?`<div class="panel" data-reveal>
+        ${te>0?`<div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${pe}%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:999px"></div></div>
+               <div style="font-size:12.5px;color:var(--muted)"><strong>${a(Q)} ${de.toLocaleString("en-US")}</strong> raised of ${a(Q)} ${te.toLocaleString("en-US")} goal</div>`:""}
+        ${e.project_note?`<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">${a(e.project_note)}</p>`:""}
+      </div>`:"",_e=e.show_giving&&(e.mpesa_paybill||e.mpesa_account||ee)?`<div class="panel" data-reveal>
           <span class="eyebrow-sm">Supporting the Ministry</span>
-          <h3 class="panel-title">${t(Y)} &amp; Community Giving</h3>
-          <p class="panel-lead">Give directly to the church through official ${t(Y)}. Zero middlemen, zero fees taken by this website.</p>
-          ${we}
+          <h3 class="panel-title">${a(K)} &amp; Community Giving</h3>
+          <p class="panel-lead">Give directly to the church through official ${a(K)}. Zero middlemen, zero fees taken by this website.</p>
+          ${ke}
           <div class="mpesa-box">
             ${e.mpesa_paybill?`<div class="mpesa-row">
-                    <div><span class="mpesa-lbl">${t(Y)} Paybill / Number</span><strong>${t(e.mpesa_paybill)}</strong></div>
-                    <button type="button" class="copy-btn" data-copy="${t(e.mpesa_paybill)}">Copy</button>
+                    <div><span class="mpesa-lbl">${a(K)} Paybill / Number</span><strong>${a(e.mpesa_paybill)}</strong></div>
+                    <button type="button" class="copy-btn" data-copy="${a(e.mpesa_paybill)}">Copy</button>
                   </div>`:""}
             ${e.mpesa_account?`<div class="mpesa-row">
-                    <div><span class="mpesa-lbl">Account / Reference</span><strong>${t(e.mpesa_account)}</strong></div>
-                    <button type="button" class="copy-btn" data-copy="${t(e.mpesa_account)}">Copy</button>
+                    <div><span class="mpesa-lbl">Account / Reference</span><strong>${a(e.mpesa_account)}</strong></div>
+                    <button type="button" class="copy-btn" data-copy="${a(e.mpesa_account)}">Copy</button>
                   </div>`:""}
           </div>
-          ${e.show_livestream&&b?`<div class="live-strip"><span>Unable to attend in person?</span><a class="text-link" href="${t(b)}" target="_blank" rel="noopener">Open Church Livestream &rarr;</a></div>`:""}
+          ${e.show_livestream&&_?`<div class="live-strip"><span>Unable to attend in person?</span><a class="text-link" href="${a(_)}" target="_blank" rel="noopener">Open Church Livestream &rarr;</a></div>`:""}
         </div>`:`<div class="panel" data-reveal>
           <span class="eyebrow-sm">Stay Connected</span>
           <h3 class="panel-title">Share &amp; Save Church Details</h3>
           <p class="panel-lead">Save our phone number directly to your contacts, add Sunday worship to your calendar, or invite a neighbour via WhatsApp.</p>
           <div class="btn-row" style="margin-top:18px">
-            <a class="btn btn-primary" href="/c/${t(e.slug)}/contact.vcf">${O.phone(15)} Save Church Contact</a>
-            <a class="btn btn-outline" href="/c/${t(e.slug)}/calendar.ics">${O.calendar(15)} Add Sunday to Calendar</a>
-            <a class="btn btn-outline" href="${t(z)}" target="_blank" rel="noopener">${O.whatsapp(15)} Share on WhatsApp</a>
+            <a class="btn btn-primary" href="/c/${a(e.slug)}/contact.vcf">${I.phone(15)} Save Church Contact</a>
+            <a class="btn btn-outline" href="/c/${a(e.slug)}/calendar.ics">${I.calendar(15)} Add Sunday to Calendar</a>
+            <a class="btn btn-outline" href="${a(F)}" target="_blank" rel="noopener">${I.whatsapp(15)} Share on WhatsApp</a>
           </div>
-          ${e.show_livestream&&b?`<div class="live-strip"><span>Watch Online</span><a class="text-link" href="${t(b)}" target="_blank" rel="noopener">Open Church Livestream &rarr;</a></div>`:""}
-        </div>`,de=JSON.stringify({"@context":"https://schema.org","@type":"Church",name:e.name,address:{"@type":"PostalAddress",streetAddress:e.area||e.directions||e.city,addressLocality:e.city,addressCountry:e.country},telephone:e.phone||void 0,url:`${r}/c/${e.slug}`}).replace(/</g,"\\u003c");return`<!DOCTYPE html>
+          ${e.show_livestream&&_?`<div class="live-strip"><span>Watch Online</span><a class="text-link" href="${a(_)}" target="_blank" rel="noopener">Open Church Livestream &rarr;</a></div>`:""}
+        </div>`,me=JSON.stringify({"@context":"https://schema.org","@type":"Church",name:e.name,address:{"@type":"PostalAddress",streetAddress:e.area||e.directions||e.city,addressLocality:e.city,addressCountry:e.country},telephone:e.phone||void 0,url:`${r}/c/${e.slug}`}).replace(/</g,"\\u003c");return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="${S.accent}">
+<meta name="theme-color" content="${d.accent}">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="/c/${t(e.slug)}/manifest.webmanifest">
-${bt(e)}
-<title>${t(e.name)} \u2014 ${t(e.city)}, ${t(e.country)}</title>
+<link rel="manifest" href="/c/${a(e.slug)}/manifest.webmanifest">
+${kt(e)}
+<title>${a(e.name)} \u2014 ${a(e.city)}, ${a(e.country)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
-<meta name="description" content="${t(e.welcome_text||`Welcome to ${e.name} in ${e.city}, ${e.country}. Service times, monthly village notices, and free prayer candles.`)}">
+<meta name="description" content="${a(e.welcome_text||`Welcome to ${e.name} in ${e.city}, ${e.country}. Service times, monthly village notices, and free prayer candles.`)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="application/ld+json">${de}<\/script>
+<script type="application/ld+json">${me}<\/script>
 <style>
 :root{
-  --bg:${S.bg};
-  --surface:${S.surface};
-  --surface-warm:${S.surfaceWarm};
-  --accent:${S.accent};
-  --accent-deep:${S.accentDeep};
-  --accent-soft:${S.accentSoft};
-  --gold:${S.gold};
-  --gold-soft:${S.goldSoft};
-  --ink:${S.ink};
-  --ink-soft:${S.inkSoft};
-  --muted:${S.muted};
-  --line:${S.line};
-  --line-strong:${S.lineStrong};
-  --header-bg:${S.headerBg};
+  --bg:${d.bg};
+  --surface:${d.surface};
+  --surface-warm:${d.surfaceWarm};
+  --accent:${d.accent};
+  --accent-deep:${d.accentDeep};
+  --accent-soft:${d.accentSoft};
+  --gold:${d.gold};
+  --gold-soft:${d.goldSoft};
+  --ink:${d.ink};
+  --ink-soft:${d.inkSoft};
+  --muted:${d.muted};
+  --line:${d.line};
+  --line-strong:${d.lineStrong};
+  --header-bg:${d.headerBg};
   --font-display:'Fraunces',Georgia,'Times New Roman',serif;
   --font-sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --radius-xl:22px;
   --radius-lg:16px;
   --radius-md:12px;
   --radius-pill:999px;
-  --shadow-soft:0 10px 30px rgba(15,15,15,${S.dark?"0.28":"0.05"});
-  --shadow-card:0 18px 44px rgba(15,15,15,${S.dark?"0.35":"0.08"});
+  --shadow-soft:0 10px 30px rgba(15,15,15,${d.dark?"0.28":"0.05"});
+  --shadow-card:0 18px 44px rgba(15,15,15,${d.dark?"0.35":"0.08"});
   --ease:cubic-bezier(.22,1,.36,1);
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -192,7 +192,7 @@ a{color:inherit}
 
 /* Utility Bar */
 .utility-bar{
-  background:${S.dark?"#070c0a":"#141311"};
+  background:${d.dark?"#070c0a":"#141311"};
   color:rgba(255,255,255,.82);
   font-size:12px;
   letter-spacing:.02em;
@@ -257,7 +257,7 @@ a{color:inherit}
 .btn:hover{transform:translateY(-1px)}
 .btn-primary{
   background:var(--accent);color:#fff;
-  box-shadow:0 8px 20px rgba(0,0,0,${S.dark?"0.32":"0.12"});
+  box-shadow:0 8px 20px rgba(0,0,0,${d.dark?"0.32":"0.12"});
 }
 .btn-primary:hover{background:var(--accent-deep)}
 .btn-outline{
@@ -688,7 +688,7 @@ a{color:inherit}
     position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;
     display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
     padding:7px;border-radius:var(--radius-pill);
-    background:${S.dark?"rgba(17,28,24,.94)":"rgba(20,19,17,.94)"};
+    background:${d.dark?"rgba(17,28,24,.94)":"rgba(20,19,17,.94)"};
     backdrop-filter:blur(12px);box-shadow:0 14px 34px rgba(0,0,0,.28);
   }
   .mobile-dock a{
@@ -710,26 +710,25 @@ a{color:inherit}
   <div class="container utility-inner">
     <div class="utility-left">
       <span class="live-dot" aria-hidden="true"></span>
-      <span id="sunday-countdown" data-tz="${B}">Sunday Worship \xB7 ${t(e.city)}, ${t(e.country)}</span>
-      <span>&middot; Updated ${t(L)}</span>
+      <span id="sunday-countdown" data-tz="${N}">Sunday Worship \xB7 ${a(e.city)}, ${a(e.country)}</span>
+      <span>&middot; Updated ${a(W)}</span>
     </div>
     <div class="utility-links">
-      <a href="/c/${t(e.slug)}/resources">Hymns &amp; Lessons</a>
-      <a href="/c/${t(e.slug)}?lite=1">Old Nokia Lite</a>
-      <a href="/c/${t(e.slug)}/poster">A4 Poster</a>
-      <a href="/manage/${t(e.slug)}">Pastor &amp; Staff App</a>
+      <a href="/c/${a(e.slug)}/resources">Hymns &amp; Lessons</a>
+      <a href="/c/${a(e.slug)}?lite=1">Old Nokia Lite</a>
+      <a href="/c/${a(e.slug)}/poster">A4 Poster</a>
     </div>
   </div>
 </div>
-${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is Risen \xB7 Easter Celebration Season",sub:"Join us for Resurrection Worship & Fellowship",bg:"linear-gradient(90deg,#5b21b6,#8c6d32)"},christmas:{label:"Christmas & Advent Season",sub:"Celebrating the Birth of Christ \u2014 All Families Welcome",bg:"linear-gradient(90deg,#7f1d1d,#14532d)"},harvest:{label:"Harvest & Thanksgiving Season",sub:"Giving Thanks Together for God\u2019s Faithfulness",bg:"linear-gradient(90deg,#78350f,#b45309)"},fasting:{label:"21-Day Fasting & Prayer Season",sub:"Seeking God Together in Prayer, Scripture & Unity",bg:"linear-gradient(90deg,#1e3a5f,#334155)"},revival:{label:"Revival & Youth Conference Week",sub:"Special Evening Services \u2014 Invite a Friend or Neighbour",bg:"linear-gradient(90deg,#8c4427,#141311)"}}[w];return re?`<div style="background:${re.bg};color:#fff;padding:10px 16px;text-align:center;font-size:13px;letter-spacing:.01em"><strong>${t(re.label)}</strong> &nbsp;&middot;&nbsp; <span style="opacity:.9">${t(re.sub)}</span></div>`:""})()}
+${(()=>{let S=(e.church_season||"normal").toLowerCase(),oe={easter:{label:"He Is Risen \xB7 Easter Celebration Season",sub:"Join us for Resurrection Worship & Fellowship",bg:"linear-gradient(90deg,#5b21b6,#8c6d32)"},christmas:{label:"Christmas & Advent Season",sub:"Celebrating the Birth of Christ \u2014 All Families Welcome",bg:"linear-gradient(90deg,#7f1d1d,#14532d)"},harvest:{label:"Harvest & Thanksgiving Season",sub:"Giving Thanks Together for God\u2019s Faithfulness",bg:"linear-gradient(90deg,#78350f,#b45309)"},fasting:{label:"21-Day Fasting & Prayer Season",sub:"Seeking God Together in Prayer, Scripture & Unity",bg:"linear-gradient(90deg,#1e3a5f,#334155)"},revival:{label:"Revival & Youth Conference Week",sub:"Special Evening Services \u2014 Invite a Friend or Neighbour",bg:"linear-gradient(90deg,#8c4427,#141311)"}}[S];return oe?`<div style="background:${oe.bg};color:#fff;padding:10px 16px;text-align:center;font-size:13px;letter-spacing:.01em"><strong>${a(oe.label)}</strong> &nbsp;&middot;&nbsp; <span style="opacity:.9">${a(oe.sub)}</span></div>`:""})()}
 
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand-link" href="#top">
-      ${l}
+      ${s}
       <div class="brand-text">
-        <span class="brand-name">${t(e.name)}</span>
-        <span class="brand-sub">${t(e.denomination||"Community Church")} &middot; ${t(e.city)}</span>
+        <span class="brand-name">${a(e.name)}</span>
+        <span class="brand-sub">${a(e.denomination||"Community Church")} &middot; ${a(e.city)}</span>
       </div>
     </a>
     <nav class="nav-links" aria-label="Church navigation">
@@ -741,7 +740,7 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
       <a href="#find-us">Find Us</a>
     </nav>
     <div class="header-actions">
-      ${A?`<a class="btn btn-outline" href="${t(A)}" target="_blank" rel="noopener">${O.whatsapp(15)} WhatsApp</a>`:""}
+      ${y?`<a class="btn btn-outline" href="${a(y)}" target="_blank" rel="noopener">${I.whatsapp(15)} WhatsApp</a>`:""}
       <a class="btn btn-primary" href="#visit">Plan a Visit</a>
     </div>
   </div>
@@ -753,33 +752,33 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
     <div class="container hero-grid">
       <div>
         <div class="eyebrow">
-          <span>${t(e.city)}, ${t(e.country)}</span>
-          ${e.local_greeting?`<span class="greeting-pill">${t(e.local_greeting)}</span>`:""}
+          <span>${a(e.city)}, ${a(e.country)}</span>
+          ${e.local_greeting?`<span class="greeting-pill">${a(e.local_greeting)}</span>`:""}
         </div>
-        <h1>${xt(e.name)}</h1>
-        <p class="hero-lead">${t(e.welcome_text||`Welcome to ${e.name} in ${e.city}. Whether you are visiting for the first time or looking for a church home, there is a place for you here.`)}</p>
+        <h1>${$t(e.name)}</h1>
+        <p class="hero-lead">${a(e.welcome_text||`Welcome to ${e.name} in ${e.city}. Whether you are visiting for the first time or looking for a church home, there is a place for you here.`)}</p>
         <div class="btn-row">
           <a class="btn btn-primary" href="#visit">Plan Your First Visit</a>
-          ${A?`<a class="btn btn-outline" href="${t(A)}" target="_blank" rel="noopener">${O.whatsapp(15)} WhatsApp Church</a>`:x?`<a class="btn btn-outline" href="tel:${t(x)}">${O.phone(15)} Call Church</a>`:""}
-          <a class="btn btn-ghost" href="/c/${t(e.slug)}/calendar.ics">${O.calendar(15)} Save Sunday</a>
+          ${y?`<a class="btn btn-outline" href="${a(y)}" target="_blank" rel="noopener">${I.whatsapp(15)} WhatsApp Church</a>`:A?`<a class="btn btn-outline" href="tel:${a(A)}">${I.phone(15)} Call Church</a>`:""}
+          <a class="btn btn-ghost" href="/c/${a(e.slug)}/calendar.ics">${I.calendar(15)} Save Sunday</a>
         </div>
         <div class="hero-facts">
           <div>
             <span class="fact-label">Main Gathering</span>
-            <span class="fact-val">${t(s)}</span>
+            <span class="fact-val">${a(c)}</span>
           </div>
           <div>
             <span class="fact-label">Neighbourhood</span>
-            <span class="fact-val">${t(e.area||`${e.city}, ${e.country}`)}</span>
+            <span class="fact-val">${a(e.area||`${e.city}, ${e.country}`)}</span>
           </div>
           <div>
             <span class="fact-label">Prayer Wall</span>
-            <span class="fact-val">${n.length} ${n.length===1?"Candle Burning":"Candles Burning"}</span>
+            <span class="fact-val">${o.length} ${o.length===1?"Candle Burning":"Candles Burning"}</span>
           </div>
         </div>
       </div>
       <div class="photo-frame">
-        ${o}
+        ${i}
       </div>
     </div>
   </section>
@@ -789,15 +788,15 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
     <div class="container spotlight-grid">
       <div class="panel" data-reveal>
         <span class="eyebrow-sm">From the Pastor&rsquo;s Desk</span>
-        <h2 class="panel-title">This Week at ${t(e.name)}</h2>
-        <p class="announcement-text">${t(e.announcement||"Join us this Sunday for worship, scripture, and warm fellowship. Everyone in the neighbourhood is welcome.")}</p>
-        ${U}
+        <h2 class="panel-title">This Week at ${a(e.name)}</h2>
+        <p class="announcement-text">${a(e.announcement||"Join us this Sunday for worship, scripture, and warm fellowship. Everyone in the neighbourhood is welcome.")}</p>
+        ${O}
       </div>
       <aside class="scripture-panel" data-reveal>
         <span class="eyebrow-sm">Scripture of the Week</span>
-        <blockquote class="scripture-quote">&ldquo;${t(W)}&rdquo;</blockquote>
-        <div class="scripture-ref">&mdash; ${t(G)}</div>
-        <button type="button" id="dl-verse-card-btn" class="btn btn-outline btn-sm" style="margin-top:16px;border-color:rgba(212,168,83,.45);color:inherit" data-verse="${t(W)}" data-ref="${t(G)}" data-church="${t(e.name)}" data-city="${t(`${e.city}, ${e.country}`)}">Download Verse Card (WhatsApp Status)</button>
+        <blockquote class="scripture-quote">&ldquo;${a(G)}&rdquo;</blockquote>
+        <div class="scripture-ref">&mdash; ${a(Y)}</div>
+        <button type="button" id="dl-verse-card-btn" class="btn btn-outline btn-sm" style="margin-top:16px;border-color:rgba(212,168,83,.45);color:inherit" data-verse="${a(G)}" data-ref="${a(Y)}" data-church="${a(e.name)}" data-city="${a(`${e.city}, ${e.country}`)}">Download Verse Card (WhatsApp Status)</button>
       </aside>
     </div>
   </section>
@@ -813,7 +812,7 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
         <p>Come just as you are. Our services are joyful, scripture-centred, and welcoming to families, students, elders, and first-time guests.</p>
       </div>
       <div class="service-grid">
-        ${c}
+        ${m}
       </div>
       <div class="calm-steps" data-reveal>
         <div class="calm-step">
@@ -846,13 +845,13 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
         <div class="panel" data-reveal>
           <span class="eyebrow-sm">Upcoming Events</span>
           <h3 class="panel-title">Monthly Village Noticeboard</h3>
-          ${y}
-          <a class="text-link" href="/c/${t(e.slug)}/notices">View Full Noticeboard Archive &rarr;</a>
+          ${w}
+          <a class="text-link" href="/c/${a(e.slug)}/notices">View Full Noticeboard Archive &rarr;</a>
         </div>
         <div class="panel" data-reveal>
           <span class="eyebrow-sm">Sunday Messages</span>
           <h3 class="panel-title">Weekly Sermon Notes</h3>
-          ${i}
+          ${n}
         </div>
       </div>
     </div>
@@ -880,22 +879,22 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
             <div data-reveal>
               <span class="eyebrow">Free Digital Prayer Wall</span>
               <h2>Light a Free Prayer Candle</h2>
-              <p class="sanctuary-lead">Anyone \u2014 whether in ${t(e.city)} or far from home \u2014 can light a free prayer candle here. Our church family reads these intentions and prays together.</p>
+              <p class="sanctuary-lead">Anyone \u2014 whether in ${a(e.city)} or far from home \u2014 can light a free prayer candle here. Our church family reads these intentions and prays together.</p>
               <div class="altar-bar" aria-hidden="true">${P}</div>
               <div class="candle-stat">
-                <span id="candle-count-num">${n.length}</span>
-                <span id="candle-count-lbl">${n.length===1?"Candle Lit":"Candles Lit"}</span>
+                <span id="candle-count-num">${o.length}</span>
+                <span id="candle-count-lbl">${o.length===1?"Candle Lit":"Candles Lit"}</span>
               </div>
-              <p id="candle-empty-hint" style="${n.length>0?"display:none":"color:rgba(245,242,235,.65);font-size:14px"}">Be the first to light a prayer candle for your family or village today.</p>
-              <ul id="candle-list" class="candle-list" style="${n.length>0?"":"display:none"}">
-                ${R}
+              <p id="candle-empty-hint" style="${o.length>0?"display:none":"color:rgba(245,242,235,.65);font-size:14px"}">Be the first to light a prayer candle for your family or village today.</p>
+              <ul id="candle-list" class="candle-list" style="${o.length>0?"":"display:none"}">
+                ${D}
               </ul>
             </div>
             <div class="sanctuary-panel" data-reveal>
               <span class="eyebrow-sm">Share a Prayer Intention</span>
               <h3 class="panel-title" style="color:#fff">Add Your Candle to the Altar</h3>
-              <div id="candle-lit-banner" class="ok-banner" style="${d?"display:block":""}">Your prayer candle is now lit. May God&rsquo;s peace be with you.</div>
-              <form id="candle-form" class="form-stack" method="POST" action="/c/${t(e.slug)}/candle">
+              <div id="candle-lit-banner" class="ok-banner" style="${l?"display:block":""}">Your prayer candle is now lit. May God&rsquo;s peace be with you.</div>
+              <form id="candle-form" class="form-stack" method="POST" action="/c/${a(e.slug)}/candle">
                 <div class="field">
                   <label for="c-name">First Name (optional)</label>
                   <input id="c-name" class="input" name="first_name" maxlength="40" placeholder="e.g. Grace or Anonymous">
@@ -904,11 +903,30 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
                   <label for="c-intent">Short Prayer Intention (optional)</label>
                   <input id="c-intent" class="input" name="intention" maxlength="120" placeholder="e.g. Peace, healing, or thanksgiving for our family">
                 </div>
-                <button type="submit" class="btn btn-gold" style="margin-top:4px">${O.candle(16)} Light a Free Prayer Candle</button>
+                <button type="submit" class="btn btn-gold" style="margin-top:4px">${I.candle(16)} Light a Free Prayer Candle</button>
               </form>
             </div>
           </div>
         </section>`:""}
+
+  ${k.length>0?`<section class="section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <span class="eyebrow">Featured Church Initiatives</span>
+          <h2>Community &amp; Ministry Highlights</h2>
+        </div>
+        <p>Special programs, outreach initiatives, and vision updates shared by ${a(e.name)}.</p>
+      </div>
+      <div class="grid-3">
+        ${k.slice(0,6).map(S=>`<article class="service-card" data-reveal>
+          <span class="eyebrow-sm">${a(S.badge||"Church Feature")}</span>
+          <h3 style="margin:6px 0 8px">${a(S.title)}</h3>
+          <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.6">${a(S.body)}</p>
+        </article>`).join("")}
+      </div>
+    </div>
+  </section>`:""}
 
   <!-- 7. CHURCH GALLERY (REAL PHOTOS OR ARCHITECTURAL GUIDED SLOTS) -->
   <section class="section-warm">
@@ -918,10 +936,10 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
           <span class="eyebrow">Life Together</span>
           <h2>Moments from Our Congregation</h2>
         </div>
-        <p>${a.length>0?"Tap any photo to view full size.":"Real photos of our church family and community \u2014 uploaded directly by the Pastor with zero generic stock imagery."}</p>
+        <p>${t.length>0?"Tap any photo to view full size.":"Real photos of our church family and community \u2014 uploaded directly by the Pastor with zero generic stock imagery."}</p>
       </div>
       <div class="project-grid">
-        ${C}
+        ${$}
       </div>
     </div>
   </section>
@@ -942,7 +960,7 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
           <h3 class="panel-title">Plan Your First Sunday Visit</h3>
           <p class="panel-lead">Leave your name and we will reserve a warm welcome for you and your family.</p>
           <div id="visit-ok" class="ok-banner">Thank you! The Pastor has received your visit note and looks forward to welcoming you.</div>
-          <form id="visit-form" class="form-stack" method="POST" action="/c/${t(e.slug)}/visit">
+          <form id="visit-form" class="form-stack" method="POST" action="/c/${a(e.slug)}/visit">
             <div class="form-row">
               <div class="field">
                 <label for="v-name">Your Name</label>
@@ -976,7 +994,7 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
           <h3 class="panel-title">Private Message to the Pastor</h3>
           <p class="panel-lead">Need private prayer, a wedding or baptism inquiry, bereavement support, or a hospital visit? Only the Pastor sees this message.</p>
           <div id="care-ok" class="ok-banner">Your private message has been delivered to the Pastor&rsquo;s inbox.</div>
-          <form id="care-form" class="form-stack" method="POST" action="/c/${t(e.slug)}/care">
+          <form id="care-form" class="form-stack" method="POST" action="/c/${a(e.slug)}/care">
             <div class="form-row">
               <div class="field">
                 <label for="m-name">Your Name</label>
@@ -1018,7 +1036,7 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
         <h3 class="panel-title">Community Praise &amp; Testimonies</h3>
         <div id="testimony-list">${E}</div>
         <div id="testimony-ok" class="ok-banner" style="margin-top:16px">Praise God! Your testimony has been shared with the church family.</div>
-        <form id="testimony-form" class="form-stack" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)" method="POST" action="/c/${t(e.slug)}/testimony">
+        <form id="testimony-form" class="form-stack" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)" method="POST" action="/c/${a(e.slug)}/testimony">
           <div class="field">
             <label for="t-name">Your First Name (optional)</label>
             <input id="t-name" class="input" name="author_name" maxlength="50" placeholder="e.g. Mary">
@@ -1033,12 +1051,12 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
 
       <div class="review-panel" data-reveal>
         <span class="eyebrow-sm">Help Neighbours Find Us</span>
-        ${vt()}
-        <h3 class="panel-title">Blessed by ${t(e.name)}?</h3>
-        <p class="panel-lead">A short 5-star review on Google Maps helps new families, students, and travellers in ${t(e.city)} discover a welcoming church home this Sunday.</p>
+        ${Et()}
+        <h3 class="panel-title">Blessed by ${a(e.name)}?</h3>
+        <p class="panel-lead">A short 5-star review on Google Maps helps new families, students, and travellers in ${a(e.city)} discover a welcoming church home this Sunday.</p>
         <div class="btn-row" style="margin-top:20px">
-          <a class="btn btn-primary" href="${t(T)}" target="_blank" rel="noopener">Leave a Google Review &rarr;</a>
-          <a class="btn btn-outline" href="${t(z)}" target="_blank" rel="noopener">${O.whatsapp(15)} Invite a Friend</a>
+          <a class="btn btn-primary" href="${a(M)}" target="_blank" rel="noopener">Leave a Google Review &rarr;</a>
+          <a class="btn btn-outline" href="${a(F)}" target="_blank" rel="noopener">${I.whatsapp(15)} Invite a Friend</a>
         </div>
       </div>
     </div>
@@ -1050,14 +1068,14 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
       <div class="panel" data-reveal>
         <span class="eyebrow-sm">Location &amp; Contact</span>
         <h3 class="panel-title">How to Find Us</h3>
-        <p class="panel-lead">${t(e.directions||e.area||`${e.city}, ${e.country}`)}</p>
+        <p class="panel-lead">${a(e.directions||e.area||`${e.city}, ${e.country}`)}</p>
         <div class="btn-row" style="margin-top:16px">
-          <a class="btn btn-primary" href="${t(D)}" target="_blank" rel="noopener">${O.mapPin(15)} Open in Google Maps</a>
-          ${x?`<a class="btn btn-outline" href="tel:${t(x)}">${O.phone(15)} ${t(e.phone)}</a>`:""}
-          <a class="btn btn-outline" href="/c/${t(e.slug)}/contact.vcf">Save Church Contact</a>
+          <a class="btn btn-primary" href="${a(T)}" target="_blank" rel="noopener">${I.mapPin(15)} Open in Google Maps</a>
+          ${A?`<a class="btn btn-outline" href="tel:${a(A)}">${I.phone(15)} ${a(e.phone)}</a>`:""}
+          <a class="btn btn-outline" href="/c/${a(e.slug)}/contact.vcf">Save Church Contact</a>
         </div>
       </div>
-      ${Se}
+      ${_e}
     </div>
   </section>
 </main>
@@ -1065,27 +1083,23 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
 <footer class="site-footer">
   <div class="container footer-grid">
     <div>
-      <div class="footer-brand">${t(e.name)}</div>
-      <div>${t(e.area||`${e.city}, ${e.country}`)} &middot; Zero ads &middot; Free church website</div>
+      <div class="footer-brand">${a(e.name)}</div>
+      <div>${a(e.area||`${e.city}, ${e.country}`)} &middot; Zero ads &middot; Free church website</div>
     </div>
     <div class="footer-links">
-      <a href="/c/${t(e.slug)}?lite=1">Old Nokia Lite View</a>
-      <a href="/c/${t(e.slug)}/notices">Monthly Noticeboard</a>
-      <a href="/c/${t(e.slug)}/poster">Print A4 Poster</a>
-      <a href="/manage/${t(e.slug)}">Pastor &amp; Staff App</a>
+      <a href="/c/${a(e.slug)}?lite=1">Old Nokia Lite View</a>
+      <a href="/c/${a(e.slug)}/notices">Monthly Noticeboard</a>
+      <a href="/c/${a(e.slug)}/poster">Print A4 Poster</a>
+      <a href="/manage/${a(e.slug)}">Pastor Login</a>
     </div>
   </div>
 </footer>
 
-<a class="pastor-orb-btn" href="/manage/${t(e.slug)}" title="Open Pastor &amp; Staff App" aria-label="Open Pastor and Staff App to update website or upload photos">
-  <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 5v22M9 12h14" stroke="#f0c497" stroke-width="2.6" stroke-linecap="round"/></svg>
-</a>
-
 <nav class="mobile-dock" aria-label="Quick church actions">
-  ${x?`<a href="tel:${t(x)}">${O.phone(16)}<span>Call</span></a>`:`<a href="#find-us">${O.mapPin(16)}<span>Find Us</span></a>`}
-  ${A?`<a href="${t(A)}" target="_blank" rel="noopener">${O.whatsapp(16)}<span>WhatsApp</span></a>`:`<a href="#notices">${O.megaphone(16)}<span>Notices</span></a>`}
-  <a href="#prayer">${O.candle(16)}<span>Prayer</span></a>
-  <a class="dock-primary" href="#visit">${O.calendar(16)}<span>Visit</span></a>
+  ${A?`<a href="tel:${a(A)}">${I.phone(16)}<span>Call</span></a>`:`<a href="#find-us">${I.mapPin(16)}<span>Find Us</span></a>`}
+  ${y?`<a href="${a(y)}" target="_blank" rel="noopener">${I.whatsapp(16)}<span>WhatsApp</span></a>`:`<a href="#notices">${I.megaphone(16)}<span>Notices</span></a>`}
+  <a href="#prayer">${I.candle(16)}<span>Prayer</span></a>
+  <a class="dock-primary" href="#visit">${I.calendar(16)}<span>Visit</span></a>
 </nav>
 
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Photo preview">
@@ -1229,57 +1243,58 @@ ${(()=>{let w=(e.church_season||"normal").toLowerCase(),re={easter:{label:"He Is
 })();
 <\/script>
 </body>
-</html>`}p(ge,"renderChurchModernHtml");var De={"warm-community":{pageBg:"#fbfaf7",cardBg:"#ffffff",cardBorder:"#e8e2d8",accent:"#8c4427",accentSoft:"#f9ede6",ink:"#171513",muted:"#6c655d"},"classic-sanctuary":{pageBg:"#f8f7f3",cardBg:"#ffffff",cardBorder:"#e3dfd4",accent:"#1b365d",accentSoft:"#eaf0f7",ink:"#121620",muted:"#5d6574"},"modern-worship":{pageBg:"#0b1210",cardBg:"#111c18",cardBorder:"#1f332c",accent:"#10b981",accentSoft:"rgba(16, 185, 129, 0.14)",ink:"#f3f7f4",muted:"#95aca0"}};function wt(e){let a=De[e.template]||De["warm-community"],r=/^#[0-9a-fA-F]{6}$/.test(e.accent_color||"")?e.accent_color:"";return r?{...a,accent:r}:a}p(wt,"getPalette");function $e(e){return e.status==="live"?'<meta name="robots" content="index, follow">':'<meta name="robots" content="noindex, nofollow">'}p($e,"robotsMeta");function Ce(e,a,r=[],n=!1,d=[]){let f=j(e.services_json),g=me(e.phone),k=q(e.livestream_url),S=ie(e.updated_at),u=f.length>0?f.map(M=>`<li><b>${t(M.day)}:</b> ${t(M.time)}</li>`).join(""):"<li>Service times will be confirmed by the pastor soon.</li>",m=d.length>0?`<hr><h2>MONTHLY VILLAGE NOTICEBOARD</h2><ul>${d.slice(0,6).map(M=>`<li><b>${t(M.title)}</b>${M.event_date?` (${t(M.event_date)})`:""}${M.body?`<br>${t(M.body)}`:""}</li>`).join("")}</ul><p><a href="/c/${t(e.slug)}/notices?lite=1">View All Monthly Notices</a></p>`:"",x=(e.mobile_money_label||"Mobile Money").toUpperCase(),A=e.currency_code||"KES",b=(e.project_title||"").trim(),_=Number(e.project_goal||0),D=Number(e.project_raised||0),T=_>0?Math.min(100,Math.round(D/_*100)):0,L=b?`<p><b>PROJECT:</b> ${t(b)}${_>0?` (${T}% \u2014 ${t(A)} ${D.toLocaleString("en-US")} / ${_.toLocaleString("en-US")})`:""}${e.project_note?`<br>${t(e.project_note)}`:""}</p>`:"",B=e.show_giving&&(e.mpesa_paybill||e.mpesa_account||b)?`<hr><h2>GIVING (${t(x)})</h2>${L}${e.mpesa_paybill||e.mpesa_account?`<p>Paybill/Number: <b>${t(e.mpesa_paybill||"-")}</b><br>Account: <b>${t(e.mpesa_account||"-")}</b></p>`:""}`:"",N=e.show_livestream&&k?`<hr><h2>WATCH ONLINE</h2><p><a href="${t(k)}">Open Church Livestream</a></p>`:"",z=e.show_candles?`<hr><h2>LIGHT A FREE PRAYER CANDLE</h2>
-${n?'<div class="box"><b>Your prayer candle is now lit. May peace be with you.</b></div>':""}
-<p>${r.length} candle(s) burning in prayer at ${t(e.name)}.</p>
-<form method="POST" action="/c/${t(e.slug)}/candle?lite=1">
+</html>`}h(fe,"renderChurchModernHtml");var He={"warm-community":{pageBg:"#fbfaf7",cardBg:"#ffffff",cardBorder:"#e8e2d8",accent:"#8c4427",accentSoft:"#f9ede6",ink:"#171513",muted:"#6c655d"},"classic-sanctuary":{pageBg:"#f8f7f3",cardBg:"#ffffff",cardBorder:"#e3dfd4",accent:"#1b365d",accentSoft:"#eaf0f7",ink:"#121620",muted:"#5d6574"},"modern-worship":{pageBg:"#0b1210",cardBg:"#111c18",cardBorder:"#1f332c",accent:"#10b981",accentSoft:"rgba(16, 185, 129, 0.14)",ink:"#f3f7f4",muted:"#95aca0"}};function Ct(e){let t=He[e.template]||He["warm-community"],r=/^#[0-9a-fA-F]{6}$/.test(e.accent_color||"")?e.accent_color:"";return r?{...t,accent:r}:t}h(Ct,"getPalette");function Te(e){return e.status==="live"?'<meta name="robots" content="index, follow">':'<meta name="robots" content="noindex, nofollow">'}h(Te,"robotsMeta");function Ae(e,t,r=[],o=!1,l=[],g=[]){let u=V(e.services_json),x=he(e.phone),k=J(e.livestream_url),d=se(e.updated_at),p=u.length>0?u.map(R=>`<li><b>${a(R.day)}:</b> ${a(R.time)}</li>`).join(""):"<li>Service times will be confirmed by the pastor soon.</li>",b=l.length>0?`<hr><h2>MONTHLY VILLAGE NOTICEBOARD</h2><ul>${l.slice(0,6).map(R=>`<li><b>${a(R.title)}</b>${R.event_date?` (${a(R.event_date)})`:""}${R.body?`<br>${a(R.body)}`:""}</li>`).join("")}</ul><p><a href="/c/${a(e.slug)}/notices?lite=1">View All Monthly Notices</a></p>`:"",A=(e.mobile_money_label||"Mobile Money").toUpperCase(),y=e.currency_code||"KES",_=(e.project_title||"").trim(),B=Number(e.project_goal||0),T=Number(e.project_raised||0),M=B>0?Math.min(100,Math.round(T/B*100)):0,W=_?`<p><b>PROJECT:</b> ${a(_)}${B>0?` (${M}% \u2014 ${a(y)} ${T.toLocaleString("en-US")} / ${B.toLocaleString("en-US")})`:""}${e.project_note?`<br>${a(e.project_note)}`:""}</p>`:"",N=e.show_giving&&(e.mpesa_paybill||e.mpesa_account||_)?`<hr><h2>GIVING (${a(A)})</h2>${W}${e.mpesa_paybill||e.mpesa_account?`<p>Paybill/Number: <b>${a(e.mpesa_paybill||"-")}</b><br>Account: <b>${a(e.mpesa_account||"-")}</b></p>`:""}`:"",j=e.show_livestream&&k?`<hr><h2>WATCH ONLINE</h2><p><a href="${a(k)}">Open Church Livestream</a></p>`:"",F=e.show_candles?`<hr><h2>LIGHT A FREE PRAYER CANDLE</h2>
+${o?'<div class="box"><b>Your prayer candle is now lit. May peace be with you.</b></div>':""}
+<p>${r.length} candle(s) burning in prayer at ${a(e.name)}.</p>
+<form method="POST" action="/c/${a(e.slug)}/candle?lite=1">
 <p>First Name (optional):<br><input name="first_name" maxlength="40" style="width:95%"></p>
 <p>Short Prayer (optional):<br><input name="intention" maxlength="120" style="width:95%"></p>
 <p><button type="submit" class="btn">Light a Free Candle</button></p>
 </form>
-${r.length>0?`<ul>${r.slice(0,5).map(M=>`<li><b>${t(M.first_name||"Anonymous")}</b>${M.intention?`: ${t(M.intention)}`:" lit a candle"} <form method="POST" action="/c/${t(e.slug)}/candle/${t(M.id)}/amen?lite=1" style="display:inline"><button type="submit" class="sm">Amen (${M.amen_count||0})</button></form></li>`).join("")}</ul>`:""}`:"";return`<!DOCTYPE html>
+${r.length>0?`<ul>${r.slice(0,5).map(R=>`<li><b>${a(R.first_name||"Anonymous")}</b>${R.intention?`: ${a(R.intention)}`:" lit a candle"} <form method="POST" action="/c/${a(e.slug)}/candle/${a(R.id)}/amen?lite=1" style="display:inline"><button type="submit" class="sm">Amen (${R.amen_count||0})</button></form></li>`).join("")}</ul>`:""}`:"";return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-${$e(e)}
-<title>${t(e.name)} - ${t(e.city)}</title>
+${Te(e)}
+<title>${a(e.name)} - ${a(e.city)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>body{font-family:sans-serif;background:#fff;color:#000;margin:10px;line-height:1.45;font-size:15px}h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}p,ul{margin:4px 0 8px}ul{padding-left:18px}.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:bold;margin:4px 4px 4px 0}.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}hr{border:0;border-top:1px solid #888;margin:12px 0}.foot{font-size:12px;color:#444}</style>
 </head>
 <body>
-${e.church_season&&e.church_season!=="normal"?`<div class="box"><b>SEASON: ${t(e.church_season.toUpperCase())}</b></div>`:""}
-${e.local_greeting?`<p><b>${t(e.local_greeting)}</b></p>`:""}
-<h1>${t(e.name)}</h1>
-<p>${t(e.denomination?`${e.denomination} - `:"")}${t(e.city)}, ${t(e.country)} (Lite View \xB7 Updated ${t(S)})</p>
-${e.announcement?`<div class="box"><b>THIS WEEK:</b><br>${t(e.announcement)}</div>`:""}
-${m}
+${e.church_season&&e.church_season!=="normal"?`<div class="box"><b>SEASON: ${a(e.church_season.toUpperCase())}</b></div>`:""}
+${e.local_greeting?`<p><b>${a(e.local_greeting)}</b></p>`:""}
+<h1>${a(e.name)}</h1>
+<p>${a(e.denomination?`${e.denomination} - `:"")}${a(e.city)}, ${a(e.country)} (Lite View \xB7 Updated ${a(d)})</p>
+${e.announcement?`<div class="box"><b>THIS WEEK:</b><br>${a(e.announcement)}</div>`:""}
+${b}
+${g.length>0?g.slice(0,6).map(R=>`<hr><h2>${a(R.title)}</h2><p>${a(R.body)}</p>`).join(""):""}
 <h2>SERVICE TIMES</h2>
-<ul>${u}</ul>
+<ul>${p}</ul>
 <h2>HOW TO FIND US</h2>
-<p>${t(e.directions||e.area||`${e.city}, ${e.country}`)}</p>
-${g?`<h2>CALL CHURCH</h2><p><a class="btn" href="tel:${t(g)}">Call ${t(e.phone)}</a></p>`:""}
-${z}
-${B}
+<p>${a(e.directions||e.area||`${e.city}, ${e.country}`)}</p>
+${x?`<h2>CALL CHURCH</h2><p><a class="btn" href="tel:${a(x)}">Call ${a(e.phone)}</a></p>`:""}
+${F}
 ${N}
+${j}
 <hr>
 <p class="foot">Images skipped to save mobile data.<br>
-<a href="${t(a)}?lite=0">Full Smartphone View</a> | <a href="/c/${t(e.slug)}/poster">Print A4 Poster</a> | <a href="/manage/${t(e.slug)}">Pastor Update</a></p>
+<a href="${a(t)}?lite=0">Full Smartphone View</a> | <a href="/c/${a(e.slug)}/resources">Hymns &amp; Lessons</a> | <a href="/c/${a(e.slug)}/poster">Print A4 Poster</a> | <a href="/manage/${a(e.slug)}">Pastor Login</a></p>
 </body>
-</html>`}p(Ce,"renderChurchLiteHtml");function Ie(e,a,r){let n=a.length>0?a.map(f=>`
+</html>`}h(Ae,"renderChurchLiteHtml");function Fe(e,t,r){let o=t.length>0?t.map(g=>`
           <article class="item">
             <div class="item-head">
-              <strong>${t(f.title)}</strong>
-              ${f.event_date?`<span class="dt">${t(f.event_date)}</span>`:f.month_label?`<span class="dt">${t(f.month_label)}</span>`:""}
+              <strong>${a(g.title)}</strong>
+              ${g.event_date?`<span class="dt">${a(g.event_date)}</span>`:g.month_label?`<span class="dt">${a(g.month_label)}</span>`:""}
             </div>
-            ${f.body?`<p>${t(f.body)}</p>`:""}
-          </article>`).join(""):"<p>No monthly notices have been posted yet. Check back soon or call the church.</p>";if(r)return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${$e(e)}<title>Monthly Notices - ${t(e.name)}</title><style>body{font-family:sans-serif;margin:10px;font-size:15px;line-height:1.45}.item{border-bottom:1px solid #999;padding:8px 0}.dt{font-size:12px;color:#444}</style></head><body><h1>${t(e.name)} \u2014 Monthly Notices</h1><p><a href="/c/${t(e.slug)}?lite=1">&larr; Back to Church Page</a></p>${n}</body></html>`;let d=wt(e);return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${$e(e)}<title>Monthly Notices \u2014 ${t(e.name)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:${d.pageBg};color:${d.ink};line-height:1.6}.wrap{max-width:740px;margin:0 auto;padding:36px 20px 64px}.back{display:inline-block;margin-bottom:18px;font-size:13px;font-weight:700;color:${d.accent};text-decoration:none}h1{margin:0 0 6px;font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:600;line-height:1.08}.sub{margin:0 0 26px;font-size:14px;color:${d.muted}}.item{background:${d.cardBg};border:1px solid ${d.cardBorder};border-radius:16px;padding:20px 22px;margin-bottom:14px}.item-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15.5px}.dt{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:${d.accentSoft};color:${d.accent};white-space:nowrap}.item p{margin:8px 0 0;font-size:14px;color:${d.muted}}</style></head><body><main class="wrap"><a class="back" href="/c/${t(e.slug)}">&larr; Back to ${t(e.name)}</a><h1>Monthly Village Noticeboard</h1><p class="sub">${t(e.city)}, ${t(e.country)} \xB7 Updated ${t(ie(e.updated_at))}</p>${n}</main></body></html>`}p(Ie,"renderChurchNoticesHtml");function Be(e,a,r=[]){let n=j(e.services_json),d=n.length>0?n.map(g=>`<li><span>${t(g.day)}</span><strong>${t(g.time)}</strong></li>`).join(""):"<li><span>Sunday Worship</span><strong>Ask Pastor / Check Noticeboard</strong></li>",f=r.length>0?`<div class="box"><h2>Monthly Village Notices</h2><ul>${r.slice(0,4).map(g=>`<li style="display:block;padding:4px 0"><strong>${t(g.title)}</strong>${g.event_date?` (${t(g.event_date)})`:""}${g.body?` \u2014 ${t(g.body)}`:""}</li>`).join("")}</ul></div>`:"";return`<!DOCTYPE html>
+            ${g.body?`<p>${a(g.body)}</p>`:""}
+          </article>`).join(""):"<p>No monthly notices have been posted yet. Check back soon or call the church.</p>";if(r)return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${Te(e)}<title>Monthly Notices - ${a(e.name)}</title><style>body{font-family:sans-serif;margin:10px;font-size:15px;line-height:1.45}.item{border-bottom:1px solid #999;padding:8px 0}.dt{font-size:12px;color:#444}</style></head><body><h1>${a(e.name)} \u2014 Monthly Notices</h1><p><a href="/c/${a(e.slug)}?lite=1">&larr; Back to Church Page</a></p>${o}</body></html>`;let l=Ct(e);return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${Te(e)}<title>Monthly Notices \u2014 ${a(e.name)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:${l.pageBg};color:${l.ink};line-height:1.6}.wrap{max-width:740px;margin:0 auto;padding:36px 20px 64px}.back{display:inline-block;margin-bottom:18px;font-size:13px;font-weight:700;color:${l.accent};text-decoration:none}h1{margin:0 0 6px;font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:600;line-height:1.08}.sub{margin:0 0 26px;font-size:14px;color:${l.muted}}.item{background:${l.cardBg};border:1px solid ${l.cardBorder};border-radius:16px;padding:20px 22px;margin-bottom:14px}.item-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15.5px}.dt{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:${l.accentSoft};color:${l.accent};white-space:nowrap}.item p{margin:8px 0 0;font-size:14px;color:${l.muted}}</style></head><body><main class="wrap"><a class="back" href="/c/${a(e.slug)}">&larr; Back to ${a(e.name)}</a><h1>Monthly Village Noticeboard</h1><p class="sub">${a(e.city)}, ${a(e.country)} \xB7 Updated ${a(se(e.updated_at))}</p>${o}</main></body></html>`}h(Fe,"renderChurchNoticesHtml");function Ue(e,t,r=[]){let o=V(e.services_json),l=o.length>0?o.map(u=>`<li><span>${a(u.day)}</span><strong>${a(u.time)}</strong></li>`).join(""):"<li><span>Sunday Worship</span><strong>Ask Pastor / Check Noticeboard</strong></li>",g=r.length>0?`<div class="box"><h2>Monthly Village Notices</h2><ul>${r.slice(0,4).map(u=>`<li style="display:block;padding:4px 0"><strong>${a(u.title)}</strong>${u.event_date?` (${a(u.event_date)})`:""}${u.body?` \u2014 ${a(u.body)}`:""}</li>`).join("")}</ul></div>`:"";return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Printable A4 Poster \u2014 ${t(e.name)}</title>
+<title>Printable A4 Poster \u2014 ${a(e.name)}</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#000}
@@ -1306,53 +1321,53 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 </head>
 <body>
 <div class="bar">
-  <a href="/c/${t(e.slug)}">&larr; Back to Website</a>
+  <a href="/c/${a(e.slug)}">&larr; Back to Website</a>
   <button onclick="window.print()">Print / Save A4 PDF</button>
 </div>
 <article class="sheet">
   <div class="head">
     <small>Welcome To</small>
-    <h1>${t(e.name)}</h1>
-    <p>${t(e.city)}, ${t(e.country)} &middot; Everyone Welcome</p>
+    <h1>${a(e.name)}</h1>
+    <p>${a(e.city)}, ${a(e.country)} &middot; Everyone Welcome</p>
   </div>
-  ${e.announcement?`<div class="box"><h2>This Week's Announcement</h2><p>${t(e.announcement)}</p></div>`:""}
-  ${f}
+  ${e.announcement?`<div class="box"><h2>This Week's Announcement</h2><p>${a(e.announcement)}</p></div>`:""}
+  ${g}
   <div class="cols">
     <div class="col">
       <h2>Service Times</h2>
-      <ul>${d}</ul>
+      <ul>${l}</ul>
     </div>
     <div class="col">
       <h2>How to Find Us</h2>
-      <p style="margin:0 0 10px;font-size:15px;line-height:1.45">${t(e.directions||e.area||`${e.city}, ${e.country}`)}</p>
-      ${e.phone?`<p style="margin:0;font-size:15px"><strong>Call Church:</strong> ${t(e.phone)}</p>`:""}
+      <p style="margin:0 0 10px;font-size:15px;line-height:1.45">${a(e.directions||e.area||`${e.city}, ${e.country}`)}</p>
+      ${e.phone?`<p style="margin:0;font-size:15px"><strong>Call Church:</strong> ${a(e.phone)}</p>`:""}
     </div>
   </div>
   <div class="foot">
     <div>
-      ${e.show_giving&&(e.mpesa_paybill||e.mpesa_account)?`<div><strong>Mobile Money:</strong> Paybill ${t(e.mpesa_paybill||"-")} &middot; Account ${t(e.mpesa_account||"-")}</div>`:""}
-      ${e.short_code>0?`<div style="margin-top:4px;font-family:monospace;font-size:15px"><strong>Short Phone / Old Nokia Link:</strong> ${t(a.replace(/\/c\/.*$/,`/${e.short_code}`))}</div>`:""}
-      <div style="margin-top:4px;font-family:monospace"><strong>Full Website:</strong> ${t(a)}</div>
+      ${e.show_giving&&(e.mpesa_paybill||e.mpesa_account)?`<div><strong>Mobile Money:</strong> Paybill ${a(e.mpesa_paybill||"-")} &middot; Account ${a(e.mpesa_account||"-")}</div>`:""}
+      ${e.short_code>0?`<div style="margin-top:4px;font-family:monospace;font-size:15px"><strong>Short Phone / Old Nokia Link:</strong> ${a(t.replace(/\/c\/.*$/,`/${e.short_code}`))}</div>`:""}
+      <div style="margin-top:4px;font-family:monospace"><strong>Full Website:</strong> ${a(t)}</div>
     </div>
   </div>
 </article>
 </body>
-</html>`}p(Be,"renderChurchPosterHtml");function ze(e){let a=e.map((r,n)=>`
+</html>`}h(Ue,"renderChurchPosterHtml");function Ge(e){let t=e.map((r,o)=>`
       <article class="card">
         <div class="row-top">
           <div>
-            <span class="card-num">0${n+1} &middot; ${t(r.template)}</span>
-            <h3>${t(r.name)}</h3>
-            <div class="meta">${t(r.area||`${r.city}, ${r.country}`)}${r.short_code>0?` &middot; Short URL <strong>/${r.short_code}</strong>`:""}</div>
+            <span class="card-num">0${o+1} &middot; ${a(r.template)}</span>
+            <h3>${a(r.name)}</h3>
+            <div class="meta">${a(r.area||`${r.city}, ${r.country}`)}${r.short_code>0?` &middot; Short URL <strong>/${r.short_code}</strong>`:""}</div>
           </div>
           <span class="pill ${r.status==="live"?"pill-live":""}">${r.status==="live"?"LIVE":"DRAFT"}</span>
         </div>
         <div class="links">
-          <a class="btn-sm btn-dark" href="/c/${t(r.slug)}">Smartphone Site</a>
-          <a class="btn-sm" href="${r.short_code>0?`/${r.short_code}?lite=1`:`/c/${t(r.slug)}?lite=1`}">Old Nokia${r.short_code>0?` (/${r.short_code})`:""}</a>
-          <a class="btn-sm" href="/c/${t(r.slug)}/notices">Notices</a>
-          <a class="btn-sm" href="/c/${t(r.slug)}/poster">A4 Poster</a>
-          <a class="btn-sm btn-accent" href="/manage/${t(r.slug)}">Pastor Studio</a>
+          <a class="btn-sm btn-dark" href="/c/${a(r.slug)}">Smartphone Site</a>
+          <a class="btn-sm" href="${r.short_code>0?`/${r.short_code}?lite=1`:`/c/${a(r.slug)}?lite=1`}">Old Nokia${r.short_code>0?` (/${r.short_code})`:""}</a>
+          <a class="btn-sm" href="/c/${a(r.slug)}/notices">Notices</a>
+          <a class="btn-sm" href="/c/${a(r.slug)}/poster">A4 Poster</a>
+          <a class="btn-sm btn-accent" href="/manage/${a(r.slug)}">Pastor Studio</a>
         </div>
       </article>`).join("");return`<!DOCTYPE html>
 <html lang="en">
@@ -1427,20 +1442,20 @@ h3{margin:0 0 4px;font-family:'Cormorant Garamond',Georgia,serif;font-size:25px;
 <section class="section">
   <div class="container">
     <h2 class="sec-label">Pilot Churches &middot; Nakuru, Kenya (${e.length})</h2>
-    <div class="grid">${a}</div>
+    <div class="grid">${t}</div>
   </div>
 </section>
 </body>
-</html>`}p(ze,"renderDirectoryHomeHtml");function He(e,a,r,n=[],d=[],f="",g=[],k=[],S=[],u=[],m=[],x=""){let A=j(e.services_json),b=ne(e),_=se(e,n),D=ue(e,r),T=!!(x&&e.helper_token&&x===e.helper_token),L=!!(f&&e.magic_token&&f===e.magic_token)||T,B=JSON.stringify({church:{slug:e.slug,short_code:e.short_code||0,name:e.name,denomination:e.denomination,country:e.country,city:e.city,area:e.area,directions:e.directions,phone:e.phone,whatsapp:e.whatsapp,template:e.template,accent_color:e.accent_color,welcome_text:e.welcome_text,announcement:e.announcement,services:A,mpesa_paybill:e.mpesa_paybill,mpesa_account:e.mpesa_account,livestream_url:e.livestream_url,show_giving:!!e.show_giving,show_livestream:!!e.show_livestream,show_candles:!!e.show_candles,hero_photo_key:e.hero_photo_key,logo_photo_key:e.logo_photo_key,hero_focus:e.hero_focus||"center",local_greeting:e.local_greeting||"",audio_title:e.audio_title||"",has_audio:!!e.audio_mime,google_review_url:e.google_review_url||"",verse_text:e.verse_text||"",verse_ref:e.verse_ref||"",ministries:(()=>{try{let N=JSON.parse(e.ministries_json||"[]");return Array.isArray(N)?N:[]}catch{return[]}})(),project_title:e.project_title||"",project_goal:Number(e.project_goal||0),project_raised:Number(e.project_raised||0),project_note:e.project_note||"",currency_code:e.currency_code||"KES",mobile_money_label:e.mobile_money_label||"M-Pesa",church_season:e.church_season||"normal",helper_token:T?"":e.helper_token||"",status:e.status,custom_domain:e.custom_domain},photos:a,notices:n,candles:d,sermons:g,testimonies:k,visits:S,careMessages:u,careChecklist:m,origin:r,smsText:b,monthlySmsParts:_,reviewInviteText:D,magicKey:!T&&L?f:"",helperKey:T?x:"",isHelperMode:T}).replace(/</g,"\\u003c");return`<!DOCTYPE html>
+</html>`}h(Ge,"renderDirectoryHomeHtml");function Ve(e,t,r,o=[],l=[],g="",u=[],x=[],k=[],d=[],p=[],b=""){let A=V(e.services_json),y=le(e),_=ce(e,o),B=ge(e,r),T=!!(b&&e.helper_token&&b===e.helper_token),M=!!(g&&e.magic_token&&g===e.magic_token)||T,W=JSON.stringify({church:{slug:e.slug,short_code:e.short_code||0,name:e.name,denomination:e.denomination,country:e.country,city:e.city,area:e.area,directions:e.directions,phone:e.phone,whatsapp:e.whatsapp,template:e.template,accent_color:e.accent_color,welcome_text:e.welcome_text,announcement:e.announcement,services:A,mpesa_paybill:e.mpesa_paybill,mpesa_account:e.mpesa_account,livestream_url:e.livestream_url,show_giving:!!e.show_giving,show_livestream:!!e.show_livestream,show_candles:!!e.show_candles,hero_photo_key:e.hero_photo_key,logo_photo_key:e.logo_photo_key,hero_focus:e.hero_focus||"center",local_greeting:e.local_greeting||"",audio_title:e.audio_title||"",has_audio:!!e.audio_mime,google_review_url:e.google_review_url||"",verse_text:e.verse_text||"",verse_ref:e.verse_ref||"",ministries:(()=>{try{let N=JSON.parse(e.ministries_json||"[]");return Array.isArray(N)?N:[]}catch{return[]}})(),project_title:e.project_title||"",project_goal:Number(e.project_goal||0),project_raised:Number(e.project_raised||0),project_note:e.project_note||"",currency_code:e.currency_code||"KES",mobile_money_label:e.mobile_money_label||"M-Pesa",church_season:e.church_season||"normal",helper_token:T?"":e.helper_token||"",status:e.status,custom_domain:e.custom_domain},photos:t,notices:o,candles:l,sermons:u,testimonies:x,visits:k,careMessages:d,careChecklist:p,origin:r,smsText:y,monthlySmsParts:_,reviewInviteText:B,magicKey:!T&&M?g:"",helperKey:T?b:"",isHelperMode:T}).replace(/</g,"\\u003c");return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#0d0d0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="/manage/${t(e.slug)}/manifest.webmanifest">
+<link rel="manifest" href="/manage/${a(e.slug)}/manifest.webmanifest">
 <meta name="robots" content="noindex, nofollow">
-<title>Pastor App \u2014 ${t(e.name)}</title>
+<title>Pastor App \u2014 ${a(e.name)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1532,7 +1547,7 @@ textarea{min-height:76px;resize:vertical}
 .preview-frame iframe{width:100%;height:460px;border:0;display:block}
 .preview-bar{background:#1e293b;color:#fff;padding:6px 10px;font-size:11px;font-weight:700;display:flex;justify-content:space-between}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1c1917;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;display:none;z-index:99;max-width:90%}
-.pin-overlay{position:fixed;inset:0;background:rgba(15,23,42,.75);display:${L?"none":"flex"};align-items:center;justify-content:center;padding:16px;z-index:50}
+.pin-overlay{position:fixed;inset:0;background:rgba(15,23,42,.75);display:${M?"none":"flex"};align-items:center;justify-content:center;padding:16px;z-index:50}
 .pin-card{background:#fff;border-radius:20px;padding:22px;max-width:360px;width:100%;text-align:center}
 .pin-card h2{margin:0 0 6px;font-size:18px}
 .pin-card p{margin:0 0 14px;font-size:13px;color:#57534e}
@@ -1543,7 +1558,7 @@ textarea{min-height:76px;resize:vertical}
 <div id="pin-overlay" class="pin-overlay">
   <div class="pin-card">
     <h2>Pastor Studio PIN</h2>
-    <p>Enter your 4-digit Pastor PIN for <strong>${t(e.name)}</strong> to edit your website, post monthly village notices, speak updates, and upload photos.</p>
+    <p>Enter your 4-digit Pastor PIN for <strong>${a(e.name)}</strong> to edit your website, post monthly village notices, speak updates, and upload photos.</p>
     <form id="pin-form">
       <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Enter 4-digit PIN" required style="text-align:center;font-size:18px;letter-spacing:.2em;margin-bottom:12px">
       <button type="submit" class="btn btn-primary">Unlock Pastor Studio</button>
@@ -1556,17 +1571,17 @@ textarea{min-height:76px;resize:vertical}
   <header class="top">
     <div class="top-row">
       <div>
-        <div style="font-size:11px;opacity:.8;font-family:monospace">/manage/${t(e.slug)}</div>
-        <h1 id="hdr-name">${t(e.name)}</h1>
-        <p>${t(e.city)}, ${t(e.country)} \xB7 ${T?"Church Staff Media App":"Pastor &amp; Staff App"}</p>
+        <div style="font-size:11px;opacity:.8;font-family:monospace">/manage/${a(e.slug)}</div>
+        <h1 id="hdr-name">${a(e.name)}</h1>
+        <p>${a(e.city)}, ${a(e.country)} \xB7 ${T?"Church Staff Media App":"Pastor &amp; Staff App"}</p>
       </div>
       <span id="hdr-status" class="badge ${e.status==="live"?"badge-live":""}">${e.status==="live"?"LIVE":"DRAFT"}</span>
     </div>
     <div class="quick-links">
-      <a href="/c/${t(e.slug)}" target="_blank">Smartphone Site</a>
-      <a href="/c/${t(e.slug)}?lite=1" target="_blank">Old Nokia View</a>
-      <a href="/c/${t(e.slug)}/notices" target="_blank">Monthly Notices</a>
-      <a href="/c/${t(e.slug)}/poster" target="_blank">A4 Gate Poster</a>
+      <a href="/c/${a(e.slug)}" target="_blank">Smartphone Site</a>
+      <a href="/c/${a(e.slug)}?lite=1" target="_blank">Old Nokia View</a>
+      <a href="/c/${a(e.slug)}/notices" target="_blank">Monthly Notices</a>
+      <a href="/c/${a(e.slug)}/poster" target="_blank">A4 Gate Poster</a>
       <button id="install-app-btn" type="button" style="border:1px solid rgba(200,169,110,.55);background:rgba(200,169,110,.16);color:#f3dfc1;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer">+ Install App</button>
     </div>
   </header>
@@ -1595,6 +1610,7 @@ textarea{min-height:76px;resize:vertical}
 
   <nav class="tabs">
     <button class="tab active" data-panel="voice">Voice Update</button>
+    <button class="tab" data-panel="dream">Dream Builder (AI)</button>
     <button class="tab" data-panel="grow">Reviews, Sermons &amp; Care</button>
     <button class="tab" data-panel="notices">Monthly Notices</button>
     <button class="tab" data-panel="photos">Photos &amp; Logo</button>
@@ -1644,6 +1660,41 @@ textarea{min-height:76px;resize:vertical}
         <button id="audio-del-btn" type="button" class="btn btn-danger" style="display:none">Remove Voice Note</button>
       </div>
       <div id="audio-status" class="hint" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- PANEL: DREAM-CASE AI CHURCH BUILDER (Free Self-Build Tool) -->
+  <section id="panel-dream" class="panel">
+    <div class="card">
+      <h2>Dream-Case AI Church Builder (100% Free)</h2>
+      <p class="hint">Write down your dream-case vision for your church website in plain English \u2014 service times, youth programs, revival conferences, school-fees welfare drives, or brand-new website sections. Our free AI builds it live for both Smartphones and Old Nokia phones in 1 tap.</p>
+      <label class="lbl" for="dream-input">Describe Your Dream Church Feature or Update</label>
+      <textarea id="dream-input" rows="4" placeholder="Example: We want a warm welcome for university students and families, Sunday worship at 8:30 AM and 10:30 AM, a Youth Choir every Saturday at 4 PM, a Community School Fees Fund with a goal of 50,000, and a special website section for our Women's Prayer Fellowship."></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        <button type="button" class="btn btn-soft btn-sm" style="width:auto" data-dream-preset="We are preparing for a 3-day Easter Revival Conference starting Friday at 6 PM. Set the Easter season banner, invite families and neighbours, add a Youth Choir practice Saturday 4 PM, and add a custom section explaining our Easter Resurrection Service and community fellowship meal.">Preset: Easter Revival</button>
+        <button type="button" class="btn btn-soft btn-sm" style="width:auto" data-dream-preset="Add a Community School Fees Welfare Drive with goal 50000 to help 10 children in our parish, add a Women's Fellowship every Thursday at 5 PM, and create a custom website section introducing our Widows and Orphans Care Ministry.">Preset: Welfare &amp; Ministries</button>
+        <button type="button" class="btn btn-soft btn-sm" style="width:auto" data-dream-preset="Set our church season to 21-Day Fasting &amp; Prayer, post a notice for daily 6 AM morning prayer, and add a custom section explaining how families can join our Home Cell Bible Study groups across town.">Preset: 21-Day Fasting</button>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <button type="button" id="dream-preview-btn" class="btn btn-primary">1. Preview My Dream Build (Free AI)</button>
+        <button type="button" id="dream-apply-btn" class="btn btn-green" style="display:none">2. Build &amp; Publish Live Now</button>
+      </div>
+      <div id="dream-preview-box" style="display:none;margin-top:14px;background:#faf9f6;border:1px solid #d6c8b0;border-radius:12px;padding:12px;font-size:13px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Custom Website Sections (Smartphone &amp; Old Nokia)</h2>
+      <p class="hint">Any section created by the Dream Builder \u2014 or added below \u2014 appears automatically on both your Modern Smartphone Website and Old Nokia Lite Website.</p>
+      <form id="os-custom-blocks-form">
+        <div class="row2">
+          <div><label class="lbl" for="cb-title">Section Title</label><input id="cb-title" type="text" required placeholder="e.g. Community Food &amp; School Fees Program"></div>
+          <div><label class="lbl" for="cb-badge">Short Label</label><input id="cb-badge" type="text" value="Church Feature" placeholder="e.g. Outreach / Youth / Vision"></div>
+        </div>
+        <label class="lbl" for="cb-body">Section Text</label>
+        <textarea id="cb-body" rows="2" required placeholder="Write 2-3 clear sentences for your congregation and visitors..."></textarea>
+        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:10px;width:auto">Add Custom Section to Website</button>
+      </form>
+      <div id="os-custom-blocks-list" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -2045,7 +2096,7 @@ textarea{min-height:76px;resize:vertical}
       <div id="monthly-sms-list"></div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button id="copy-sms-btn" type="button" class="btn btn-soft">Copy All SMS Parts</button>
-        <a class="btn btn-soft" href="/c/${t(e.slug)}/poster" target="_blank">Print A4 Noticeboard</a>
+        <a class="btn btn-soft" href="/c/${a(e.slug)}/poster" target="_blank">Print A4 Noticeboard</a>
       </div>
     </div>
 
@@ -2058,7 +2109,7 @@ textarea{min-height:76px;resize:vertical}
         <div class="row2">
           <div>
             <label class="lbl" for="r-city">City / Town</label>
-            <input id="r-city" type="text" required value="${t(e.city)}">
+            <input id="r-city" type="text" required value="${a(e.city)}">
           </div>
           <div>
             <label class="lbl" for="r-phone">Pastor Phone / WhatsApp</label>
@@ -2111,7 +2162,7 @@ textarea{min-height:76px;resize:vertical}
       <h2>Offline Ministry Resource Library</h2>
       <p class="hint">Share your church's built-in classic &amp; custom Hymns, 8 Sunday School Lessons, 8-Week New Believer Course, and 21-Day Fasting Guide with members (includes A+ Large Print &amp; A4 Print).</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn btn-green btn-sm" style="width:auto" href="/c/${t(e.slug)}/resources" target="_blank" rel="noopener">Open Hymns &amp; Lessons Hub \u2197</a>
+        <a class="btn btn-green btn-sm" style="width:auto" href="/c/${a(e.slug)}/resources" target="_blank" rel="noopener">Open Hymns &amp; Lessons Hub \u2197</a>
         <a class="btn btn-soft btn-sm" style="width:auto" href="/partners" target="_blank" rel="noopener">Church Council Partner Portal \u2197</a>
       </div>
     </div>
@@ -2140,7 +2191,7 @@ textarea{min-height:76px;resize:vertical}
             <select id="led-type"><option value="income">Income (Offering / Tithe)</option><option value="expense">Expense (Bill / Support)</option></select>
           </div>
           <div>
-            <label class="lbl" for="led-amount">Amount (${t(e.currency_code||"KES")})</label>
+            <label class="lbl" for="led-amount">Amount (${a(e.currency_code||"KES")})</label>
             <input id="led-amount" type="number" min="1" required placeholder="e.g. 15000">
           </div>
         </div>
@@ -2166,7 +2217,7 @@ textarea{min-height:76px;resize:vertical}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button type="submit" class="btn btn-primary btn-sm" style="width:auto">Add Ledger Entry</button>
-          <a class="btn btn-soft btn-sm" style="width:auto" href="/manage/${t(e.slug)}/doc/treasury-report" target="_blank" rel="noopener">Print A4 Monthly Financial Report \u2197</a>
+          <a class="btn btn-soft btn-sm" style="width:auto" href="/manage/${a(e.slug)}/doc/treasury-report" target="_blank" rel="noopener">Print A4 Monthly Financial Report \u2197</a>
         </div>
       </form>
       <div id="os-ledger-list" style="margin-top:12px"></div>
@@ -2378,15 +2429,15 @@ textarea{min-height:76px;resize:vertical}
     </div>
 
     <div class="card">
-      <h2>Inter-Church Equipment Sharing (${t(e.country)})</h2>
-      <p class="hint">List sound systems, tents, chairs, or generators your church can lend to neighbouring fellowships in ${t(e.country)}.</p>
+      <h2>Inter-Church Equipment Sharing (${a(e.country)})</h2>
+      <p class="hint">List sound systems, tents, chairs, or generators your church can lend to neighbouring fellowships in ${a(e.country)}.</p>
       <form id="os-resource-shares-form">
         <div class="row2">
           <div><label class="lbl" for="rs-item">Item Available</label><input id="rs-item" type="text" required placeholder="e.g. 100-seater Canopy Tent / Portable PA"></div>
           <div><label class="lbl" for="rs-avail">Availability</label><input id="rs-avail" type="text" value="Available weekdays &amp; Saturdays"></div>
         </div>
         <label class="lbl" for="rs-phone">Contact Phone</label>
-        <input id="rs-phone" type="tel" value="${t(e.phone||"")}" placeholder="+233...">
+        <input id="rs-phone" type="tel" value="${a(e.phone||"")}" placeholder="+233...">
         <button type="submit" class="btn btn-soft btn-sm" style="margin-top:12px;width:auto">Share with Fellow Churches</button>
       </form>
       <div id="os-resource-shares-list" style="margin-top:12px"></div>
@@ -2397,7 +2448,7 @@ textarea{min-height:76px;resize:vertical}
 <div id="toast" class="toast"></div>
 
 <script>
-const STATE = ${B};
+const STATE = ${W};
 let pastorPin = sessionStorage.getItem('openchurch_pin_' + STATE.church.slug) || '';
 let magicKey = STATE.magicKey || '';
 let helperKey = STATE.helperKey || '';
@@ -3886,11 +3937,123 @@ renderStudio();
     availability: $('rs-avail').value.trim(),
     contact_phone: $('rs-phone').value.trim()
   }));
+
+  // 5. Dream-Case AI Church Builder + Custom Website Sections
+  function renderCustomBlocks(items) {
+    const box = $('os-custom-blocks-list');
+    if (!box) return;
+    const list = items || [];
+    box.innerHTML = list.length ? list.map((b) =>
+      '<div class="list-row"><div><strong>' + esc(b.title) + '</strong> <span style="font-size:11px;color:#78350f;background:#f3ede2;padding:2px 7px;border-radius:999px">' + esc(b.badge || 'Church Feature') + '</span>' +
+      '<div style="font-size:12px;color:#57534e;margin-top:3px">' + esc(b.body) + '</div></div>' +
+      delBtn('custom-blocks', b.id) + '</div>'
+    ).join('') : '<p class="hint">No custom sections yet. Describe your dream feature above or add one manually.</p>';
+  }
+
+  async function loadCustomBlocks() {
+    try {
+      const res = await api('/api/church/' + encodeURIComponent(slug) + '/os/custom-blocks');
+      renderCustomBlocks(res.items || []);
+    } catch (_) {}
+  }
+
+  const origRenderOs = renderOsModule;
+  renderOsModule = function(mod, items) {
+    if (mod === 'custom-blocks') return renderCustomBlocks(items);
+    return origRenderOs(mod, items);
+  };
+
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.getAttribute('data-panel') === 'dream') loadCustomBlocks();
+    });
+  });
+
+  bindOsForm('os-custom-blocks-form', 'custom-blocks', () => ({
+    title: $('cb-title').value.trim(),
+    badge: $('cb-badge').value.trim() || 'Church Feature',
+    body: $('cb-body').value.trim()
+  }));
+
+  document.querySelectorAll('[data-dream-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if ($('dream-input')) $('dream-input').value = btn.getAttribute('data-dream-preset') || '';
+    });
+  });
+
+  let lastDreamPlan = null;
+  const previewBtn = $('dream-preview-btn');
+  const applyBtn = $('dream-apply-btn');
+  const previewBox = $('dream-preview-box');
+
+  if (previewBtn && applyBtn && previewBox) {
+    previewBtn.addEventListener('click', async () => {
+      const dreamText = ($('dream-input') && $('dream-input').value || '').trim();
+      if (!dreamText) { toast('Write your dream-case vision first!'); return; }
+      previewBtn.disabled = true;
+      previewBtn.textContent = 'Building Your Dream Plan...';
+      try {
+        const res = await api('/api/church/' + encodeURIComponent(slug) + '/dream-build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dreamText, mode: 'preview' })
+        });
+        const p = res.plan;
+        lastDreamPlan = p;
+        const lines = [];
+        if (p.church_season) lines.push('<li><strong>Church Season Banner:</strong> ' + esc(p.church_season) + '</li>');
+        if (p.local_greeting) lines.push('<li><strong>Greeting:</strong> ' + esc(p.local_greeting) + '</li>');
+        if (p.welcome_text) lines.push('<li><strong>Welcome Message:</strong> ' + esc(p.welcome_text) + '</li>');
+        if (p.announcement) lines.push('<li><strong>Announcement:</strong> ' + esc(p.announcement) + '</li>');
+        if (p.services && p.services.length) lines.push('<li><strong>Service Times:</strong> ' + p.services.map((s) => esc(s.day + ' ' + s.time)).join(' \xB7 ') + '</li>');
+        if (p.ministries && p.ministries.length) lines.push('<li><strong>Ministries:</strong> ' + p.ministries.map((m) => esc(m.name)).join(', ') + '</li>');
+        if (p.notices && p.notices.length) lines.push('<li><strong>Monthly Notices:</strong> ' + p.notices.map((n) => esc(n.title)).join(', ') + '</li>');
+        if (p.welfare_drives && p.welfare_drives.length) lines.push('<li><strong>Welfare Drives:</strong> ' + p.welfare_drives.map((w) => esc(w.title)).join(', ') + '</li>');
+        if (p.custom_blocks && p.custom_blocks.length) lines.push('<li><strong>New Custom Website Sections:</strong> ' + p.custom_blocks.map((b) => esc(b.title)).join(', ') + '</li>');
+        previewBox.innerHTML =
+          '<div style="font-weight:700;color:#78350f;margin-bottom:6px">' + esc(p.summary) + (p.used_ai ? ' (AI Built)' : '') + '</div>' +
+          '<ul style="margin:0 0 4px 18px;padding:0;line-height:1.55">' + (lines.join('') || '<li>Ready to apply your custom update.</li>') + '</ul>';
+        previewBox.style.display = 'block';
+        applyBtn.style.display = 'inline-flex';
+        toast('Dream build preview ready \u2014 tap Build & Publish Live!');
+      } catch (err) {
+        toast(err.message || 'Could not generate preview');
+      } finally {
+        previewBtn.disabled = false;
+        previewBtn.textContent = '1. Preview My Dream Build (Free AI)';
+      }
+    });
+
+    applyBtn.addEventListener('click', async () => {
+      if (!lastDreamPlan) return;
+      applyBtn.disabled = true;
+      applyBtn.textContent = 'Publishing Live...';
+      try {
+        const res = await api('/api/church/' + encodeURIComponent(slug) + '/dream-build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'apply', plan: lastDreamPlan })
+        });
+        if (res.church) Object.assign(STATE.church, res.church);
+        renderStudio();
+        await loadCustomBlocks();
+        previewBox.innerHTML = '<div style="font-weight:700;color:#166534">Built &amp; Published Live! ' + esc((res.applied || []).join(' \xB7 ')) + '</div>';
+        applyBtn.style.display = 'none';
+        lastDreamPlan = null;
+        toast('Your dream church updates are now LIVE on Smartphone & Old Nokia!');
+      } catch (err) {
+        toast(err.message || 'Could not apply dream build');
+      } finally {
+        applyBtn.disabled = false;
+        applyBtn.textContent = '2. Build & Publish Live Now';
+      }
+    });
+  }
 })();
 <\/script>
 </body>
-</html>`}p(He,"renderPastorStudioHtml");function St(e,a){let r=`${a}/c/${e.slug}`,n=e.short_code>0?`${a}/${e.short_code}`:r,d=e.magic_token?`${a}/manage/${e.slug}?key=${encodeURIComponent(e.magic_token)}`:`${a}/manage/${e.slug}`;return[`Peace and blessings, Pastor of ${e.name}!`,"",`We noticed your church in ${e.city} did not have a website yet, so we built a fast, modern, 100% free website for your congregation \u2014 it works on both modern smartphones and old Nokia phones, includes a Monthly Village Noticeboard, and a Free Digital Prayer Candle Sanctuary.`,"","Your Church Website:",r,e.short_code>0?`Short Old Nokia Link: ${n}`:"","","Update photos, voice announcements & monthly notices from your phone (1-tap Pastor Studio):",d,`Backup 4-digit PIN: ${e.pastor_pin}`,"","This website is a 100% free gift \u2014 no catch, no ads, no subscription, ever. If it blesses your church and community, I only ask that you keep me and the people closest to me in your prayers."].filter((f,g,k)=>!(f===""&&k[g-1]==="")).join(`
-`)}p(St,"buildWhatsAppHandoverText");function kt(e){return(e||"").replace(/[^\d]/g,"")}p(kt,"cleanWaPhone");function We(e){return`<!DOCTYPE html>
+</html>`}h(Ve,"renderPastorStudioHtml");function Tt(e,t){let r=`${t}/c/${e.slug}`,o=e.short_code>0?`${t}/${e.short_code}`:r,l=e.magic_token?`${t}/manage/${e.slug}?key=${encodeURIComponent(e.magic_token)}`:`${t}/manage/${e.slug}`;return[`Peace and blessings, Pastor of ${e.name}!`,"",`We noticed your church in ${e.city} did not have a website yet, so we built a fast, modern, 100% free website for your congregation \u2014 it works on both modern smartphones and old Nokia phones, includes a Monthly Village Noticeboard, and a Free Digital Prayer Candle Sanctuary.`,"","Your Church Website:",r,e.short_code>0?`Short Old Nokia Link: ${o}`:"","","Update photos, voice announcements & monthly notices from your phone (1-tap Pastor Studio):",l,`Backup 4-digit PIN: ${e.pastor_pin}`,"","This website is a 100% free gift \u2014 no catch, no ads, no subscription, ever. If it blesses your church and community, I only ask that you keep me and the people closest to me in your prayers."].filter((g,u,x)=>!(g===""&&x[u-1]==="")).join(`
+`)}h(Tt,"buildWhatsAppHandoverText");function At(e){return(e||"").replace(/[^\d]/g,"")}h(At,"cleanWaPhone");function Ye(e){return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -4101,7 +4264,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #b45309;border-color:#
 })();
 <\/script>
 </body>
-</html>`}p(We,"renderClaimPageHtml");function Te(e=""){return`<!DOCTYPE html>
+</html>`}h(Ye,"renderClaimPageHtml");function Pe(e=""){return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -4123,49 +4286,49 @@ button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;backg
 <form class="box" method="GET" action="/admin">
   <h1>OpenChurch Give-Away CRM</h1>
   <p>Enter your Admin Key to manage outreach, referrals, and 1-tap WhatsApp handovers.</p>
-  ${e?`<div class="err">${t(e)}</div>`:""}
+  ${e?`<div class="err">${a(e)}</div>`:""}
   <input type="password" name="key" placeholder="Admin Key" required autofocus>
   <button type="submit">Open Give-Away CRM</button>
 </form>
 </body>
-</html>`}p(Te,"renderAdminLoginHtml");function je(e,a,r,n){let d=e.filter(u=>(u.outreach_stage||"ready")==="ready").length,f=e.filter(u=>u.outreach_stage==="messaged").length,g=e.filter(u=>u.outreach_stage==="claimed"||u.outreach_stage==="live"||u.status==="live").length,k=e.map(u=>{let m=St(u,r),x=kt(u.whatsapp||u.phone),A=x?`https://wa.me/${x}?text=${encodeURIComponent(m)}`:`https://wa.me/?text=${encodeURIComponent(m)}`,b=`${r}/manage/${u.slug}?key=${encodeURIComponent(u.magic_token||"")}`,_=u.outreach_stage||"ready";return`
-      <article class="row" data-city="${t(u.city.toLowerCase())}" data-stage="${t(_)}" data-search="${t(`${u.name} ${u.city} ${u.country} ${u.area} ${u.phone}`.toLowerCase())}">
+</html>`}h(Pe,"renderAdminLoginHtml");function qe(e,t,r,o){let l=e.filter(d=>(d.outreach_stage||"ready")==="ready").length,g=e.filter(d=>d.outreach_stage==="messaged").length,u=e.filter(d=>d.outreach_stage==="claimed"||d.outreach_stage==="live"||d.status==="live").length,x=e.map(d=>{let p=Tt(d,r),b=At(d.whatsapp||d.phone),A=b?`https://wa.me/${b}?text=${encodeURIComponent(p)}`:`https://wa.me/?text=${encodeURIComponent(p)}`,y=`${r}/manage/${d.slug}?key=${encodeURIComponent(d.magic_token||"")}`,_=d.outreach_stage||"ready";return`
+      <article class="row" data-city="${a(d.city.toLowerCase())}" data-stage="${a(_)}" data-search="${a(`${d.name} ${d.city} ${d.country} ${d.area} ${d.phone}`.toLowerCase())}">
         <div class="row-head">
           <div>
             <div class="row-title">
-              <span class="sc">/${u.short_code||"-"}</span>
-              <strong>${t(u.name)}</strong>
-              <span class="badge st-${t(_)}">${t(_.toUpperCase())}</span>
+              <span class="sc">/${d.short_code||"-"}</span>
+              <strong>${a(d.name)}</strong>
+              <span class="badge st-${a(_)}">${a(_.toUpperCase())}</span>
             </div>
-            <div class="meta">${t(u.city)}, ${t(u.country)} ${u.area?`&middot; ${t(u.area)}`:""} ${u.phone?`&middot; ${t(u.phone)}`:" &middot; <em>No phone yet</em>"}</div>
+            <div class="meta">${a(d.city)}, ${a(d.country)} ${d.area?`&middot; ${a(d.area)}`:""} ${d.phone?`&middot; ${a(d.phone)}`:" &middot; <em>No phone yet</em>"}</div>
           </div>
           <div class="actions">
-            <a class="btn btn-wa" href="${t(A)}" target="_blank" rel="noopener noreferrer">WhatsApp Handover</a>
-            <button type="button" class="btn copy-btn" data-copy="${t(m)}">Copy Msg</button>
-            <button type="button" class="btn copy-btn" data-copy="${t(b)}">Copy Magic</button>
-            <a class="btn" href="/c/${t(u.slug)}" target="_blank">Site</a>
-            <a class="btn" href="/${u.short_code||`c/${t(u.slug)}`}?lite=1" target="_blank">Nokia</a>
+            <a class="btn btn-wa" href="${a(A)}" target="_blank" rel="noopener noreferrer">WhatsApp Handover</a>
+            <button type="button" class="btn copy-btn" data-copy="${a(p)}">Copy Msg</button>
+            <button type="button" class="btn copy-btn" data-copy="${a(y)}">Copy Magic</button>
+            <a class="btn" href="/c/${a(d.slug)}" target="_blank">Site</a>
+            <a class="btn" href="/${d.short_code||`c/${a(d.slug)}`}?lite=1" target="_blank">Nokia</a>
           </div>
         </div>
         <div class="crm-bar">
-          <select class="stage-sel" data-slug="${t(u.slug)}">
+          <select class="stage-sel" data-slug="${a(d.slug)}">
             <option value="ready" ${_==="ready"?"selected":""}>Ready to Send</option>
             <option value="messaged" ${_==="messaged"?"selected":""}>WhatsApp Sent</option>
             <option value="claimed" ${_==="claimed"?"selected":""}>Pastor Claimed</option>
             <option value="live" ${_==="live"?"selected":""}>Live &amp; Active</option>
             <option value="declined" ${_==="declined"?"selected":""}>Declined / Hold</option>
           </select>
-          <input class="note-in" data-slug="${t(u.slug)}" value="${t(u.outreach_notes||"")}" placeholder="Outreach notes (e.g. Spoke with Pastor John, loves template)...">
-          <button type="button" class="btn btn-save save-stage-btn" data-slug="${t(u.slug)}">Save</button>
+          <input class="note-in" data-slug="${a(d.slug)}" value="${a(d.outreach_notes||"")}" placeholder="Outreach notes (e.g. Spoke with Pastor John, loves template)...">
+          <button type="button" class="btn btn-save save-stage-btn" data-slug="${a(d.slug)}">Save</button>
         </div>
-      </article>`}).join(""),S=a.length>0?a.map(u=>`
-          <div class="ref-card" id="ref-${t(u.id)}">
+      </article>`}).join(""),k=t.length>0?t.map(d=>`
+          <div class="ref-card" id="ref-${a(d.id)}">
             <div>
-              <strong>${t(u.church_name)}</strong>
-              <div class="meta">${t(u.city)}, ${t(u.country)} &middot; Phone: ${t(u.pastor_phone)} ${u.referred_by_slug?`&middot; Referred by ${t(u.referred_by_slug)}`:""}</div>
-              ${u.notes?`<div class="meta">${t(u.notes)}</div>`:""}
+              <strong>${a(d.church_name)}</strong>
+              <div class="meta">${a(d.city)}, ${a(d.country)} &middot; Phone: ${a(d.pastor_phone)} ${d.referred_by_slug?`&middot; Referred by ${a(d.referred_by_slug)}`:""}</div>
+              ${d.notes?`<div class="meta">${a(d.notes)}</div>`:""}
             </div>
-            <button type="button" class="btn btn-wa convert-ref-btn" data-id="${t(u.id)}">Create Free Site Now</button>
+            <button type="button" class="btn btn-wa convert-ref-btn" data-id="${a(d.id)}">Create Free Site Now</button>
           </div>`).join(""):'<p class="meta">No pending pastor referrals yet. Referrals submitted from Pastor Studios appear here.</p>';return`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4225,14 +4388,14 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;
 
   <section class="kpis">
     <div class="kpi"><small>Total Churches</small><strong>${e.length}</strong></div>
-    <div class="kpi"><small>Ready to Send</small><strong>${d}</strong></div>
-    <div class="kpi"><small>WhatsApp Sent</small><strong>${f}</strong></div>
-    <div class="kpi"><small>Claimed / Live</small><strong>${g}</strong></div>
+    <div class="kpi"><small>Ready to Send</small><strong>${l}</strong></div>
+    <div class="kpi"><small>WhatsApp Sent</small><strong>${g}</strong></div>
+    <div class="kpi"><small>Claimed / Live</small><strong>${u}</strong></div>
   </section>
 
   <section class="panel">
-    <h2>Fellow Pastor Referrals (${a.length})</h2>
-    ${S}
+    <h2>Fellow Pastor Referrals (${t.length})</h2>
+    ${k}
   </section>
 
   <section class="panel">
@@ -4248,13 +4411,13 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;
         <option value="declined">Declined / Hold</option>
       </select>
     </div>
-    <div id="church-rows">${k}</div>
+    <div id="church-rows">${x}</div>
   </section>
 </div>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
-  var key=${JSON.stringify(n)};
+  var key=${JSON.stringify(o)};
   function showToast(msg){
     var t=document.getElementById('toast');
     t.textContent=msg;t.style.display='block';
@@ -4320,69 +4483,69 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;
 })();
 <\/script>
 </body>
-</html>`}p(je,"renderAdminCrmHtml");function Fe(e,a,r,n){let d=(r.get("name")||"Member Full Name").trim(),f=(r.get("parents")||r.get("role")||"Parents / Ministry Role").trim(),g=(r.get("date")||new Date().toISOString().slice(0,10)).trim(),k=(r.get("pastor")||"Senior Pastor").trim(),S=(r.get("note")||"").trim(),u=e.logo_photo_key?`<img src="/media/${t(e.logo_photo_key)}" alt="${t(e.name)} logo" style="height:54px;object-fit:contain;margin:0 auto 10px;display:block">`:'<div style="width:44px;height:44px;margin:0 auto 10px;border-radius:10px;background:#141518;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M16 5v22M9 12h14" stroke="#d4a853" stroke-width="2.6" stroke-linecap="round"/></svg></div>',m="",x=`${e.name} \u2014 Church Document`;if(a==="baptism")x=`Baptism Certificate \u2014 ${d}`,m=`
+</html>`}h(qe,"renderAdminCrmHtml");function Ke(e,t,r,o){let l=(r.get("name")||"Member Full Name").trim(),g=(r.get("parents")||r.get("role")||"Parents / Ministry Role").trim(),u=(r.get("date")||new Date().toISOString().slice(0,10)).trim(),x=(r.get("pastor")||"Senior Pastor").trim(),k=(r.get("note")||"").trim(),d=e.logo_photo_key?`<img src="/media/${a(e.logo_photo_key)}" alt="${a(e.name)} logo" style="height:54px;object-fit:contain;margin:0 auto 10px;display:block">`:'<div style="width:44px;height:44px;margin:0 auto 10px;border-radius:10px;background:#141518;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M16 5v22M9 12h14" stroke="#d4a853" stroke-width="2.6" stroke-linecap="round"/></svg></div>',p="",b=`${e.name} \u2014 Church Document`;if(t==="baptism")b=`Baptism Certificate \u2014 ${l}`,p=`
       <div class="cert-frame">
-        ${u}
-        <div class="kicker">${t(e.name)} \xB7 ${t(e.city)}, ${t(e.country)}</div>
+        ${d}
+        <div class="kicker">${a(e.name)} \xB7 ${a(e.city)}, ${a(e.country)}</div>
         <h1>Certificate of Baptism</h1>
         <p class="lead">This certifies that</p>
-        <div class="recipient">${t(d)}</div>
-        <p class="body-copy">was publicly baptized in the name of the Father, and of the Son, and of the Holy Spirit, professing faith in Jesus Christ our Lord, on <strong>${t(g)}</strong>.</p>
+        <div class="recipient">${a(l)}</div>
+        <p class="body-copy">was publicly baptized in the name of the Father, and of the Son, and of the Holy Spirit, professing faith in Jesus Christ our Lord, on <strong>${a(u)}</strong>.</p>
         <blockquote class="verse">&ldquo;Therefore go and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit.&rdquo; <span>\u2014 Matthew 28:19</span></blockquote>
         <div class="sig-row">
-          <div><div class="sig-line"></div><strong>${t(k)}</strong><span>Officiating Pastor</span></div>
-          <div><div class="sig-line"></div><strong>Church Elder / Witness</strong><span>${t(e.name)}</span></div>
+          <div><div class="sig-line"></div><strong>${a(x)}</strong><span>Officiating Pastor</span></div>
+          <div><div class="sig-line"></div><strong>Church Elder / Witness</strong><span>${a(e.name)}</span></div>
         </div>
-      </div>`;else if(a==="dedication")x=`Child Dedication Certificate \u2014 ${d}`,m=`
+      </div>`;else if(t==="dedication")b=`Child Dedication Certificate \u2014 ${l}`,p=`
       <div class="cert-frame">
-        ${u}
-        <div class="kicker">${t(e.name)} \xB7 ${t(e.city)}, ${t(e.country)}</div>
+        ${d}
+        <div class="kicker">${a(e.name)} \xB7 ${a(e.city)}, ${a(e.country)}</div>
         <h1>Certificate of Child Dedication</h1>
         <p class="lead">With thanksgiving to Almighty God, we certify that</p>
-        <div class="recipient">${t(d)}</div>
-        <p class="body-copy">beloved child of <strong>${t(f)}</strong>, was joyfully presented and dedicated to the Lord before our congregation on <strong>${t(g)}</strong>.</p>
+        <div class="recipient">${a(l)}</div>
+        <p class="body-copy">beloved child of <strong>${a(g)}</strong>, was joyfully presented and dedicated to the Lord before our congregation on <strong>${a(u)}</strong>.</p>
         <blockquote class="verse">&ldquo;The Lord bless you and keep you; the Lord make his face shine on you and be gracious to you.&rdquo; <span>\u2014 Numbers 6:24\u201325</span></blockquote>
         <div class="sig-row">
-          <div><div class="sig-line"></div><strong>${t(k)}</strong><span>Officiating Pastor</span></div>
-          <div><div class="sig-line"></div><strong>Parents / Guardians</strong><span>${t(g)}</span></div>
+          <div><div class="sig-line"></div><strong>${a(x)}</strong><span>Officiating Pastor</span></div>
+          <div><div class="sig-line"></div><strong>Parents / Guardians</strong><span>${a(u)}</span></div>
         </div>
-      </div>`;else if(a==="appreciation")x=`Certificate of Appreciation \u2014 ${d}`,m=`
+      </div>`;else if(t==="appreciation")b=`Certificate of Appreciation \u2014 ${l}`,p=`
       <div class="cert-frame">
-        ${u}
-        <div class="kicker">${t(e.name)} \xB7 ${t(e.city)}, ${t(e.country)}</div>
+        ${d}
+        <div class="kicker">${a(e.name)} \xB7 ${a(e.city)}, ${a(e.country)}</div>
         <h1>Certificate of Appreciation</h1>
         <p class="lead">Presented with heartfelt gratitude to</p>
-        <div class="recipient">${t(d)}</div>
-        <p class="body-copy">for faithful, selfless service in <strong>${t(f)}</strong>. Your dedication strengthens our church family and honours Christ. Presented on <strong>${t(g)}</strong>.</p>
+        <div class="recipient">${a(l)}</div>
+        <p class="body-copy">for faithful, selfless service in <strong>${a(g)}</strong>. Your dedication strengthens our church family and honours Christ. Presented on <strong>${a(u)}</strong>.</p>
         <blockquote class="verse">&ldquo;Well done, good and faithful servant!&rdquo; <span>\u2014 Matthew 25:23</span></blockquote>
         <div class="sig-row">
-          <div><div class="sig-line"></div><strong>${t(k)}</strong><span>Senior Pastor</span></div>
-          <div><div class="sig-line"></div><strong>Church Leadership</strong><span>${t(e.city)}</span></div>
+          <div><div class="sig-line"></div><strong>${a(x)}</strong><span>Senior Pastor</span></div>
+          <div><div class="sig-line"></div><strong>Church Leadership</strong><span>${a(e.city)}</span></div>
         </div>
-      </div>`;else if(a==="membership")x=`Church Membership & Transfer Letter \u2014 ${d}`,m=`
+      </div>`;else if(t==="membership")b=`Church Membership & Transfer Letter \u2014 ${l}`,p=`
       <div class="letter-frame">
         <div class="letter-head">
-          ${u}
-          <h2 style="margin:0;font-family:'Fraunces',Georgia,serif;font-size:24px">${t(e.name)}</h2>
-          <p style="margin:2px 0 0;font-size:13px;color:#555">${t(e.area||`${e.city}, ${e.country}`)} ${e.phone?`\xB7 Tel: ${t(e.phone)}`:""}</p>
+          ${d}
+          <h2 style="margin:0;font-family:'Fraunces',Georgia,serif;font-size:24px">${a(e.name)}</h2>
+          <p style="margin:2px 0 0;font-size:13px;color:#555">${a(e.area||`${e.city}, ${e.country}`)} ${e.phone?`\xB7 Tel: ${a(e.phone)}`:""}</p>
         </div>
-        <p style="text-align:right;font-size:13px">Date: <strong>${t(g)}</strong></p>
+        <p style="text-align:right;font-size:13px">Date: <strong>${a(u)}</strong></p>
         <h1 style="font-size:24px;text-align:left;margin:12px 0 14px">Letter of Church Membership &amp; Commendation</h1>
         <p>Dear Brother / Sister in Christ,</p>
-        <p>We write with warm Christian greetings from <strong>${t(e.name)}</strong> in ${t(e.city)}, ${t(e.country)}. This letter confirms that <strong>${t(d)}</strong> has been a faithful member in good standing of our fellowship.</p>
-        <p>${S?t(S):"As they relocate or join your congregation, we warmly commend them to your pastoral care, fellowship, and service in the Body of Christ."}</p>
+        <p>We write with warm Christian greetings from <strong>${a(e.name)}</strong> in ${a(e.city)}, ${a(e.country)}. This letter confirms that <strong>${a(l)}</strong> has been a faithful member in good standing of our fellowship.</p>
+        <p>${k?a(k):"As they relocate or join your congregation, we warmly commend them to your pastoral care, fellowship, and service in the Body of Christ."}</p>
         <p>Please feel free to contact our church office if you wish to verify this letter or connect with our leadership.</p>
         <div class="sig-row" style="margin-top:46px">
-          <div><div class="sig-line"></div><strong>${t(k)}</strong><span>Senior Pastor \xB7 ${t(e.name)}</span></div>
-          <div><div class="sig-line"></div><strong>Church Stamp / Secretary</strong><span>${t(g)}</span></div>
+          <div><div class="sig-line"></div><strong>${a(x)}</strong><span>Senior Pastor \xB7 ${a(e.name)}</span></div>
+          <div><div class="sig-line"></div><strong>Church Stamp / Secretary</strong><span>${a(u)}</span></div>
         </div>
-      </div>`;else if(a==="funeral")x=`Memorial Order of Service \u2014 ${d}`,m=`
+      </div>`;else if(t==="funeral")b=`Memorial Order of Service \u2014 ${l}`,p=`
       <div class="letter-frame">
         <div class="letter-head">
-          ${u}
+          ${d}
           <div class="kicker">Celebration of Life &amp; Thanksgiving Service</div>
-          <h1 style="margin:6px 0 4px;font-size:32px">${t(d)}</h1>
-          <p style="margin:0;font-size:14px;color:#444">${t(e.name)} \xB7 ${t(g)}</p>
+          <h1 style="margin:6px 0 4px;font-size:32px">${a(l)}</h1>
+          <p style="margin:0;font-size:14px;color:#444">${a(e.name)} \xB7 ${a(u)}</p>
         </div>
         <div class="two-col">
           <div>
@@ -4392,7 +4555,7 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;
               <li>Welcome &amp; Scripture Reading (Psalm 23)</li>
               <li>Choir Tribute &amp; Worship Songs</li>
               <li>Life Biography &amp; Family Eulogies</li>
-              <li>Scripture &amp; Message of Hope \u2014 ${t(k)}</li>
+              <li>Scripture &amp; Message of Hope \u2014 ${a(x)}</li>
               <li>Prayer for the Family &amp; Benediction</li>
               <li>Recessional &amp; Committal</li>
             </ol>
@@ -4401,15 +4564,15 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;
             <h3>Words of Comfort</h3>
             <blockquote class="verse" style="text-align:left;margin:8px 0 14px">&ldquo;I am the resurrection and the life. The one who believes in me will live, even though they die.&rdquo; <span>\u2014 John 11:25</span></blockquote>
             <h3>Family Note</h3>
-            <p style="font-size:13.5px;line-height:1.6">${S?t(S):"The family deeply thanks the church, neighbours, friends, and relatives near and far for standing with us in prayer, love, and support."}</p>
+            <p style="font-size:13.5px;line-height:1.6">${k?a(k):"The family deeply thanks the church, neighbours, friends, and relatives near and far for standing with us in prayer, love, and support."}</p>
           </div>
         </div>
-      </div>`;else if(a==="guides")x=`Wedding, Baptism & Funeral Guides \u2014 ${e.name}`,m=`
+      </div>`;else if(t==="guides")b=`Wedding, Baptism & Funeral Guides \u2014 ${e.name}`,p=`
       <div class="letter-frame">
         <div class="letter-head">
-          ${u}
+          ${d}
           <h1 style="margin:4px 0;font-size:28px">Family Life-Events Preparation Guide</h1>
-          <p style="margin:0;font-size:13px;color:#555">${t(e.name)} \xB7 ${t(e.city)}, ${t(e.country)}</p>
+          <p style="margin:0;font-size:13px;color:#555">${a(e.name)} \xB7 ${a(e.city)}, ${a(e.country)}</p>
         </div>
         <div class="guide-block">
           <h3>1. Christian Wedding &amp; Premarital Blessing</h3>
@@ -4433,23 +4596,23 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;
             <li>Our church office can print your Memorial Order-of-Service program and coordinate home-cell prayer visits.</li>
           </ul>
         </div>
-      </div>`;else if(a==="treasury-report"&&n){x=`Monthly Financial Summary \u2014 ${e.name} (${n.month})`;let A=e.currency_code||"KES";m=`
+      </div>`;else if(t==="treasury-report"&&o){b=`Monthly Financial Summary \u2014 ${e.name} (${o.month})`;let A=e.currency_code||"KES";p=`
       <div class="letter-frame">
         <div class="letter-head">
-          ${u}
+          ${d}
           <div class="kicker">Church Financial Transparency Summary</div>
-          <h1 style="margin:4px 0;font-size:26px">${t(e.name)}</h1>
-          <p style="margin:0;font-size:13px;color:#555">${t(e.city)}, ${t(e.country)} \xB7 Period: ${t(n.month)}</p>
+          <h1 style="margin:4px 0;font-size:26px">${a(e.name)}</h1>
+          <p style="margin:0;font-size:13px;color:#555">${a(e.city)}, ${a(e.country)} \xB7 Period: ${a(o.month)}</p>
         </div>
         <div class="kpi-row">
-          <div class="kpi"><span>Total Income</span><strong>${t(A)} ${n.totalIncome.toLocaleString("en-US")}</strong></div>
-          <div class="kpi"><span>Total Expenses</span><strong>${t(A)} ${n.totalExpense.toLocaleString("en-US")}</strong></div>
-          <div class="kpi"><span>Net Balance</span><strong>${t(A)} ${n.balance.toLocaleString("en-US")}</strong></div>
+          <div class="kpi"><span>Total Income</span><strong>${a(A)} ${o.totalIncome.toLocaleString("en-US")}</strong></div>
+          <div class="kpi"><span>Total Expenses</span><strong>${a(A)} ${o.totalExpense.toLocaleString("en-US")}</strong></div>
+          <div class="kpi"><span>Net Balance</span><strong>${a(A)} ${o.balance.toLocaleString("en-US")}</strong></div>
         </div>
         <table class="fin-tbl">
-          <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Channel</th><th style="text-align:right">Amount (${t(A)})</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Channel</th><th style="text-align:right">Amount (${a(A)})</th></tr></thead>
           <tbody>
-            ${n.rows.length>0?n.rows.map(b=>`<tr><td>${t(b.entry_date||"-")}</td><td>${t(b.entry_type)}</td><td>${t(b.category)}${b.note?` \u2014 ${t(b.note)}`:""}</td><td>${t(b.channel)}</td><td style="text-align:right;font-weight:700">${b.entry_type==="expense"?"-":"+"}${Number(b.amount||0).toLocaleString("en-US")}</td></tr>`).join(""):'<tr><td colspan="5" style="text-align:center;color:#666">No ledger entries recorded yet.</td></tr>'}
+            ${o.rows.length>0?o.rows.map(y=>`<tr><td>${a(y.entry_date||"-")}</td><td>${a(y.entry_type)}</td><td>${a(y.category)}${y.note?` \u2014 ${a(y.note)}`:""}</td><td>${a(y.channel)}</td><td style="text-align:right;font-weight:700">${y.entry_type==="expense"?"-":"+"}${Number(y.amount||0).toLocaleString("en-US")}</td></tr>`).join(""):'<tr><td colspan="5" style="text-align:center;color:#666">No ledger entries recorded yet.</td></tr>'}
           </tbody>
         </table>
         <div class="sig-row" style="margin-top:40px">
@@ -4462,7 +4625,7 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>${t(x)}</title>
+<title>${a(b)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -4505,12 +4668,12 @@ h1{font-family:'Fraunces',Georgia,serif;font-size:40px;font-weight:600;margin:8p
 </head>
 <body>
 <div class="bar">
-  <a href="/manage/${t(e.slug)}">&larr; Back to Pastor &amp; Staff App</a>
+  <a href="/manage/${a(e.slug)}">&larr; Back to Pastor &amp; Staff App</a>
   <button onclick="window.print()">Print / Save A4 PDF</button>
 </div>
-${m}
+${p}
 </body>
-</html>`}p(Fe,"renderChurchDocumentHtml");function Ue(e,a){return`<!DOCTYPE html>
+</html>`}h(Ke,"renderChurchDocumentHtml");function Je(e,t){return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -4555,8 +4718,8 @@ textarea{min-height:86px;resize:vertical}
     <h1>Free Websites &amp; Phone Apps for <em>Every Member Church</em></h1>
     <p class="lead">Built for National Church Councils, Bishops, and District Superintendents across English-speaking Africa. Zero ads, zero fees, zero middlemen \u2014 working on both modern smartphones and Old Nokia 2G phones.</p>
     <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
-      <a class="btn btn-outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)" href="${t(a)}/c/cross-gates-ministries-accra" target="_blank">View Live Smartphone Example</a>
-      <a class="btn btn-outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)" href="${t(a)}/c/cross-gates-ministries-accra?lite=1" target="_blank">View Old Nokia 2G Example</a>
+      <a class="btn btn-outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)" href="${a(t)}/c/cross-gates-ministries-accra" target="_blank">View Live Smartphone Example</a>
+      <a class="btn btn-outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)" href="${a(t)}/c/cross-gates-ministries-accra?lite=1" target="_blank">View Old Nokia 2G Example</a>
     </div>
     <div class="stats">
       <div class="stat"><strong>${e.toLocaleString("en-US")}</strong><span>Churches Ready Across 9 Nations</span></div>
@@ -4651,7 +4814,7 @@ document.getElementById('partner-form').addEventListener('submit', async functio
 });
 <\/script>
 </body>
-</html>`}p(Ue,"renderPartnerPortalHtml");var _t=[{week:1,title:"God Made Everything Good",verse:"Genesis 1:1",story:"God spoke light, sky, rivers, trees, animals, and every child into existence with love and purpose.",q:"What is one part of God\u2019s creation you are thankful for today?"},{week:2,title:"Noah Listens & Builds",verse:"Genesis 6:22",story:"Even when neighbours laughed, Noah trusted God\u2019s word and built the ark that saved his family.",q:"When is it hard to do the right thing even when others laugh?"},{week:3,title:"Young David & Goliath",verse:"1 Samuel 17:47",story:"David was the youngest shepherd boy, yet with faith in God he stood up to a giant everyone feared.",q:"What big problem can we pray about together right now?"},{week:4,title:"Daniel Prays Three Times a Day",verse:"Daniel 6:10",story:"Daniel kept praying faithfully every day, and God shut the mouths of the lions to protect him.",q:"What time each day can you talk to God?"},{week:5,title:"Jesus Calms the Storm",verse:"Mark 4:39",story:'When huge waves scared the disciples in the boat, Jesus spoke "Peace, be still" and the sea became calm.',q:"How does Jesus help us when we feel afraid?"},{week:6,title:"A Boy Shares Five Loaves & Two Fish",verse:"John 6:9",story:"One child offered his small lunch, and Jesus multiplied it to feed over five thousand hungry people.",q:"What small gift or kindness can you share this week?"},{week:7,title:"The Good Samaritan Neighbour",verse:"Luke 10:37",story:"A stranger stopped to care for a hurt traveller when others walked past, showing true neighbourly love.",q:"Who in our school or village needs kindness this week?"},{week:8,title:"The Lost Sheep Found",verse:"Luke 15:6",story:"The Good Shepherd leaves ninety-nine sheep to search for one lost lamb and rejoices when it is safe.",q:"Why does every single person matter so much to God?"}],Et=[{week:1,title:"Knowing God\u2019s Love & Grace",verse:"John 3:16 \xB7 Ephesians 2:8\u20139",summary:"Salvation is God\u2019s free gift received by faith in Jesus Christ \u2014 not earned by perfection."},{week:2,title:"How to Pray Daily",verse:"Matthew 6:9\u201313 \xB7 Philippians 4:6",summary:"Prayer is honest conversation with your Heavenly Father: Thanksgiving, Listening, Asking, and Interceding."},{week:3,title:"Reading the Bible for Yourself",verse:"Psalm 119:105 \xB7 2 Timothy 3:16",summary:"Start with the Gospel of John or Mark \u2014 ask: What does this show about God? What can I obey today?"},{week:4,title:"Baptism & Public Confession",verse:"Romans 6:4 \xB7 Matthew 28:19",summary:"Water baptism declares to your family and community that you belong to Christ and walk in new life."},{week:5,title:"The Power of Church Family & Home Cells",verse:"Hebrews 10:24\u201325 \xB7 Acts 2:42",summary:"No believer walks alone. Gathering weekly in Sunday worship and neighbourhood fellowship keeps faith strong."},{week:6,title:"Forgiveness & Peace at Home",verse:"Colossians 3:13 \xB7 Matthew 5:9",summary:"Because Christ forgave us, we choose forgiveness, honesty, and respect in our marriages and families."},{week:7,title:"Work, Integrity & Generosity",verse:"Colossians 3:23 \xB7 2 Corinthians 9:7",summary:"Serving faithfully in your job, studies, or farm honours God and blesses the wider community."},{week:8,title:"Sharing Hope with Neighbours",verse:"1 Peter 3:15 \xB7 Acts 1:8",summary:"Your clearest testimony is a changed life, a helping hand, and a gentle readiness to share what Jesus has done."}],$t=[{title:"Amazing Grace",lyrics:`Amazing grace, how sweet the sound,
+</html>`}h(Je,"renderPartnerPortalHtml");var Pt=[{week:1,title:"God Made Everything Good",verse:"Genesis 1:1",story:"God spoke light, sky, rivers, trees, animals, and every child into existence with love and purpose.",q:"What is one part of God\u2019s creation you are thankful for today?"},{week:2,title:"Noah Listens & Builds",verse:"Genesis 6:22",story:"Even when neighbours laughed, Noah trusted God\u2019s word and built the ark that saved his family.",q:"When is it hard to do the right thing even when others laugh?"},{week:3,title:"Young David & Goliath",verse:"1 Samuel 17:47",story:"David was the youngest shepherd boy, yet with faith in God he stood up to a giant everyone feared.",q:"What big problem can we pray about together right now?"},{week:4,title:"Daniel Prays Three Times a Day",verse:"Daniel 6:10",story:"Daniel kept praying faithfully every day, and God shut the mouths of the lions to protect him.",q:"What time each day can you talk to God?"},{week:5,title:"Jesus Calms the Storm",verse:"Mark 4:39",story:'When huge waves scared the disciples in the boat, Jesus spoke "Peace, be still" and the sea became calm.',q:"How does Jesus help us when we feel afraid?"},{week:6,title:"A Boy Shares Five Loaves & Two Fish",verse:"John 6:9",story:"One child offered his small lunch, and Jesus multiplied it to feed over five thousand hungry people.",q:"What small gift or kindness can you share this week?"},{week:7,title:"The Good Samaritan Neighbour",verse:"Luke 10:37",story:"A stranger stopped to care for a hurt traveller when others walked past, showing true neighbourly love.",q:"Who in our school or village needs kindness this week?"},{week:8,title:"The Lost Sheep Found",verse:"Luke 15:6",story:"The Good Shepherd leaves ninety-nine sheep to search for one lost lamb and rejoices when it is safe.",q:"Why does every single person matter so much to God?"}],Rt=[{week:1,title:"Knowing God\u2019s Love & Grace",verse:"John 3:16 \xB7 Ephesians 2:8\u20139",summary:"Salvation is God\u2019s free gift received by faith in Jesus Christ \u2014 not earned by perfection."},{week:2,title:"How to Pray Daily",verse:"Matthew 6:9\u201313 \xB7 Philippians 4:6",summary:"Prayer is honest conversation with your Heavenly Father: Thanksgiving, Listening, Asking, and Interceding."},{week:3,title:"Reading the Bible for Yourself",verse:"Psalm 119:105 \xB7 2 Timothy 3:16",summary:"Start with the Gospel of John or Mark \u2014 ask: What does this show about God? What can I obey today?"},{week:4,title:"Baptism & Public Confession",verse:"Romans 6:4 \xB7 Matthew 28:19",summary:"Water baptism declares to your family and community that you belong to Christ and walk in new life."},{week:5,title:"The Power of Church Family & Home Cells",verse:"Hebrews 10:24\u201325 \xB7 Acts 2:42",summary:"No believer walks alone. Gathering weekly in Sunday worship and neighbourhood fellowship keeps faith strong."},{week:6,title:"Forgiveness & Peace at Home",verse:"Colossians 3:13 \xB7 Matthew 5:9",summary:"Because Christ forgave us, we choose forgiveness, honesty, and respect in our marriages and families."},{week:7,title:"Work, Integrity & Generosity",verse:"Colossians 3:23 \xB7 2 Corinthians 9:7",summary:"Serving faithfully in your job, studies, or farm honours God and blesses the wider community."},{week:8,title:"Sharing Hope with Neighbours",verse:"1 Peter 3:15 \xB7 Acts 1:8",summary:"Your clearest testimony is a changed life, a helping hand, and a gentle readiness to share what Jesus has done."}],Mt=[{title:"Amazing Grace",lyrics:`Amazing grace, how sweet the sound,
 That saved a wretch like me.
 I once was lost, but now am found,
 Was blind, but now I see.
@@ -4678,12 +4841,12 @@ Heir of salvation, purchase of God,
 Born of His Spirit, washed in His blood.
 
 This is my story, this is my song,
-Praising my Saviour all the day long.`}],Ct=["Day 1\u20133 \xB7 Thanksgiving & Humility (Psalm 100 \xB7 2 Chronicles 7:14) \u2014 Thank God for breath, family, and mercy.","Day 4\u20136 \xB7 Family Peace & Marriages (Joshua 24:15) \u2014 Pray for healing, patience, and provision in every home.","Day 7\u20139 \xB7 Youth, Students & Children (Proverbs 22:6) \u2014 Pray for wisdom, protection, and good mentorship.","Day 10\u201312 \xB7 Healing for the Sick & Comfort for the Bereaved (Psalm 23 \xB7 James 5:15).","Day 13\u201315 \xB7 Honest Work, Harvest & Provision (Deuteronomy 28:12 \xB7 Philippians 4:19).","Day 16\u201318 \xB7 Our Town, Nation & Leaders (1 Timothy 2:1\u20132) \u2014 Pray for justice, peace, and rain/harvest.","Day 19\u201321 \xB7 Revival, Unity & Reaching Neighbours (Acts 1:8 \xB7 Matthew 5:14\u201316)."];function Ge(e,a=[]){let r=[...a.map(n=>({title:`${n.title} (${n.language})`,lyrics:n.lyrics})),...$t];return`<!DOCTYPE html>
+Praising my Saviour all the day long.`}],Lt=["Day 1\u20133 \xB7 Thanksgiving & Humility (Psalm 100 \xB7 2 Chronicles 7:14) \u2014 Thank God for breath, family, and mercy.","Day 4\u20136 \xB7 Family Peace & Marriages (Joshua 24:15) \u2014 Pray for healing, patience, and provision in every home.","Day 7\u20139 \xB7 Youth, Students & Children (Proverbs 22:6) \u2014 Pray for wisdom, protection, and good mentorship.","Day 10\u201312 \xB7 Healing for the Sick & Comfort for the Bereaved (Psalm 23 \xB7 James 5:15).","Day 13\u201315 \xB7 Honest Work, Harvest & Provision (Deuteronomy 28:12 \xB7 Philippians 4:19).","Day 16\u201318 \xB7 Our Town, Nation & Leaders (1 Timothy 2:1\u20132) \u2014 Pray for justice, peace, and rain/harvest.","Day 19\u201321 \xB7 Revival, Unity & Reaching Neighbours (Acts 1:8 \xB7 Matthew 5:14\u201316)."];function Ze(e,t=[]){let r=[...t.map(o=>({title:`${o.title} (${o.language})`,lyrics:o.lyrics})),...Mt];return`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bible, Hymns &amp; Sunday School \u2014 ${t(e.name)}</title>
+<title>Bible, Hymns &amp; Sunday School \u2014 ${a(e.name)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4714,13 +4877,13 @@ body.large-text{font-size:19px}
 <header class="top">
   <div class="top-in">
     <div>
-      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#f0c497">${t(e.name)} \xB7 Free Offline-Ready Library</div>
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#f0c497">${a(e.name)} \xB7 Free Offline-Ready Library</div>
       <h1>Hymns, Sunday School &amp; Discipleship</h1>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" onclick="document.body.classList.toggle('large-text')">A+ Large Print</button>
       <button type="button" onclick="window.print()">Print A4</button>
-      <a href="/c/${t(e.slug)}">&larr; Back to Church</a>
+      <a href="/c/${a(e.slug)}">&larr; Back to Church</a>
     </div>
   </div>
 </header>
@@ -4735,19 +4898,19 @@ body.large-text{font-size:19px}
 
   <section id="pane-hymns" class="pane active">
     <div class="grid">
-      ${r.map(n=>`<article class="card"><span class="tag">Worship Lyrics</span><h3>${t(n.title)}</h3><div class="lyrics">${t(n.lyrics)}</div></article>`).join("")}
+      ${r.map(o=>`<article class="card"><span class="tag">Worship Lyrics</span><h3>${a(o.title)}</h3><div class="lyrics">${a(o.lyrics)}</div></article>`).join("")}
     </div>
   </section>
 
   <section id="pane-sunday-school" class="pane">
     <div class="grid">
-      ${_t.map(n=>`<article class="card"><span class="tag">Lesson ${n.week} \xB7 ${t(n.verse)}</span><h3>${t(n.title)}</h3><p>${t(n.story)}</p><p style="font-size:13.5px;color:#555"><strong>Ask Children:</strong> ${t(n.q)}</p></article>`).join("")}
+      ${Pt.map(o=>`<article class="card"><span class="tag">Lesson ${o.week} \xB7 ${a(o.verse)}</span><h3>${a(o.title)}</h3><p>${a(o.story)}</p><p style="font-size:13.5px;color:#555"><strong>Ask Children:</strong> ${a(o.q)}</p></article>`).join("")}
     </div>
   </section>
 
   <section id="pane-foundations" class="pane">
     <div class="grid">
-      ${Et.map(n=>`<article class="card"><span class="tag">Week ${n.week} \xB7 ${t(n.verse)}</span><h3>${t(n.title)}</h3><p>${t(n.summary)}</p></article>`).join("")}
+      ${Rt.map(o=>`<article class="card"><span class="tag">Week ${o.week} \xB7 ${a(o.verse)}</span><h3>${a(o.title)}</h3><p>${a(o.summary)}</p></article>`).join("")}
     </div>
   </section>
 
@@ -4756,7 +4919,7 @@ body.large-text{font-size:19px}
       <span class="tag">21-Day Prayer &amp; Fasting Guide</span>
       <h3>Seeking God Together</h3>
       <ul style="padding-left:20px;line-height:1.9">
-        ${Ct.map(n=>`<li>${t(n)}</li>`).join("")}
+        ${Lt.map(o=>`<li>${a(o)}</li>`).join("")}
       </ul>
     </div>
   </section>
@@ -4773,29 +4936,31 @@ document.querySelectorAll('.tab').forEach(function(b){
 });
 <\/script>
 </body>
-</html>`}p(Ge,"renderMinistryLibraryHtml");function H(e,a=200){return new Response(JSON.stringify(e),{status:a,headers:{"Content-Type":"application/json; charset=utf-8"}})}p(H,"json");function Ve(){return crypto.randomUUID().replace(/-/g,"").slice(0,16)}p(Ve,"uid");async function Ye(e,a,r,n,d,f){let g=r.slug;if(n==="helper"&&new Set(["ledger","pledges","members","export"]).has(d))return H({error:"This module is strictly Pastor-only for member privacy."},403);if(d==="export"&&e.method==="GET"){let[m,x,A,b,_,D,T,L,B,N,z,M,o,l,s,c]=await Promise.all([a.DB.prepare("SELECT * FROM church_notices WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_sermons WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM prayer_candles WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_visits WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM pastor_messages WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_ledger WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_welfare WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_pledges WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_assets WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_members WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_cells WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_attendance WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_roster WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_rsvps WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_sermon_drafts WHERE church_slug = ?").bind(g).all(),a.DB.prepare("SELECT * FROM church_hymns WHERE church_slug = ?").bind(g).all()]),y={exported_at:new Date().toISOString(),church:{...r,pastor_pin:void 0,magic_token:void 0,helper_token:void 0},notices:m.results||[],sermons:x.results||[],candles:A.results||[],visits:b.results||[],pastor_care:_.results||[],ledger:D.results||[],welfare:T.results||[],pledges:L.results||[],assets:B.results||[],members:N.results||[],cells:z.results||[],attendance:M.results||[],roster:o.results||[],rsvps:l.results||[],sermon_drafts:s.results||[],hymns:c.results||[]};return new Response(JSON.stringify(y,null,2),{headers:{"Content-Type":"application/json; charset=utf-8","Content-Disposition":`attachment; filename="${g}-church-backup.json"`}})}let u={ledger:"church_ledger",welfare:"church_welfare",pledges:"church_pledges",assets:"church_assets",members:"church_members",cells:"church_cells",attendance:"church_attendance",roster:"church_roster",rsvps:"church_rsvps","sermon-drafts":"church_sermon_drafts",hymns:"church_hymns","resource-shares":"church_resource_shares"}[d];if(!u)return H({error:"Unknown Church OS module"},404);if(e.method==="GET"){let x=await(d==="resource-shares"?a.DB.prepare("SELECT * FROM church_resource_shares WHERE country = ? ORDER BY created_at DESC LIMIT 60").bind(r.country):a.DB.prepare(`SELECT * FROM ${u} WHERE church_slug = ? ORDER BY created_at DESC LIMIT 100`).bind(g)).all();return H({ok:!0,items:x.results||[]})}if(e.method==="DELETE"&&f){await a.DB.prepare(`DELETE FROM ${u} WHERE id = ? AND church_slug = ?`).bind(f,g).run();let m=await a.DB.prepare(`SELECT * FROM ${u} WHERE church_slug = ? ORDER BY created_at DESC LIMIT 100`).bind(g).all();return H({ok:!0,items:m.results||[]})}if(e.method==="POST"){let m=await e.json().catch(()=>({})),x=Ve();if(d==="ledger"){let b=m.entry_type==="expense"?"expense":"income",_=String(m.category||"Sunday Offering").trim().slice(0,60),D=String(m.channel||"Cash").trim().slice(0,32),T=Math.max(0,Math.round(Number(m.amount||0))),L=String(m.entry_date||new Date().toISOString().slice(0,10)).slice(0,20),B=String(m.note||"").trim().slice(0,180);await a.DB.prepare("INSERT INTO church_ledger (id, church_slug, entry_type, category, channel, amount, entry_date, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(x,g,b,_,D,T,L,B).run()}else if(d==="welfare"){let b=String(m.title||"").trim().slice(0,90);if(!b)return H({error:"Drive title is required"},400);await a.DB.prepare("INSERT INTO church_welfare (id, church_slug, title, category, goal_amount, raised_amount, note) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(x,g,b,String(m.category||"Community Welfare").slice(0,50),Math.max(0,Math.round(Number(m.goal_amount||0))),Math.max(0,Math.round(Number(m.raised_amount||0))),String(m.note||"").trim().slice(0,220)).run()}else if(d==="pledges"){let b=String(m.member_name||"").trim().slice(0,80);if(!b)return H({error:"Member name is required"},400);await a.DB.prepare("INSERT INTO church_pledges (id, church_slug, member_name, member_phone, purpose, pledged_amount, paid_amount) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(x,g,b,String(m.member_phone||"").trim().slice(0,40),String(m.purpose||"Building Fund").trim().slice(0,80),Math.max(0,Math.round(Number(m.pledged_amount||0))),Math.max(0,Math.round(Number(m.paid_amount||0)))).run()}else if(d==="assets"){let b=String(m.item_name||"").trim().slice(0,90);if(!b)return H({error:"Item name is required"},400);await a.DB.prepare("INSERT INTO church_assets (id, church_slug, item_name, quantity, condition, custodian) VALUES (?, ?, ?, ?, ?, ?)").bind(x,g,b,Math.max(1,Math.round(Number(m.quantity||1))),String(m.condition||"Good").slice(0,40),String(m.custodian||"").trim().slice(0,80)).run()}else if(d==="members"){let b=String(m.full_name||"").trim().slice(0,80);if(!b)return H({error:"Full name is required"},400);await a.DB.prepare("INSERT INTO church_members (id, church_slug, full_name, phone, household, cell_group, birthday, anniversary, baptized, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(x,g,b,String(m.phone||"").trim().slice(0,40),String(m.household||"").trim().slice(0,80),String(m.cell_group||"").trim().slice(0,60),String(m.birthday||"").trim().slice(0,10),String(m.anniversary||"").trim().slice(0,10),m.baptized?1:0,new Date().toISOString().slice(0,10)).run()}else if(d==="cells"){let b=String(m.cell_name||"").trim().slice(0,80);if(!b)return H({error:"Cell name is required"},400);await a.DB.prepare("INSERT INTO church_cells (id, church_slug, cell_name, leader_name, leader_phone, meeting_day, neighbourhood) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(x,g,b,String(m.leader_name||"").trim().slice(0,80),String(m.leader_phone||"").trim().slice(0,40),String(m.meeting_day||"Wednesday \xB7 6:00 PM").trim().slice(0,50),String(m.neighbourhood||"").trim().slice(0,80)).run()}else if(d==="attendance")await a.DB.prepare("INSERT INTO church_attendance (id, church_slug, service_date, adults, youth, children, visitors) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(x,g,String(m.service_date||new Date().toISOString().slice(0,10)).slice(0,20),Math.max(0,Math.round(Number(m.adults||0))),Math.max(0,Math.round(Number(m.youth||0))),Math.max(0,Math.round(Number(m.children||0))),Math.max(0,Math.round(Number(m.visitors||0)))).run();else if(d==="roster"){let b=String(m.role_name||"").trim().slice(0,60),_=String(m.person_name||"").trim().slice(0,80);if(!b||!_)return H({error:"Role and person name are required"},400);await a.DB.prepare("INSERT INTO church_roster (id, church_slug, service_date, role_name, person_name, person_phone) VALUES (?, ?, ?, ?, ?, ?)").bind(x,g,String(m.service_date||"This Sunday").trim().slice(0,40),b,_,String(m.person_phone||"").trim().slice(0,40)).run()}else if(d==="sermon-drafts"){let b=String(m.title||"").trim().slice(0,100);if(!b)return H({error:"Sermon title is required"},400);await a.DB.prepare("INSERT INTO church_sermon_drafts (id, church_slug, title, scripture, point_1, point_2, point_3, prayer_focus) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(x,g,b,String(m.scripture||"").trim().slice(0,80),String(m.point_1||"").trim().slice(0,220),String(m.point_2||"").trim().slice(0,220),String(m.point_3||"").trim().slice(0,220),String(m.prayer_focus||"").trim().slice(0,220)).run()}else if(d==="hymns"){let b=String(m.title||"").trim().slice(0,90),_=String(m.lyrics||"").trim().slice(0,1800);if(!b||!_)return H({error:"Title and lyrics are required"},400);await a.DB.prepare("INSERT INTO church_hymns (id, church_slug, title, language, lyrics) VALUES (?, ?, ?, ?, ?)").bind(x,g,b,String(m.language||"English").slice(0,30),_).run()}else if(d==="resource-shares"){let b=String(m.item_label||"").trim().slice(0,100);if(!b)return H({error:"Item label is required"},400);await a.DB.prepare("INSERT INTO church_resource_shares (id, church_slug, city, country, item_label, availability, contact_phone) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(x,g,r.city,r.country,b,String(m.availability||"Available to borrow").slice(0,60),String(m.contact_phone||r.phone||"").slice(0,40)).run()}let A=await a.DB.prepare(`SELECT * FROM ${u} WHERE church_slug = ? ORDER BY created_at DESC LIMIT 100`).bind(g).all();return H({ok:!0,id:x,items:A.results||[]},201)}return H({error:"Method not allowed"},405)}p(Ye,"handleChurchOsApi");async function qe(e,a){let r=await e.formData().catch(()=>null),n=String(r?.get("text")||"").trim(),d=n?n.split("*"):[],f=p(u=>new Response(u,{headers:{"Content-Type":"text/plain; charset=utf-8"}}),"reply");if(d.length===0)return f(`CON OpenChurch Africa
-Enter your Church Short Code (e.g. 101):`);let g=Number(d[0]);if(!Number.isFinite(g)||g<=0)return f("END Invalid church code. Ask your pastor for your church number.");let k=await a.DB.prepare("SELECT * FROM churches WHERE short_code = ?").bind(g).first();if(!k)return f(`END Church #${g} not found. Please check the code with your pastor.`);if(d.length===1)return f(`CON ${k.name.slice(0,32)}
+</html>`}h(Ze,"renderMinistryLibraryHtml");function H(e,t=200){return new Response(JSON.stringify(e),{status:t,headers:{"Content-Type":"application/json; charset=utf-8"}})}h(H,"json");function Xe(){return crypto.randomUUID().replace(/-/g,"").slice(0,16)}h(Xe,"uid");async function Qe(e,t,r,o,l,g){let u=r.slug;if(o==="helper"&&new Set(["ledger","pledges","members","export"]).has(l))return H({error:"This module is strictly Pastor-only for member privacy."},403);if(l==="export"&&e.method==="GET"){let[p,b,A,y,_,B,T,M,W,N,j,F,R,i,s,c]=await Promise.all([t.DB.prepare("SELECT * FROM church_notices WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_sermons WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM prayer_candles WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_visits WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM pastor_messages WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_ledger WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_welfare WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_pledges WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_assets WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_members WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_cells WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_attendance WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_roster WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_rsvps WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_sermon_drafts WHERE church_slug = ?").bind(u).all(),t.DB.prepare("SELECT * FROM church_hymns WHERE church_slug = ?").bind(u).all()]),m={exported_at:new Date().toISOString(),church:{...r,pastor_pin:void 0,magic_token:void 0,helper_token:void 0},notices:p.results||[],sermons:b.results||[],candles:A.results||[],visits:y.results||[],pastor_care:_.results||[],ledger:B.results||[],welfare:T.results||[],pledges:M.results||[],assets:W.results||[],members:N.results||[],cells:j.results||[],attendance:F.results||[],roster:R.results||[],rsvps:i.results||[],sermon_drafts:s.results||[],hymns:c.results||[]};return new Response(JSON.stringify(m,null,2),{headers:{"Content-Type":"application/json; charset=utf-8","Content-Disposition":`attachment; filename="${u}-church-backup.json"`}})}let d={ledger:"church_ledger",welfare:"church_welfare",pledges:"church_pledges",assets:"church_assets",members:"church_members",cells:"church_cells",attendance:"church_attendance",roster:"church_roster",rsvps:"church_rsvps","sermon-drafts":"church_sermon_drafts",hymns:"church_hymns","resource-shares":"church_resource_shares","custom-blocks":"church_custom_blocks"}[l];if(!d)return H({error:"Unknown Church OS module"},404);if(e.method==="GET"){let b=await(l==="resource-shares"?t.DB.prepare("SELECT * FROM church_resource_shares WHERE country = ? ORDER BY created_at DESC LIMIT 60").bind(r.country):t.DB.prepare(`SELECT * FROM ${d} WHERE church_slug = ? ORDER BY created_at DESC LIMIT 100`).bind(u)).all();return H({ok:!0,items:b.results||[]})}if(e.method==="DELETE"&&g){await t.DB.prepare(`DELETE FROM ${d} WHERE id = ? AND church_slug = ?`).bind(g,u).run();let p=await t.DB.prepare(`SELECT * FROM ${d} WHERE church_slug = ? ORDER BY created_at DESC LIMIT 100`).bind(u).all();return H({ok:!0,items:p.results||[]})}if(e.method==="POST"){let p=await e.json().catch(()=>({})),b=Xe();if(l==="ledger"){let y=p.entry_type==="expense"?"expense":"income",_=String(p.category||"Sunday Offering").trim().slice(0,60),B=String(p.channel||"Cash").trim().slice(0,32),T=Math.max(0,Math.round(Number(p.amount||0))),M=String(p.entry_date||new Date().toISOString().slice(0,10)).slice(0,20),W=String(p.note||"").trim().slice(0,180);await t.DB.prepare("INSERT INTO church_ledger (id, church_slug, entry_type, category, channel, amount, entry_date, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(b,u,y,_,B,T,M,W).run()}else if(l==="welfare"){let y=String(p.title||"").trim().slice(0,90);if(!y)return H({error:"Drive title is required"},400);await t.DB.prepare("INSERT INTO church_welfare (id, church_slug, title, category, goal_amount, raised_amount, note) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(b,u,y,String(p.category||"Community Welfare").slice(0,50),Math.max(0,Math.round(Number(p.goal_amount||0))),Math.max(0,Math.round(Number(p.raised_amount||0))),String(p.note||"").trim().slice(0,220)).run()}else if(l==="pledges"){let y=String(p.member_name||"").trim().slice(0,80);if(!y)return H({error:"Member name is required"},400);await t.DB.prepare("INSERT INTO church_pledges (id, church_slug, member_name, member_phone, purpose, pledged_amount, paid_amount) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(b,u,y,String(p.member_phone||"").trim().slice(0,40),String(p.purpose||"Building Fund").trim().slice(0,80),Math.max(0,Math.round(Number(p.pledged_amount||0))),Math.max(0,Math.round(Number(p.paid_amount||0)))).run()}else if(l==="assets"){let y=String(p.item_name||"").trim().slice(0,90);if(!y)return H({error:"Item name is required"},400);await t.DB.prepare("INSERT INTO church_assets (id, church_slug, item_name, quantity, condition, custodian) VALUES (?, ?, ?, ?, ?, ?)").bind(b,u,y,Math.max(1,Math.round(Number(p.quantity||1))),String(p.condition||"Good").slice(0,40),String(p.custodian||"").trim().slice(0,80)).run()}else if(l==="members"){let y=String(p.full_name||"").trim().slice(0,80);if(!y)return H({error:"Full name is required"},400);await t.DB.prepare("INSERT INTO church_members (id, church_slug, full_name, phone, household, cell_group, birthday, anniversary, baptized, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(b,u,y,String(p.phone||"").trim().slice(0,40),String(p.household||"").trim().slice(0,80),String(p.cell_group||"").trim().slice(0,60),String(p.birthday||"").trim().slice(0,10),String(p.anniversary||"").trim().slice(0,10),p.baptized?1:0,new Date().toISOString().slice(0,10)).run()}else if(l==="cells"){let y=String(p.cell_name||"").trim().slice(0,80);if(!y)return H({error:"Cell name is required"},400);await t.DB.prepare("INSERT INTO church_cells (id, church_slug, cell_name, leader_name, leader_phone, meeting_day, neighbourhood) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(b,u,y,String(p.leader_name||"").trim().slice(0,80),String(p.leader_phone||"").trim().slice(0,40),String(p.meeting_day||"Wednesday \xB7 6:00 PM").trim().slice(0,50),String(p.neighbourhood||"").trim().slice(0,80)).run()}else if(l==="attendance")await t.DB.prepare("INSERT INTO church_attendance (id, church_slug, service_date, adults, youth, children, visitors) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(b,u,String(p.service_date||new Date().toISOString().slice(0,10)).slice(0,20),Math.max(0,Math.round(Number(p.adults||0))),Math.max(0,Math.round(Number(p.youth||0))),Math.max(0,Math.round(Number(p.children||0))),Math.max(0,Math.round(Number(p.visitors||0)))).run();else if(l==="roster"){let y=String(p.role_name||"").trim().slice(0,60),_=String(p.person_name||"").trim().slice(0,80);if(!y||!_)return H({error:"Role and person name are required"},400);await t.DB.prepare("INSERT INTO church_roster (id, church_slug, service_date, role_name, person_name, person_phone) VALUES (?, ?, ?, ?, ?, ?)").bind(b,u,String(p.service_date||"This Sunday").trim().slice(0,40),y,_,String(p.person_phone||"").trim().slice(0,40)).run()}else if(l==="sermon-drafts"){let y=String(p.title||"").trim().slice(0,100);if(!y)return H({error:"Sermon title is required"},400);await t.DB.prepare("INSERT INTO church_sermon_drafts (id, church_slug, title, scripture, point_1, point_2, point_3, prayer_focus) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(b,u,y,String(p.scripture||"").trim().slice(0,80),String(p.point_1||"").trim().slice(0,220),String(p.point_2||"").trim().slice(0,220),String(p.point_3||"").trim().slice(0,220),String(p.prayer_focus||"").trim().slice(0,220)).run()}else if(l==="hymns"){let y=String(p.title||"").trim().slice(0,90),_=String(p.lyrics||"").trim().slice(0,1800);if(!y||!_)return H({error:"Title and lyrics are required"},400);await t.DB.prepare("INSERT INTO church_hymns (id, church_slug, title, language, lyrics) VALUES (?, ?, ?, ?, ?)").bind(b,u,y,String(p.language||"English").slice(0,30),_).run()}else if(l==="resource-shares"){let y=String(p.item_label||"").trim().slice(0,100);if(!y)return H({error:"Item label is required"},400);await t.DB.prepare("INSERT INTO church_resource_shares (id, church_slug, city, country, item_label, availability, contact_phone) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(b,u,r.city,r.country,y,String(p.availability||"Available to borrow").slice(0,60),String(p.contact_phone||r.phone||"").slice(0,40)).run()}else if(l==="custom-blocks"){let y=String(p.title||"").trim().slice(0,80),_=String(p.body||"").trim().slice(0,500);if(!y||!_)return H({error:"Section title and content are required"},400);await t.DB.prepare("INSERT INTO church_custom_blocks (id, church_slug, title, badge, body) VALUES (?, ?, ?, ?, ?)").bind(b,u,y,String(p.badge||"Church Feature").trim().slice(0,36),_).run()}let A=await t.DB.prepare(`SELECT * FROM ${d} WHERE church_slug = ? ORDER BY created_at DESC LIMIT 100`).bind(u).all();return H({ok:!0,id:b,items:A.results||[]},201)}return H({error:"Method not allowed"},405)}h(Qe,"handleChurchOsApi");async function et(e,t){let r=await e.formData().catch(()=>null),o=String(r?.get("text")||"").trim(),l=o?o.split("*"):[],g=h(d=>new Response(d,{headers:{"Content-Type":"text/plain; charset=utf-8"}}),"reply");if(l.length===0)return g(`CON OpenChurch Africa
+Enter your Church Short Code (e.g. 101):`);let u=Number(l[0]);if(!Number.isFinite(u)||u<=0)return g("END Invalid church code. Ask your pastor for your church number.");let x=await t.DB.prepare("SELECT * FROM churches WHERE short_code = ?").bind(u).first();if(!x)return g(`END Church #${u} not found. Please check the code with your pastor.`);if(l.length===1)return g(`CON ${x.name.slice(0,32)}
 1. Service Times
 2. This Week Notice
 3. Giving Details
-4. Light Prayer Candle`);let S=d[1];if(S==="1"){let m=j(k.services_json).slice(0,3).map(x=>`${x.day}: ${x.time}`).join(`
-`)||"Sunday Worship \u2014 Call Pastor";return f(`END ${k.name}
-${m}`.slice(0,160))}if(S==="2")return f(`END ${k.announcement||"Welcome to worship this Sunday!"}`.slice(0,160));if(S==="3"){let u=k.mobile_money_label||"Mobile Money";return f(`END ${u}: ${k.mpesa_paybill||"Ask Pastor"}
-Ref: ${k.mpesa_account||k.name}`.slice(0,160))}if(S==="4"){if(d.length===2)return f("CON Type your short prayer intention (or 0 for silent prayer):");let u=d[2]==="0"?"":d.slice(2).join(" ").slice(0,100);return await a.DB.prepare("INSERT INTO prayer_candles (id, church_slug, first_name, intention) VALUES (?, ?, ?, ?)").bind(Ve(),k.slug,"USSD Member",u).run(),f(`END Your free prayer candle is lit at ${k.name}. May peace be with you.`)}return f("END Thank you for using OpenChurch Africa.")}p(qe,"handleUssdWebhook");var Ke=new Set(["warm-community","classic-sanctuary","modern-worship"]),Tt=new Set(["ready","messaged","claimed","live","declined"]),Je=new Map;function J(e,a,r){let n=Date.now(),d=Je.get(e);return!d||n>d.resetAt?(Je.set(e,{count:1,resetAt:n+r}),!1):(d.count+=1,d.count>a)}p(J,"isRateLimited");function h(e,a=200){return new Response(JSON.stringify(e),{status:a,headers:{"Content-Type":"application/json; charset=utf-8"}})}p(h,"jsonResponse");function V(e,a=200,r){return new Response(e,{status:a,headers:{"Content-Type":"text/html; charset=utf-8",...r||{}}})}p(V,"htmlResponse");var xe="slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, google_review_url, verse_text, verse_ref, ministries_json, first_visit_json, project_title, project_goal, project_raised, project_note, currency_code, mobile_money_label, church_season, helper_token, status, pastor_pin, magic_token, short_code, outreach_stage, outreach_notes, custom_domain, source_note, created_at, updated_at";async function F(e,a){return e.DB.prepare(`SELECT ${xe} FROM churches WHERE slug = ?`).bind(a).first()}p(F,"getChurch");async function At(e,a){return e.DB.prepare(`SELECT ${xe} FROM churches WHERE short_code = ?`).bind(a).first()}p(At,"getChurchByShortCode");async function Pt(e,a){return e.DB.prepare(`SELECT ${xe} FROM churches WHERE custom_domain = ?`).bind(a).first()}p(Pt,"getChurchByDomain");async function Ze(e){let a=await e.DB.prepare("SELECT COALESCE(MAX(short_code), 0) as max_code FROM churches").first();return Number(a?.max_code||0)+1}p(Ze,"getNextShortCode");async function oe(e,a){return(await e.DB.prepare("SELECT id, church_slug, r2_key, caption, role, size_kb, sort_order, created_at FROM church_photos WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC").bind(a).all()).results||[]}p(oe,"getChurchPhotos");async function he(e,a){return(await e.DB.prepare("SELECT * FROM prayer_candles WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30").bind(a).all()).results||[]}p(he,"getChurchCandles");async function te(e,a){return(await e.DB.prepare("SELECT * FROM church_notices WHERE church_slug = ? ORDER BY pinned DESC, created_at DESC LIMIT 24").bind(a).all()).results||[]}p(te,"getChurchNotices");async function fe(e,a){return(await e.DB.prepare("SELECT * FROM church_sermons WHERE church_slug = ? ORDER BY created_at DESC LIMIT 20").bind(a).all()).results||[]}p(fe,"getChurchSermons");async function Ae(e,a){return(await e.DB.prepare("SELECT * FROM church_testimonies WHERE church_slug = ? ORDER BY created_at DESC LIMIT 20").bind(a).all()).results||[]}p(Ae,"getChurchTestimonies");async function Xe(e,a){return(await e.DB.prepare("SELECT * FROM church_visits WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30").bind(a).all()).results||[]}p(Xe,"getChurchVisits");async function Qe(e,a){return(await e.DB.prepare("SELECT * FROM pastor_messages WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30").bind(a).all()).results||[]}p(Qe,"getPastorMessages");async function et(e){return(await e.DB.prepare(`SELECT ${xe} FROM churches ORDER BY CASE WHEN short_code > 0 THEN 0 ELSE 1 END, short_code ASC, name ASC LIMIT 500`).all()).results||[]}p(et,"listChurches");async function Rt(e){return(await e.DB.prepare("SELECT * FROM pastor_referrals ORDER BY created_at DESC LIMIT 100").all()).results||[]}p(Rt,"listReferrals");function tt(e,a){return`${e}-${a}`.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||`church-${Date.now().toString(36)}`}p(tt,"slugifyChurch");function at(){let e=new Uint32Array(1);return crypto.getRandomValues(e),String(1e3+e[0]%9e3)}p(at,"generatePin");function rt(){return`oc-${crypto.randomUUID().replace(/-/g,"").slice(0,10)}`}p(rt,"generateMagicToken");function be(e){return(e.ADMIN_KEY||"openchurch-admin-2026").trim()}p(be,"getExpectedAdminKey");function ye(e,a){let r=(e.headers.get("x-admin-key")||"").trim();if(r)return r;let n=(a.searchParams.get("key")||"").trim();if(n)return n;let f=(e.headers.get("cookie")||"").match(/(?:^|;\s*)oc_admin=([^;]+)/);return f?decodeURIComponent(f[1]):""}p(ye,"getProvidedAdminKey");function ot(e){let a="";for(let n=0;n<e.length;n+=32768)a+=String.fromCharCode(...e.subarray(n,n+32768));return btoa(a)}p(ot,"bytesToBase64");function it(e){let a=atob(e),r=new Uint8Array(a.length);for(let n=0;n<a.length;n++)r[n]=a.charCodeAt(n);return r}p(it,"base64ToBytes");async function ve(e,a){return(await e.DB.prepare("SELECT * FROM care_checklist WHERE church_slug = ? ORDER BY visited ASC, created_at DESC LIMIT 60").bind(a).all()).results||[]}p(ve,"getCareChecklist");function nt(e,a){let r=(e.headers.get("x-pastor-pin")||"").trim(),n=(e.headers.get("x-pastor-key")||"").trim(),d=(e.headers.get("x-helper-key")||"").trim();return r&&r===a.pastor_pin||n&&a.magic_token&&n===a.magic_token?"pastor":d&&a.helper_token&&d===a.helper_token?"helper":null}p(nt,"getStudioRole");var Mt=new Set(["normal","easter","christmas","harvest","fasting","revival"]);function Lt(e){return{slug:e.slug,short_code:e.short_code||0,name:e.name,denomination:e.denomination,country:e.country,city:e.city,area:e.area,directions:e.directions,phone:e.phone,whatsapp:e.whatsapp,template:e.template,accent_color:e.accent_color,welcome_text:e.welcome_text,announcement:e.announcement,services:j(e.services_json),mpesa_paybill:e.mpesa_paybill,mpesa_account:e.mpesa_account,livestream_url:e.livestream_url,show_giving:!!e.show_giving,show_livestream:!!e.show_livestream,show_candles:!!e.show_candles,hero_photo_key:e.hero_photo_key,logo_photo_key:e.logo_photo_key,hero_focus:e.hero_focus||"center",local_greeting:e.local_greeting||"",audio_title:e.audio_title||"",has_audio:!!e.audio_mime,google_review_url:e.google_review_url||"",verse_text:e.verse_text||"",verse_ref:e.verse_ref||"",ministries:(()=>{try{let a=JSON.parse(e.ministries_json||"[]");return Array.isArray(a)?a:[]}catch{return[]}})(),project_title:e.project_title||"",project_goal:Number(e.project_goal||0),project_raised:Number(e.project_raised||0),project_note:e.project_note||"",currency_code:e.currency_code||"KES",mobile_money_label:e.mobile_money_label||"M-Pesa",church_season:e.church_season||"normal",status:e.status,custom_domain:e.custom_domain}}p(Lt,"serializeChurchForClient");var va={async fetch(e,a){let r=new URL(e.url),n=r.pathname.replace(/\/+$/,"")||"/",d=e.headers.get("cf-connecting-ip")||"unknown";try{let f=n.match(/^\/audio\/([a-z0-9-]+)$/);if(f&&e.method==="GET"){let o=f[1],l=await a.DB.prepare("SELECT audio_data, audio_mime FROM churches WHERE slug = ?").bind(o).first();return!l||!l.audio_data?new Response("Not found",{status:404}):new Response(it(l.audio_data),{headers:{"Content-Type":l.audio_mime||"audio/webm","Cache-Control":"public, max-age=300"}})}if(n.startsWith("/media/")&&e.method==="GET"){let o=decodeURIComponent(n.slice(7));if(!o||o.includes(".."))return new Response("Bad key",{status:400});let l=o.toLowerCase().endsWith(".png")?"image/png":"image/jpeg";if(a.PHOTOS){let c=await a.PHOTOS.get(o);if(c){let y=new Headers;return c.writeHttpMetadata(y),y.set("Cache-Control","public, max-age=31536000, immutable"),y.has("Content-Type")||y.set("Content-Type",l),new Response(c.body,{headers:y})}}let s=await a.DB.prepare("SELECT photo_data FROM church_photos WHERE r2_key = ?").bind(o).first();return!s||!s.photo_data?new Response("Not found",{status:404}):new Response(it(s.photo_data),{headers:{"Content-Type":l,"Cache-Control":"public, max-age=31536000, immutable"}})}if(n==="/"&&!r.hostname.endsWith(".workers.dev")&&r.hostname!=="localhost"&&r.hostname!=="127.0.0.1"){let o=await Pt(a,r.hostname.toLowerCase());if(o){let[l,s,c]=await Promise.all([oe(a,o.slug),he(a,o.slug),te(a,o.slug)]),y=r.searchParams.get("lit")==="1",i=pe(e,r)?Ce(o,r.origin,s,y,c):ge(o,l,r.origin,s,y,c);return V(i)}}if(n==="/"&&e.method==="GET"){let o=await et(a);return V(ze(o))}let g=n.match(/^\/(\d{1,6})$/);if(g&&e.method==="GET"){let o=Number(g[1]),l=await At(a,o);if(!l)return new Response("Church code not found",{status:404});let s=r.searchParams.get("lite")==="1"?"?lite=1":"";return Response.redirect(`${r.origin}/c/${l.slug}${s}`,302)}if(n==="/new"&&e.method==="GET")return V(We(r.origin));if(n==="/api/claim"&&e.method==="POST"){if(J(`claim:${d}`,5,6e5))return h({error:"Too many requests. Please wait a few minutes and try again."},429);let o=await e.json().catch(()=>({}));if(String(o.website_url||"").trim()!=="")return h({error:"Spam check failed"},400);let l=String(o.name||"").trim().slice(0,90),s=String(o.city||"").trim().slice(0,60),c=String(o.country||"Kenya").trim().slice(0,60)||"Kenya";if(!l||!s)return h({error:"Church name and city are required."},400);let y=String(o.area||"").trim().slice(0,120),i=String(o.denomination||"").trim().slice(0,60),v=String(o.phone||"").trim().slice(0,40),C=String(o.sunday_time||"9:00 AM").trim().slice(0,50)||"9:00 AM",$=String(o.local_greeting||"").trim().slice(0,40),P=String(o.template||"warm-community"),R=Ke.has(P)?P:"warm-community",E=tt(l,s);await F(a,E)&&(E=`${E.slice(0,42)}-${crypto.randomUUID().slice(0,4)}`);let W=await Ze(a),G=at(),Y=rt(),Z=JSON.stringify([{day:"Sunday Service",time:C}]),X=`Welcome to ${l} in ${s}, ${c}. You and your family are warmly invited to worship with us.`;return await a.DB.prepare(`INSERT INTO churches (
+4. Light Prayer Candle`);let k=l[1];if(k==="1"){let p=V(x.services_json).slice(0,3).map(b=>`${b.day}: ${b.time}`).join(`
+`)||"Sunday Worship \u2014 Call Pastor";return g(`END ${x.name}
+${p}`.slice(0,160))}if(k==="2")return g(`END ${x.announcement||"Welcome to worship this Sunday!"}`.slice(0,160));if(k==="3"){let d=x.mobile_money_label||"Mobile Money";return g(`END ${d}: ${x.mpesa_paybill||"Ask Pastor"}
+Ref: ${x.mpesa_account||x.name}`.slice(0,160))}if(k==="4"){if(l.length===2)return g("CON Type your short prayer intention (or 0 for silent prayer):");let d=l[2]==="0"?"":l.slice(2).join(" ").slice(0,100);return await t.DB.prepare("INSERT INTO prayer_candles (id, church_slug, first_name, intention) VALUES (?, ?, ?, ?)").bind(Xe(),x.slug,"USSD Member",d).run(),g(`END Your free prayer candle is lit at ${x.name}. May peace be with you.`)}return g("END Thank you for using OpenChurch Africa.")}h(et,"handleUssdWebhook");var Nt=new Set(["normal","easter","christmas","harvest","fasting","revival"]);function Re(){return crypto.randomUUID().replace(/-/g,"").slice(0,16)}h(Re,"uid");function L(e,t){return String(e||"").replace(/\s+/g," ").trim().slice(0,t)}h(L,"cleanStr");function Me(e,t){let r=L(e.church_season,20).toLowerCase(),o={summary:L(e.summary,220)||"Custom dream-case church updates ready to publish.",used_ai:t},l=L(e.local_greeting,60);l&&(o.local_greeting=l);let g=L(e.welcome_text,420);g&&(o.welcome_text=g);let u=L(e.announcement,260);u&&(o.announcement=u),Nt.has(r)&&(o.church_season=r);let x=L(e.verse_text,240),k=L(e.verse_ref,60);if(x&&(o.verse_text=x),k&&(o.verse_ref=k),Array.isArray(e.services)){let d=e.services.map(p=>{let b=p||{};return{day:L(b.day,50),time:L(b.time,40)}}).filter(p=>p.day&&p.time).slice(0,6);d.length&&(o.services=d)}if(Array.isArray(e.ministries)){let d=e.ministries.map(p=>{let b=p||{};return{name:L(b.name,60),schedule:L(b.schedule,50)||"Weekly Fellowship",description:L(b.description,160)}}).filter(p=>p.name).slice(0,6);d.length&&(o.ministries=d)}if(Array.isArray(e.notices)){let d=e.notices.map(p=>{let b=p||{};return{title:L(b.title,80),event_date:L(b.event_date,40),body:L(b.body,220)}}).filter(p=>p.title).slice(0,4);d.length&&(o.notices=d)}if(Array.isArray(e.welfare_drives)){let d=e.welfare_drives.map(p=>{let b=p||{};return{title:L(b.title,80),category:L(b.category,40)||"Community Welfare",goal_amount:Math.max(0,Math.round(Number(b.goal_amount||0))),note:L(b.note,180)}}).filter(p=>p.title).slice(0,3);d.length&&(o.welfare_drives=d)}if(Array.isArray(e.custom_blocks)){let d=e.custom_blocks.map(p=>{let b=p||{};return{title:L(b.title,80),badge:L(b.badge,36)||"Church Feature",body:L(b.body,420)}}).filter(p=>p.title&&p.body).slice(0,4);d.length&&(o.custom_blocks=d)}return o}h(Me,"sanitizeDreamPlan");function Dt(e,t){let r=t.toLowerCase(),o={summary:`Built a custom dream-case update for ${e.name} from your vision.`,used_ai:!1};r.includes("easter")||r.includes("resurrection")?o.church_season="easter":r.includes("christmas")||r.includes("advent")?o.church_season="christmas":r.includes("harvest")||r.includes("thanksgiving")?o.church_season="harvest":r.includes("fasting")||r.includes("21-day")||r.includes("21 day")?o.church_season="fasting":(r.includes("revival")||r.includes("conference")||r.includes("crusade"))&&(o.church_season="revival");let l=[];r.includes("youth")&&l.push({name:"Youth & Young Adults",schedule:"Saturday \xB7 3:00 PM",description:"Dynamic worship, mentorship, and fellowship for youth and students."}),r.includes("women")&&l.push({name:"Women's Fellowship",schedule:"Thursday \xB7 4:30 PM",description:"Prayer, encouragement, and community outreach for women."}),(r.includes("choir")||r.includes("worship"))&&l.push({name:"Choir & Worship Team",schedule:"Saturday \xB7 4:00 PM",description:"Praising God together and preparing for Sunday worship."}),(r.includes("sunday school")||r.includes("children"))&&l.push({name:"Children & Sunday School",schedule:"Sunday \xB7 During Service",description:"Joyful Bible stories, songs, and care for every child."}),l.length&&(o.ministries=l);let g=t.match(/(\d[\d,\s]{2,10})/),u=g?Number(g[1].replace(/[^0-9]/g,"")):0;if(r.includes("school fee")||r.includes("roof")||r.includes("building")||r.includes("welfare")||r.includes("widow")||r.includes("medical")){let x=r.includes("school fee")?"Community School Fees Fund":r.includes("roof")?"Church Roof & Sanctuary Repair":r.includes("medical")?"Hospital & Medical Compassion Fund":r.includes("widow")?"Widows & Orphans Support Drive":"Community Welfare & Building Drive";o.welfare_drives=[{title:x,category:"Community Welfare",goal_amount:u||25e3,note:L(t,160)}]}return o.announcement=L(t,220),o.custom_blocks=[{title:`Our Vision at ${e.name}`,badge:"Church Vision",body:L(t,380)}],o}h(Dt,"buildFallbackDreamPlan");async function tt(e,t,r){let o=L(r,1200);if(!o)throw new Error("Please describe your dream church feature or update first.");if(e.AI)try{let l='You are the OpenChurch Africa AI Dream-Case Website Builder. A pastor in Africa is describing their dream church website, ministries, events, welfare drives, or custom website sections. Convert their plain-English vision into a strict JSON object (NO markdown fences, ONLY valid JSON) with any relevant fields from: {"summary":"1 short sentence of what you built","local_greeting":"optional short greeting","welcome_text":"optional warm 2-sentence welcome","announcement":"optional current announcement","church_season":"normal|easter|christmas|harvest|fasting|revival","verse_text":"optional Bible verse","verse_ref":"optional reference","services":[{"day":"Sunday Worship","time":"9:00 AM"}],"ministries":[{"name":"...","schedule":"...","description":"..."}],"notices":[{"title":"...","event_date":"...","body":"..."}],"welfare_drives":[{"title":"...","category":"School Fees|Building & Roof|Medical & Hospital|Widows & Orphans|Community Welfare","goal_amount":50000,"note":"..."}],"custom_blocks":[{"title":"Custom Section Heading","badge":"2-word badge","body":"Clear 2-3 sentence section for both smartphone and old Nokia visitors"}]}. Only include fields grounded in what the pastor asked for. Never invent fake phone numbers or fake prices.',g=`Church: ${t.name} in ${t.city}, ${t.country} (Currency: ${t.currency_code||"KES"}).
+Pastor's Dream-Case Vision:
+${o}`,u=await e.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:l},{role:"user",content:g}],max_tokens:900}),k=String(u?.response||"").trim().match(/\{[\s\S]*\}/);if(k){let d=JSON.parse(k[0]);return Me(d,!0)}}catch{}return Dt(t,o)}h(tt,"generateDreamPlan");async function Le(e,t,r){let o=t.slug,l=[],g=[],u=[];if(r.local_greeting&&(g.push("local_greeting = ?"),u.push(r.local_greeting),l.push("Updated greeting")),r.welcome_text&&(g.push("welcome_text = ?"),u.push(r.welcome_text),l.push("Updated welcome message")),r.announcement&&(g.push("announcement = ?"),u.push(r.announcement),l.push("Published announcement")),r.church_season&&(g.push("church_season = ?"),u.push(r.church_season),l.push(`Set season to ${r.church_season}`)),r.verse_text&&(g.push("verse_text = ?"),u.push(r.verse_text)),r.verse_ref&&(g.push("verse_ref = ?"),u.push(r.verse_ref),l.push(`Set Scripture (${r.verse_ref})`)),r.services&&r.services.length&&(g.push("services_json = ?"),u.push(JSON.stringify(r.services)),l.push(`Updated ${r.services.length} service time(s)`)),r.ministries&&r.ministries.length&&(g.push("ministries_json = ?"),u.push(JSON.stringify(r.ministries)),l.push(`Built ${r.ministries.length} ministries`)),g.length&&(g.push("updated_at = CURRENT_TIMESTAMP"),u.push(o),await e.DB.prepare(`UPDATE churches SET ${g.join(", ")} WHERE slug = ?`).bind(...u).run()),r.notices&&r.notices.length){for(let k of r.notices)await e.DB.prepare("INSERT INTO church_notices (id, church_slug, title, event_date, month_label, body) VALUES (?, ?, ?, ?, ?, ?)").bind(Re(),o,k.title,k.event_date||"","This Month",k.body||"").run();l.push(`Posted ${r.notices.length} monthly notice(s)`)}if(r.welfare_drives&&r.welfare_drives.length){for(let k of r.welfare_drives)await e.DB.prepare("INSERT INTO church_welfare (id, church_slug, title, category, goal_amount, raised_amount, note) VALUES (?, ?, ?, ?, ?, 0, ?)").bind(Re(),o,k.title,k.category||"Community Welfare",k.goal_amount||0,k.note||"").run();l.push(`Created ${r.welfare_drives.length} welfare drive(s)`)}if(r.custom_blocks&&r.custom_blocks.length){for(let k of r.custom_blocks)await e.DB.prepare("INSERT INTO church_custom_blocks (id, church_slug, title, badge, body) VALUES (?, ?, ?, ?, ?)").bind(Re(),o,k.title,k.badge||"Church Feature",k.body).run();l.push(`Built ${r.custom_blocks.length} custom website section(s)`)}let x=await e.DB.prepare("SELECT * FROM churches WHERE slug = ?").bind(o).first()||t;return{applied:l.length?l:["Applied dream-case updates"],church:x}}h(Le,"applyDreamPlan");var at=new Set(["warm-community","classic-sanctuary","modern-worship"]),Ot=new Set(["ready","messaged","claimed","live","declined"]),rt=new Map;function X(e,t,r){let o=Date.now(),l=rt.get(e);return!l||o>l.resetAt?(rt.set(e,{count:1,resetAt:o+r}),!1):(l.count+=1,l.count>t)}h(X,"isRateLimited");function f(e,t=200){return new Response(JSON.stringify(e),{status:t,headers:{"Content-Type":"application/json; charset=utf-8"}})}h(f,"jsonResponse");function q(e,t=200,r){return new Response(e,{status:t,headers:{"Content-Type":"text/html; charset=utf-8",...r||{}}})}h(q,"htmlResponse");var Se="slug, name, denomination, country, city, area, directions, phone, whatsapp, template, accent_color, welcome_text, announcement, services_json, mpesa_paybill, mpesa_account, livestream_url, show_giving, show_livestream, show_candles, hero_photo_key, logo_photo_key, hero_focus, local_greeting, audio_title, audio_mime, google_review_url, verse_text, verse_ref, ministries_json, first_visit_json, project_title, project_goal, project_raised, project_note, currency_code, mobile_money_label, church_season, helper_token, status, pastor_pin, magic_token, short_code, outreach_stage, outreach_notes, custom_domain, source_note, created_at, updated_at";async function U(e,t){return e.DB.prepare(`SELECT ${Se} FROM churches WHERE slug = ?`).bind(t).first()}h(U,"getChurch");async function It(e,t){return e.DB.prepare(`SELECT ${Se} FROM churches WHERE short_code = ?`).bind(t).first()}h(It,"getChurchByShortCode");async function Bt(e,t){return e.DB.prepare(`SELECT ${Se} FROM churches WHERE custom_domain = ?`).bind(t).first()}h(Bt,"getChurchByDomain");async function it(e){let t=await e.DB.prepare("SELECT COALESCE(MAX(short_code), 0) as max_code FROM churches").first();return Number(t?.max_code||0)+1}h(it,"getNextShortCode");async function ne(e,t){return(await e.DB.prepare("SELECT id, church_slug, r2_key, caption, role, size_kb, sort_order, created_at FROM church_photos WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC").bind(t).all()).results||[]}h(ne,"getChurchPhotos");async function be(e,t){return(await e.DB.prepare("SELECT * FROM prayer_candles WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30").bind(t).all()).results||[]}h(be,"getChurchCandles");async function re(e,t){return(await e.DB.prepare("SELECT * FROM church_notices WHERE church_slug = ? ORDER BY pinned DESC, created_at DESC LIMIT 24").bind(t).all()).results||[]}h(re,"getChurchNotices");async function ye(e,t){return(await e.DB.prepare("SELECT * FROM church_sermons WHERE church_slug = ? ORDER BY created_at DESC LIMIT 20").bind(t).all()).results||[]}h(ye,"getChurchSermons");async function Ne(e,t){return(await e.DB.prepare("SELECT * FROM church_testimonies WHERE church_slug = ? ORDER BY created_at DESC LIMIT 20").bind(t).all()).results||[]}h(Ne,"getChurchTestimonies");async function ot(e,t){return(await e.DB.prepare("SELECT * FROM church_visits WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30").bind(t).all()).results||[]}h(ot,"getChurchVisits");async function nt(e,t){return(await e.DB.prepare("SELECT * FROM pastor_messages WHERE church_slug = ? ORDER BY created_at DESC LIMIT 30").bind(t).all()).results||[]}h(nt,"getPastorMessages");async function st(e){return(await e.DB.prepare(`SELECT ${Se} FROM churches ORDER BY CASE WHEN short_code > 0 THEN 0 ELSE 1 END, short_code ASC, name ASC LIMIT 500`).all()).results||[]}h(st,"listChurches");async function zt(e){return(await e.DB.prepare("SELECT * FROM pastor_referrals ORDER BY created_at DESC LIMIT 100").all()).results||[]}h(zt,"listReferrals");function lt(e,t){return`${e}-${t}`.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||`church-${Date.now().toString(36)}`}h(lt,"slugifyChurch");function ct(){let e=new Uint32Array(1);return crypto.getRandomValues(e),String(1e3+e[0]%9e3)}h(ct,"generatePin");function dt(){return`oc-${crypto.randomUUID().replace(/-/g,"").slice(0,10)}`}h(dt,"generateMagicToken");function ve(e){return(e.ADMIN_KEY||"openchurch-admin-2026").trim()}h(ve,"getExpectedAdminKey");function xe(e,t){let r=(e.headers.get("x-admin-key")||"").trim();if(r)return r;let o=(t.searchParams.get("key")||"").trim();if(o)return o;let g=(e.headers.get("cookie")||"").match(/(?:^|;\s*)oc_admin=([^;]+)/);return g?decodeURIComponent(g[1]):""}h(xe,"getProvidedAdminKey");function pt(e){let t="";for(let o=0;o<e.length;o+=32768)t+=String.fromCharCode(...e.subarray(o,o+32768));return btoa(t)}h(pt,"bytesToBase64");function mt(e){let t=atob(e),r=new Uint8Array(t.length);for(let o=0;o<t.length;o++)r[o]=t.charCodeAt(o);return r}h(mt,"base64ToBytes");async function we(e,t){return(await e.DB.prepare("SELECT * FROM care_checklist WHERE church_slug = ? ORDER BY visited ASC, created_at DESC LIMIT 60").bind(t).all()).results||[]}h(we,"getCareChecklist");function De(e,t){let r=(e.headers.get("x-pastor-pin")||"").trim(),o=(e.headers.get("x-pastor-key")||"").trim(),l=(e.headers.get("x-helper-key")||"").trim();return r&&r===t.pastor_pin||o&&t.magic_token&&o===t.magic_token?"pastor":l&&t.helper_token&&l===t.helper_token?"helper":null}h(De,"getStudioRole");var Wt=new Set(["normal","easter","christmas","harvest","fasting","revival"]);function jt(e){return{slug:e.slug,short_code:e.short_code||0,name:e.name,denomination:e.denomination,country:e.country,city:e.city,area:e.area,directions:e.directions,phone:e.phone,whatsapp:e.whatsapp,template:e.template,accent_color:e.accent_color,welcome_text:e.welcome_text,announcement:e.announcement,services:V(e.services_json),mpesa_paybill:e.mpesa_paybill,mpesa_account:e.mpesa_account,livestream_url:e.livestream_url,show_giving:!!e.show_giving,show_livestream:!!e.show_livestream,show_candles:!!e.show_candles,hero_photo_key:e.hero_photo_key,logo_photo_key:e.logo_photo_key,hero_focus:e.hero_focus||"center",local_greeting:e.local_greeting||"",audio_title:e.audio_title||"",has_audio:!!e.audio_mime,google_review_url:e.google_review_url||"",verse_text:e.verse_text||"",verse_ref:e.verse_ref||"",ministries:(()=>{try{let t=JSON.parse(e.ministries_json||"[]");return Array.isArray(t)?t:[]}catch{return[]}})(),project_title:e.project_title||"",project_goal:Number(e.project_goal||0),project_raised:Number(e.project_raised||0),project_note:e.project_note||"",currency_code:e.currency_code||"KES",mobile_money_label:e.mobile_money_label||"M-Pesa",church_season:e.church_season||"normal",status:e.status,custom_domain:e.custom_domain}}h(jt,"serializeChurchForClient");var Pa={async fetch(e,t){let r=new URL(e.url),o=r.pathname.replace(/\/+$/,"")||"/",l=e.headers.get("cf-connecting-ip")||"unknown";try{let g=o.match(/^\/audio\/([a-z0-9-]+)$/);if(g&&e.method==="GET"){let i=g[1],s=await t.DB.prepare("SELECT audio_data, audio_mime FROM churches WHERE slug = ?").bind(i).first();return!s||!s.audio_data?new Response("Not found",{status:404}):new Response(mt(s.audio_data),{headers:{"Content-Type":s.audio_mime||"audio/webm","Cache-Control":"public, max-age=300"}})}if(o.startsWith("/media/")&&e.method==="GET"){let i=decodeURIComponent(o.slice(7));if(!i||i.includes(".."))return new Response("Bad key",{status:400});let s=i.toLowerCase().endsWith(".png")?"image/png":"image/jpeg";if(t.PHOTOS){let m=await t.PHOTOS.get(i);if(m){let w=new Headers;return m.writeHttpMetadata(w),w.set("Cache-Control","public, max-age=31536000, immutable"),w.has("Content-Type")||w.set("Content-Type",s),new Response(m.body,{headers:w})}}let c=await t.DB.prepare("SELECT photo_data FROM church_photos WHERE r2_key = ?").bind(i).first();return!c||!c.photo_data?new Response("Not found",{status:404}):new Response(mt(c.photo_data),{headers:{"Content-Type":s,"Cache-Control":"public, max-age=31536000, immutable"}})}if(o==="/"&&!r.hostname.endsWith(".workers.dev")&&r.hostname!=="localhost"&&r.hostname!=="127.0.0.1"){let i=await Bt(t,r.hostname.toLowerCase());if(i){let[s,c,m]=await Promise.all([ne(t,i.slug),be(t,i.slug),re(t,i.slug)]),w=r.searchParams.get("lit")==="1",n=ue(e,r)?Ae(i,r.origin,c,w,m):fe(i,s,r.origin,c,w,m);return q(n)}}if(o==="/"&&e.method==="GET"){let i=await st(t);return q(Ge(i))}let u=o.match(/^\/(\d{1,6})$/);if(u&&e.method==="GET"){let i=Number(u[1]),s=await It(t,i);if(!s)return new Response("Church code not found",{status:404});let c=r.searchParams.get("lite")==="1"?"?lite=1":"";return Response.redirect(`${r.origin}/c/${s.slug}${c}`,302)}if(o==="/new"&&e.method==="GET")return q(Ye(r.origin));if(o==="/api/claim"&&e.method==="POST"){if(X(`claim:${l}`,5,6e5))return f({error:"Too many requests. Please wait a few minutes and try again."},429);let i=await e.json().catch(()=>({}));if(String(i.website_url||"").trim()!=="")return f({error:"Spam check failed"},400);let s=String(i.name||"").trim().slice(0,90),c=String(i.city||"").trim().slice(0,60),m=String(i.country||"Kenya").trim().slice(0,60)||"Kenya";if(!s||!c)return f({error:"Church name and city are required."},400);let w=String(i.area||"").trim().slice(0,120),n=String(i.denomination||"").trim().slice(0,60),v=String(i.phone||"").trim().slice(0,40),$=String(i.sunday_time||"9:00 AM").trim().slice(0,50)||"9:00 AM",C=String(i.local_greeting||"").trim().slice(0,40),P=String(i.template||"warm-community"),D=at.has(P)?P:"warm-community",E=lt(s,c);await U(t,E)&&(E=`${E.slice(0,42)}-${crypto.randomUUID().slice(0,4)}`);let G=await it(t),Y=ct(),K=dt(),Q=JSON.stringify([{day:"Sunday Service",time:$}]),ee=`Welcome to ${s} in ${c}, ${m}. You and your family are warmly invited to worship with us.`;return await t.DB.prepare(`INSERT INTO churches (
             slug, name, denomination, country, city, area, directions, phone, whatsapp,
             template, welcome_text, services_json, show_giving, show_livestream, show_candles,
             local_greeting, status, pastor_pin, magic_token, short_code, outreach_stage, source_note
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, ?, 'live', ?, ?, ?, 'claimed', 'self-serve /new')`).bind(E,l,i,c,s,y,y,v,v,R,X,Z,$,G,Y,W).run(),h({ok:!0,slug:E,short_code:W,pastor_pin:G,magic_token:Y},201)}if(n==="/admin"&&e.method==="GET"){let o=be(a),l=ye(e,r);if(!l)return V(Te());if(l!==o)return V(Te("Incorrect Admin Key. Please try again."),401);let[s,c]=await Promise.all([et(a),Rt(a)]);return V(je(s,c,r.origin,l),200,{"Set-Cookie":`oc_admin=${encodeURIComponent(l)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`})}let k=n.match(/^\/api\/admin\/church\/([a-z0-9-]+)\/stage$/);if(k&&e.method==="POST"){if(ye(e,r)!==be(a))return h({error:"Unauthorized"},401);let o=k[1],l=await e.json().catch(()=>({})),s=String(l.outreach_stage||"ready").trim(),c=Tt.has(s)?s:"ready",y=String(l.outreach_notes||"").trim().slice(0,300),i=c==="claimed"||c==="live"?"live":"draft";return await a.DB.prepare("UPDATE churches SET outreach_stage = ?, outreach_notes = ?, status = ?, updated_at = datetime('now') WHERE slug = ?").bind(c,y,i,o).run(),h({ok:!0,slug:o,outreach_stage:c,status:i})}if(n==="/api/admin/import-from-github"&&e.method==="POST"){if(ye(e,r)!==be(a))return h({error:"Unauthorized"},401);let o=await e.json().catch(()=>({})),l=String(o.file||"data/seed-1000-churches.json").trim();if(!/^data\/[a-z0-9._-]+\.json$/i.test(l))return h({error:"Invalid file path"},400);let s=Math.max(0,Number(o.offset||0)||0),c=Math.max(1,Math.min(250,Number(o.limit||200)||200)),y=`https://raw.githubusercontent.com/Nicolaimoelle/openchurch-africa/main/${l}`,i=await fetch(y,{headers:{"User-Agent":"OpenChurchAfrica/1.0"}});if(!i.ok)return h({error:`Failed to fetch ${l}: HTTP ${i.status}`},502);let v=await i.json(),C=v.slice(s,s+c),$=`INSERT OR IGNORE INTO churches (
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, ?, 'live', ?, ?, ?, 'claimed', 'self-serve /new')`).bind(E,s,n,m,c,w,w,v,v,D,ee,Q,C,Y,K,G).run(),f({ok:!0,slug:E,short_code:G,pastor_pin:Y,magic_token:K},201)}if(o==="/admin"&&e.method==="GET"){let i=ve(t),s=xe(e,r);if(!s)return q(Pe());if(s!==i)return q(Pe("Incorrect Admin Key. Please try again."),401);let[c,m]=await Promise.all([st(t),zt(t)]);return q(qe(c,m,r.origin,s),200,{"Set-Cookie":`oc_admin=${encodeURIComponent(s)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`})}let x=o.match(/^\/api\/admin\/church\/([a-z0-9-]+)\/stage$/);if(x&&e.method==="POST"){if(xe(e,r)!==ve(t))return f({error:"Unauthorized"},401);let i=x[1],s=await e.json().catch(()=>({})),c=String(s.outreach_stage||"ready").trim(),m=Ot.has(c)?c:"ready",w=String(s.outreach_notes||"").trim().slice(0,300),n=m==="claimed"||m==="live"?"live":"draft";return await t.DB.prepare("UPDATE churches SET outreach_stage = ?, outreach_notes = ?, status = ?, updated_at = datetime('now') WHERE slug = ?").bind(m,w,n,i).run(),f({ok:!0,slug:i,outreach_stage:m,status:n})}if(o==="/api/admin/import-from-github"&&e.method==="POST"){if(xe(e,r)!==ve(t))return f({error:"Unauthorized"},401);let i=await e.json().catch(()=>({})),s=String(i.file||"data/seed-1000-churches.json").trim();if(!/^data\/[a-z0-9._-]+\.json$/i.test(s))return f({error:"Invalid file path"},400);let c=Math.max(0,Number(i.offset||0)||0),m=Math.max(1,Math.min(250,Number(i.limit||200)||200)),w=`https://raw.githubusercontent.com/Nicolaimoelle/openchurch-africa/main/${s}`,n=await fetch(w,{headers:{"User-Agent":"OpenChurchAfrica/1.0"}});if(!n.ok)return f({error:`Failed to fetch ${s}: HTTP ${n.status}`},502);let v=await n.json(),$=v.slice(c,c+m),C=`INSERT OR IGNORE INTO churches (
           slug, name, denomination, country, city, area, directions, phone, whatsapp,
           template, welcome_text, announcement, services_json, ministries_json,
           local_greeting, currency_code, mobile_money_label,
           verse_text, verse_ref, google_review_url,
           status, pastor_pin, magic_token, short_code, outreach_stage, source_note
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,P=C.map(E=>a.DB.prepare($).bind(String(E.slug||"").slice(0,60),String(E.name||"").slice(0,100),String(E.denomination||"Community Church").slice(0,60),String(E.country||"Kenya").slice(0,40),String(E.city||"").slice(0,50),String(E.area||"").slice(0,120),String(E.directions||"").slice(0,300),String(E.phone||"").slice(0,40),String(E.whatsapp||"").slice(0,40),String(E.template||"warm-community"),String(E.welcome_text||"").slice(0,500),String(E.announcement||"").slice(0,500),String(E.services_json||"[]"),String(E.ministries_json||"[]"),String(E.local_greeting||"").slice(0,40),String(E.currency_code||"KES").slice(0,8),String(E.mobile_money_label||"M-Pesa").slice(0,32),String(E.verse_text||"").slice(0,320),String(E.verse_ref||"").slice(0,60),String(E.google_review_url||"").slice(0,300),String(E.status||"live"),String(E.pastor_pin||"4821").slice(0,8),String(E.magic_token||"").slice(0,32),Number(E.short_code||0),String(E.outreach_stage||"ready"),String(E.source_note||"").slice(0,120)));P.length>0&&await a.DB.batch(P);let R=await a.DB.prepare("SELECT COUNT(*) as total FROM churches").first();return h({ok:!0,file:l,total_in_file:v.length,offset:s,processed:C.length,total_in_db:Number(R?.total||0)})}let S=n.match(/^\/api\/admin\/referral\/([a-zA-Z0-9_-]+)\/create$/);if(S&&e.method==="POST"){if(ye(e,r)!==be(a))return h({error:"Unauthorized"},401);let o=S[1],l=await a.DB.prepare("SELECT * FROM pastor_referrals WHERE id = ?").bind(o).first();if(!l)return h({error:"Referral not found"},404);let s=tt(l.church_name,l.city);await F(a,s)&&(s=`${s.slice(0,42)}-${crypto.randomUUID().slice(0,4)}`);let y=await Ze(a),i=at(),v=rt(),C=JSON.stringify([{day:"Sunday Service",time:"9:30 AM"}]),$=`Welcome to ${l.church_name} in ${l.city}, ${l.country}. You and your family are warmly invited to worship with us.`;return await a.DB.prepare(`INSERT INTO churches (
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,P=$.map(E=>t.DB.prepare(C).bind(String(E.slug||"").slice(0,60),String(E.name||"").slice(0,100),String(E.denomination||"Community Church").slice(0,60),String(E.country||"Kenya").slice(0,40),String(E.city||"").slice(0,50),String(E.area||"").slice(0,120),String(E.directions||"").slice(0,300),String(E.phone||"").slice(0,40),String(E.whatsapp||"").slice(0,40),String(E.template||"warm-community"),String(E.welcome_text||"").slice(0,500),String(E.announcement||"").slice(0,500),String(E.services_json||"[]"),String(E.ministries_json||"[]"),String(E.local_greeting||"").slice(0,40),String(E.currency_code||"KES").slice(0,8),String(E.mobile_money_label||"M-Pesa").slice(0,32),String(E.verse_text||"").slice(0,320),String(E.verse_ref||"").slice(0,60),String(E.google_review_url||"").slice(0,300),String(E.status||"live"),String(E.pastor_pin||"4821").slice(0,8),String(E.magic_token||"").slice(0,32),Number(E.short_code||0),String(E.outreach_stage||"ready"),String(E.source_note||"").slice(0,120)));P.length>0&&await t.DB.batch(P);let D=await t.DB.prepare("SELECT COUNT(*) as total FROM churches").first();return f({ok:!0,file:s,total_in_file:v.length,offset:c,processed:$.length,total_in_db:Number(D?.total||0)})}let k=o.match(/^\/api\/admin\/referral\/([a-zA-Z0-9_-]+)\/create$/);if(k&&e.method==="POST"){if(xe(e,r)!==ve(t))return f({error:"Unauthorized"},401);let i=k[1],s=await t.DB.prepare("SELECT * FROM pastor_referrals WHERE id = ?").bind(i).first();if(!s)return f({error:"Referral not found"},404);let c=lt(s.church_name,s.city);await U(t,c)&&(c=`${c.slice(0,42)}-${crypto.randomUUID().slice(0,4)}`);let w=await it(t),n=ct(),v=dt(),$=JSON.stringify([{day:"Sunday Service",time:"9:30 AM"}]),C=`Welcome to ${s.church_name} in ${s.city}, ${s.country}. You and your family are warmly invited to worship with us.`;return await t.DB.prepare(`INSERT INTO churches (
             slug, name, country, city, phone, whatsapp, template, welcome_text, services_json,
             show_giving, show_livestream, show_candles, status, pastor_pin, magic_token,
             short_code, outreach_stage, outreach_notes, source_note
-          ) VALUES (?, ?, ?, ?, ?, ?, 'warm-community', ?, ?, 1, 0, 1, 'draft', ?, ?, ?, 'ready', ?, ?)`).bind(s,l.church_name,l.country||"Kenya",l.city,l.pastor_phone,l.pastor_phone,$,C,i,v,y,l.notes||"",`referral from ${l.referred_by_slug||"pastor"}`).run(),await a.DB.prepare("DELETE FROM pastor_referrals WHERE id = ?").bind(o).run(),h({ok:!0,slug:s,short_code:y,pastor_pin:i,magic_token:v},201)}let u=n.match(/^\/c\/([a-z0-9-]+)\/candle$/);if(u&&e.method==="POST"){let o=u[1];if(J(`candle:${o}:${d}`,10,6e4))return h({error:"Please wait a moment before lighting another candle."},429);let l=await F(a,o);if(!l||!l.show_candles)return new Response("Not found",{status:404});let s=await e.formData(),c=String(s.get("first_name")||"").trim().slice(0,40)||"Anonymous",y=String(s.get("intention")||"").trim().slice(0,120),i=crypto.randomUUID().replace(/-/g,"").slice(0,16);if(await a.DB.prepare("INSERT INTO prayer_candles (id, church_slug, first_name, intention, amen_count) VALUES (?, ?, ?, ?, 0)").bind(i,o,c,y).run(),(e.headers.get("accept")||"").includes("application/json")){let C=await a.DB.prepare("SELECT COUNT(*) as total FROM prayer_candles WHERE church_slug = ?").bind(o).first();return h({ok:!0,total:C?.total||1,candle:{id:i,first_name:c,intention:y,amen_count:0}})}let v=r.searchParams.get("lite")==="1"?"&lite=1":"";return Response.redirect(`${r.origin}/c/${o}?lit=1${v}#prayer-candle`,303)}let m=n.match(/^\/c\/([a-z0-9-]+)\/candle\/([a-zA-Z0-9_-]+)\/amen$/);if(m&&e.method==="POST"){let[,o,l]=m;if(J(`amen:${l}:${d}`,5,6e4))return h({error:"Already prayed Amen"},429);await a.DB.prepare("UPDATE prayer_candles SET amen_count = amen_count + 1 WHERE id = ? AND church_slug = ?").bind(l,o).run();let s=await a.DB.prepare("SELECT amen_count FROM prayer_candles WHERE id = ? AND church_slug = ?").bind(l,o).first();if((e.headers.get("accept")||"").includes("application/json"))return h({ok:!0,amen_count:s?.amen_count||1});let c=r.searchParams.get("lite")==="1"?"?lite=1":"";return Response.redirect(`${r.origin}/c/${o}${c}#prayer-candle`,303)}let x=n.match(/^\/(c|manage)\/([a-z0-9-]+)\/manifest\.webmanifest$/);if(x&&e.method==="GET"){let[,o,l]=x,s=await F(a,l);if(!s)return new Response("Not found",{status:404});let c=o==="manage",y=c?`${s.name.slice(0,14)} Pastor`:s.name.slice(0,18),i={name:c?`${s.name} \u2014 Pastor App`:s.name,short_name:y,description:c?`Update ${s.name} website by voice and photos.`:`${s.name} \u2014 ${s.city}, ${s.country}`,start_url:c?`/manage/${l}`:`/c/${l}`,scope:c?`/manage/${l}`:`/c/${l}`,display:"standalone",background_color:"#f8f7f4",theme_color:c?"#0d0d0d":s.accent_color||"#8c6d32",icons:[{src:`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0d0d0d"/><path d="M96 34v124M56 76h80" stroke="#c8a96e" stroke-width="16" stroke-linecap="round"/></svg>')}`,sizes:"192x192",type:"image/svg+xml"}]};return new Response(JSON.stringify(i),{headers:{"Content-Type":"application/manifest+json; charset=utf-8","Cache-Control":"public, max-age=3600"}})}let A=n.match(/^\/c\/([a-z0-9-]+)\/visit$/);if(A&&e.method==="POST"){let o=A[1];if(J(`visit:${o}:${d}`,5,6e4))return h({error:"Please wait a moment before submitting again."},429);if(!await F(a,o))return new Response("Not found",{status:404});let s=await e.formData(),c=String(s.get("visitor_name")||"").trim().slice(0,60);if(!c)return h({error:"Name is required"},400);let y=String(s.get("visitor_phone")||s.get("phone")||"").trim().slice(0,40),i=String(s.get("visit_date")||"This Sunday").trim().slice(0,40),v=Math.max(1,Math.min(20,Number(s.get("party_size")||s.get("guests_count")||1)||1)),C=String(s.get("notes")||s.get("note")||"").trim().slice(0,200),$=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await a.DB.prepare("INSERT INTO church_visits (id, church_slug, visitor_name, visitor_phone, visit_date, party_size, notes) VALUES (?, ?, ?, ?, ?, ?, ?)").bind($,o,c,y,i,v,C).run(),(e.headers.get("accept")||"").includes("application/json")?h({ok:!0,id:$},201):Response.redirect(`${r.origin}/c/${o}#visit`,303)}let b=n.match(/^\/c\/([a-z0-9-]+)\/care$/);if(b&&e.method==="POST"){let o=b[1];if(J(`care:${o}:${d}`,5,6e4))return h({error:"Please wait a moment before sending another message."},429);if(!await F(a,o))return new Response("Not found",{status:404});let s=await e.formData(),c=String(s.get("sender_name")||"").trim().slice(0,60),y=String(s.get("message")||"").trim().slice(0,500);if(!c||!y)return h({error:"Name and message are required"},400);let i=String(s.get("sender_phone")||s.get("phone")||"").trim().slice(0,40),v=String(s.get("topic")||"Prayer & Counseling").trim().slice(0,60),C=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await a.DB.prepare("INSERT INTO pastor_messages (id, church_slug, sender_name, sender_phone, topic, message) VALUES (?, ?, ?, ?, ?, ?)").bind(C,o,c,i,v,y).run(),(e.headers.get("accept")||"").includes("application/json")?h({ok:!0,id:C},201):Response.redirect(`${r.origin}/c/${o}#pastor-care`,303)}let _=n.match(/^\/c\/([a-z0-9-]+)\/testimony$/);if(_&&e.method==="POST"){let o=_[1];if(J(`testimony:${o}:${d}`,5,6e4))return h({error:"Please wait a moment."},429);if(!await F(a,o))return new Response("Not found",{status:404});let s=await e.formData(),c=String(s.get("author_name")||"").trim().slice(0,50)||"Church Member",y=String(s.get("body")||"").trim().slice(0,220);if(!y)return h({error:"Testimony text is required"},400);let i=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await a.DB.prepare("INSERT INTO church_testimonies (id, church_slug, author_name, body, praise_count) VALUES (?, ?, ?, ?, 0)").bind(i,o,c,y).run(),(e.headers.get("accept")||"").includes("application/json")?h({ok:!0,testimony:{id:i,author_name:c,body:y,praise_count:0}},201):Response.redirect(`${r.origin}/c/${o}#testimonies`,303)}let D=n.match(/^\/c\/([a-z0-9-]+)\/testimony\/([a-zA-Z0-9_-]+)\/praise$/);if(D&&e.method==="POST"){let[,o,l]=D;if(J(`praise:${l}:${d}`,5,6e4))return h({error:"Already praised"},429);await a.DB.prepare("UPDATE church_testimonies SET praise_count = praise_count + 1 WHERE id = ? AND church_slug = ?").bind(l,o).run();let s=await a.DB.prepare("SELECT praise_count FROM church_testimonies WHERE id = ? AND church_slug = ?").bind(l,o).first();return(e.headers.get("accept")||"").includes("application/json")?h({ok:!0,praise_count:s?.praise_count||1}):Response.redirect(`${r.origin}/c/${o}#testimonies`,303)}if(n==="/partners"&&e.method==="GET"){let o=await a.DB.prepare("SELECT COUNT(*) as total FROM churches").first();return V(Ue(Number(o?.total||0),r.origin))}if(n==="/api/partners"&&e.method==="POST"){if(J(`partners:${d}`,10,6e4))return h({error:"Too many requests"},429);let o=await e.json().catch(()=>({})),l=String(o.council_name||"").trim().slice(0,120),s=String(o.contact_name||"").trim().slice(0,80);if(!l||!s)return h({error:"Council and contact name are required"},400);let c=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await a.DB.prepare("INSERT INTO council_partners (id, council_name, contact_name, role_title, country, email, phone, church_count, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(c,l,s,String(o.role_title||"").slice(0,80),String(o.country||"").slice(0,50),String(o.email||"").slice(0,100),String(o.phone||"").slice(0,40),Math.max(1,Math.min(5e4,Math.round(Number(o.church_count||10)))),String(o.notes||"").slice(0,600)).run(),h({ok:!0,id:c},201)}if(n==="/api/ussd"&&e.method==="POST")return qe(e,a);let T=n.match(/^\/c\/([a-z0-9-]+)\/rsvp$/);if(T&&e.method==="POST"){let o=T[1];if(J(`rsvp:${o}:${d}`,8,6e4))return h({error:"Too many requests"},429);if(!await F(a,o))return h({error:"Church not found"},404);let s=await e.json().catch(()=>({})),c=String(s.attendee_name||"").trim().slice(0,80),y=String(s.event_title||"Church Event").trim().slice(0,90);if(!c)return h({error:"Name is required"},400);let i=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await a.DB.prepare("INSERT INTO church_rsvps (id, church_slug, event_title, attendee_name, attendee_phone, party_size, notes) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(i,o,y,c,String(s.attendee_phone||"").slice(0,40),Math.max(1,Math.min(30,Math.round(Number(s.party_size||1)))),String(s.notes||"").slice(0,200)).run(),h({ok:!0,id:i},201)}let L=n.match(/^\/manage\/([a-z0-9-]+)\/doc\/(baptism|dedication|membership|appreciation|funeral|guides|treasury-report)$/);if(L&&e.method==="GET"){let[,o,l]=L,s=await F(a,o);if(!s)return new Response("Church not found",{status:404});let c;if(l==="treasury-report"){let i=(await a.DB.prepare("SELECT entry_type, category, channel, amount, entry_date, note FROM church_ledger WHERE church_slug = ? ORDER BY entry_date DESC, created_at DESC LIMIT 120").bind(o).all()).results||[],v=i.filter($=>$.entry_type!=="expense").reduce(($,P)=>$+Number(P.amount||0),0),C=i.filter($=>$.entry_type==="expense").reduce(($,P)=>$+Number(P.amount||0),0);c={month:new Date().toLocaleDateString("en-GB",{month:"long",year:"numeric"}),totalIncome:v,totalExpense:C,balance:v-C,rows:i}}return V(Fe(s,l,r.searchParams,c))}let B=n.match(/^\/api\/church\/([a-z0-9-]+)\/(?:(export)|os\/([a-z-]+)(?:\/([a-zA-Z0-9_-]+))?)$/);if(B){let[,o,l,s,c]=B,y=await F(a,o);if(!y)return h({error:"Church not found"},404);let i=nt(e,y);return i?Ye(e,a,y,i,l?"export":s,c):h({error:"Invalid Pastor PIN, Magic Key, or Staff Helper Key"},401)}let N=n.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf))?$/);if(N&&e.method==="GET"){let[,o,l]=N,s=await F(a,o);if(!s)return new Response("Church not found",{status:404});if(l==="resources"){let R=await a.DB.prepare("SELECT title, language, lyrics FROM church_hymns WHERE church_slug = ? ORDER BY title ASC LIMIT 50").bind(o).all();return V(Ge(s,R.results||[]))}if(l==="notices"){let R=await te(a,o);return V(Ie(s,R,pe(e,r)))}if(l==="poster"){let R=await te(a,o);return V(Be(s,`${r.origin}/c/${s.slug}`,R))}if(l==="calendar.ics"){let R=await te(a,o);return new Response(Re(s,R),{headers:{"Content-Type":"text/calendar; charset=utf-8","Content-Disposition":`attachment; filename="${s.slug}-calendar.ics"`}})}if(l==="contact.vcf")return new Response(Ne(s,r.origin),{headers:{"Content-Type":"text/vcard; charset=utf-8","Content-Disposition":`attachment; filename="${s.slug}.vcf"`}});let[c,y,i,v,C]=await Promise.all([oe(a,o),he(a,o),te(a,o),fe(a,o),Ae(a,o)]),$=r.searchParams.get("lit")==="1",P=pe(e,r)?Ce(s,`${r.origin}/c/${s.slug}`,y,$,i):ge(s,c,r.origin,y,$,i,v,C);return V(P)}let z=n.match(/^\/manage\/([a-z0-9-]+)$/);if(z&&e.method==="GET"){let o=z[1],l=await F(a,o);if(!l)return new Response("Church not found",{status:404});if(!l.helper_token){let W=crypto.randomUUID().replace(/-/g,"").slice(0,18);await a.DB.prepare("UPDATE churches SET helper_token = ? WHERE slug = ?").bind(W,o).run(),l.helper_token=W}let s=(r.searchParams.get("key")||"").trim(),c=(r.searchParams.get("helper")||"").trim(),y=!!(c&&l.helper_token&&c===l.helper_token),[i,v,C,$,P,R,E,U]=await Promise.all([oe(a,o),te(a,o),he(a,o),fe(a,o),Ae(a,o),Xe(a,o),y?Promise.resolve([]):Qe(a,o),y?Promise.resolve([]):ve(a,o)]);return V(He(l,i,r.origin,v,C,s,$,P,R,E,U,y?c:""))}if(n==="/api/referrals"&&e.method==="POST"){if(J(`referral:${d}`,10,6e4))return h({error:"Too many requests"},429);let o=await e.json(),l=String(o.church_name||"").trim().slice(0,120),s=String(o.city||"").trim().slice(0,80),c=String(o.country||"Kenya").trim().slice(0,80),y=String(o.pastor_phone||"").trim().slice(0,40),i=String(o.referred_by_slug||"").trim().slice(0,80);if(!l||!s||!y)return h({error:"church_name, city, and pastor_phone are required"},400);let v=crypto.randomUUID();return await a.DB.prepare("INSERT INTO pastor_referrals (id, referred_by_slug, church_name, city, country, pastor_phone) VALUES (?, ?, ?, ?, ?, ?)").bind(v,i,l,s,c,y).run(),h({ok:!0,id:v},201)}let M=n.match(/^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos|notices|candles|transcribe|audio|sermons|testimonies|visits|care|care-list|helper-token)(?:\/([a-zA-Z0-9_-]+))?$/);if(M){let[,o,l,s]=M,c=await F(a,o);if(!c)return h({error:"Church not found"},404);let y=nt(e,c);if(!y)return h({error:"Invalid Pastor PIN, Magic Key, or Staff Helper Key"},401);if(y==="helper"&&(l==="care"||l==="care-list"||l==="helper-token"))return h({error:"This pastoral care tool is strictly Pastor-only."},403);if(l==="helper-token"&&e.method==="POST"){let i=crypto.randomUUID().replace(/-/g,"").slice(0,18);return await a.DB.prepare("UPDATE churches SET helper_token = ?, updated_at = datetime('now') WHERE slug = ?").bind(i,o).run(),h({ok:!0,helper_token:i})}if(l==="care-list"&&e.method==="POST"){let i=await e.json(),v=String(i.member_name||"").trim().slice(0,80);if(!v)return h({error:"Member name is required"},400);let C=String(i.member_phone||"").trim().slice(0,40),$=String(i.category||"Hospital Visit").trim().slice(0,50),P=String(i.notes||"").trim().slice(0,260),R=crypto.randomUUID().replace(/-/g,"").slice(0,16);await a.DB.prepare("INSERT INTO care_checklist (id, church_slug, member_name, member_phone, category, notes, visited) VALUES (?, ?, ?, ?, ?, ?, 0)").bind(R,o,v,C,$,P).run();let E=await ve(a,o);return h({ok:!0,id:R,careChecklist:E},201)}if(l==="care-list"&&e.method==="PATCH"&&s){await a.DB.prepare("UPDATE care_checklist SET visited = CASE WHEN visited = 1 THEN 0 ELSE 1 END WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await ve(a,o);return h({ok:!0,careChecklist:i})}if(l==="care-list"&&e.method==="DELETE"&&s){await a.DB.prepare("DELETE FROM care_checklist WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await ve(a,o);return h({ok:!0,careChecklist:i})}if(l==="verify-pin"&&e.method==="POST")return h({ok:!0,role:y});if(l==="approve"&&e.method==="POST")return await a.DB.prepare("UPDATE churches SET status = 'live', updated_at = datetime('now') WHERE slug = ?").bind(o).run(),console.log(JSON.stringify({event:"church_approved",slug:o})),h({ok:!0,status:"live"});if(l==="transcribe"&&e.method==="POST"){if(!a.AI)return h({error:"Cloudflare Workers AI is not enabled on this deployment."},503);let v=(await e.formData()).get("audio");if(!(v instanceof File))return h({error:"Audio clip is required"},400);if(v.size>2*1024*1024)return h({error:"Voice clip must be under 2 MB"},400);let C=new Uint8Array(await v.arrayBuffer()),$=await a.AI.run("@cf/openai/whisper",{audio:Array.from(C)}),P=String($?.text||"").trim();return h({ok:!0,text:P})}if(l==="audio"&&e.method==="POST"){let i=await e.formData(),v=i.get("audio"),C=String(i.get("title")||"Weekly Word from the Pastor").trim().slice(0,80);if(!(v instanceof File))return h({error:"Audio file is required"},400);if(v.size>650*1024)return h({error:"Keep voice encouragement under 650 KB (~1-2 minutes) for 3G phones."},400);let $=ot(new Uint8Array(await v.arrayBuffer())),P=v.type||"audio/webm";return await a.DB.prepare("UPDATE churches SET audio_data = ?, audio_mime = ?, audio_title = ?, updated_at = datetime('now') WHERE slug = ?").bind($,P,C,o).run(),h({ok:!0,audio_title:C,has_audio:!0})}if(l==="audio"&&e.method==="DELETE")return await a.DB.prepare("UPDATE churches SET audio_data = '', audio_mime = '', audio_title = '', updated_at = datetime('now') WHERE slug = ?").bind(o).run(),h({ok:!0,has_audio:!1});if(l==="notices"&&e.method==="POST"){let i=await e.json(),v=String(i.title||"").trim().slice(0,90),C=String(i.event_date||"").trim().slice(0,40),$=String(i.month_label||"").trim().slice(0,30),P=String(i.body||"").trim().slice(0,300);if(!v)return h({error:"Notice title is required"},400);let R=crypto.randomUUID().replace(/-/g,"").slice(0,16);await a.DB.prepare("INSERT INTO church_notices (id, church_slug, month_label, title, body, event_date, pinned) VALUES (?, ?, ?, ?, ?, ?, 1)").bind(R,o,$,v,P,C).run(),await a.DB.prepare("UPDATE churches SET updated_at = datetime('now') WHERE slug = ?").bind(o).run();let E=await te(a,o);return h({ok:!0,id:R,notices:E,monthlySmsParts:se(c,E)},201)}if(l==="notices"&&e.method==="DELETE"&&s){await a.DB.prepare("DELETE FROM church_notices WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await te(a,o);return h({ok:!0,notices:i,monthlySmsParts:se(c,i)})}if(l==="candles"&&e.method==="DELETE"&&s){await a.DB.prepare("DELETE FROM prayer_candles WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await he(a,o);return h({ok:!0,candles:i})}if(l==="sermons"&&e.method==="POST"){let i=await e.json(),v=String(i.title||"").trim().slice(0,90);if(!v)return h({error:"Sermon title is required"},400);let C=String(i.speaker||"").trim().slice(0,60),$=String(i.scripture||"").trim().slice(0,60),P=String(i.preached_date||"").trim().slice(0,30),R=q(String(i.media_url||"")),E=String(i.summary||"").trim().slice(0,400),U=crypto.randomUUID().replace(/-/g,"").slice(0,16);await a.DB.prepare("INSERT INTO church_sermons (id, church_slug, title, speaker, scripture, summary, media_url, preached_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(U,o,v,C,$,E,R,P).run();let W=await fe(a,o);return h({ok:!0,id:U,sermons:W},201)}if(l==="sermons"&&e.method==="DELETE"&&s){await a.DB.prepare("DELETE FROM church_sermons WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await fe(a,o);return h({ok:!0,sermons:i})}if(l==="visits"&&e.method==="DELETE"&&s){await a.DB.prepare("DELETE FROM church_visits WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await Xe(a,o);return h({ok:!0,visits:i})}if(l==="care"&&e.method==="DELETE"&&s){await a.DB.prepare("DELETE FROM pastor_messages WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await Qe(a,o);return h({ok:!0,careMessages:i})}if(l==="testimonies"&&e.method==="DELETE"&&s){await a.DB.prepare("DELETE FROM church_testimonies WHERE id = ? AND church_slug = ?").bind(s,o).run();let i=await Ae(a,o);return h({ok:!0,testimonies:i})}if(l==="update"&&e.method==="POST"){let i=await e.json(),v=c.announcement,C=j(c.services_json),$=c.mpesa_paybill,P=c.mpesa_account,R=["Church details updated"];if(typeof i.voiceCommand=="string"&&i.voiceCommand.trim()){let I=Me(i.voiceCommand,C);v=I.announcement,C=I.services,I.mpesa_paybill&&($=I.mpesa_paybill),I.mpesa_account&&(P=I.mpesa_account),R=I.summary}else typeof i.announcement=="string"&&(v=i.announcement.slice(0,600)),Array.isArray(i.services)&&(C=i.services.filter(I=>I&&typeof I.day=="string"&&typeof I.time=="string").map(I=>({day:I.day.trim().slice(0,60),time:I.time.trim().slice(0,40)})).filter(I=>I.day&&I.time).slice(0,12)),typeof i.mpesa_paybill=="string"&&($=i.mpesa_paybill.trim().slice(0,32)),typeof i.mpesa_account=="string"&&(P=i.mpesa_account.trim().slice(0,48));let E=typeof i.welcome_text=="string"?i.welcome_text.slice(0,500):c.welcome_text,U=typeof i.directions=="string"?i.directions.slice(0,400):c.directions,W=typeof i.phone=="string"?i.phone.trim().slice(0,40):c.phone,G=typeof i.whatsapp=="string"?i.whatsapp.trim().slice(0,40):c.whatsapp,Y=typeof i.livestream_url=="string"?q(i.livestream_url):c.livestream_url,Z=typeof i.template=="string"&&Ke.has(i.template)?i.template:c.template,X=typeof i.accent_color=="string"&&(/^#[0-9a-fA-F]{6}$/.test(i.accent_color)||i.accent_color==="")?i.accent_color:c.accent_color,Q=i.hero_focus==="top"||i.hero_focus==="center"||i.hero_focus==="bottom"?i.hero_focus:c.hero_focus||"center",le=typeof i.local_greeting=="string"?i.local_greeting.trim().slice(0,40):c.local_greeting||"",ce=typeof i.google_review_url=="string"?i.google_review_url.trim()?q(i.google_review_url):"":c.google_review_url||"",we=typeof i.verse_text=="string"?i.verse_text.trim().slice(0,320):c.verse_text||"",Se=typeof i.verse_ref=="string"?i.verse_ref.trim().slice(0,60):c.verse_ref||"",de=c.ministries_json||"[]";if(Array.isArray(i.ministries)){let I=i.ministries.filter(ae=>ae&&typeof ae.name=="string"&&ae.name.trim()).map(ae=>({name:String(ae.name||"").trim().slice(0,60),schedule:String(ae.schedule||"").trim().slice(0,50),description:String(ae.description||"").trim().slice(0,180)})).slice(0,10);de=JSON.stringify(I)}let w=typeof i.project_title=="string"?i.project_title.trim().slice(0,90):c.project_title||"",ee=i.project_goal!==void 0?Math.max(0,Math.min(1e8,Math.round(Number(i.project_goal)||0))):Number(c.project_goal||0),re=i.project_raised!==void 0?Math.max(0,Math.min(1e8,Math.round(Number(i.project_raised)||0))):Number(c.project_raised||0),st=typeof i.project_note=="string"?i.project_note.trim().slice(0,220):c.project_note||"",lt=typeof i.currency_code=="string"&&/^[A-Z]{3}$/.test(i.currency_code.trim().toUpperCase())?i.currency_code.trim().toUpperCase():c.currency_code||"KES",ct=typeof i.mobile_money_label=="string"&&i.mobile_money_label.trim()?i.mobile_money_label.trim().slice(0,32):c.mobile_money_label||"M-Pesa",dt=typeof i.church_season=="string"&&Mt.has(i.church_season.trim())?i.church_season.trim():c.church_season||"normal",pt=typeof i.show_giving=="boolean"?i.show_giving?1:0:c.show_giving,mt=typeof i.show_livestream=="boolean"?i.show_livestream?1:0:c.show_livestream,ut=typeof i.show_candles=="boolean"?i.show_candles?1:0:c.show_candles;await a.DB.prepare(`UPDATE churches SET
+          ) VALUES (?, ?, ?, ?, ?, ?, 'warm-community', ?, ?, 1, 0, 1, 'draft', ?, ?, ?, 'ready', ?, ?)`).bind(c,s.church_name,s.country||"Kenya",s.city,s.pastor_phone,s.pastor_phone,C,$,n,v,w,s.notes||"",`referral from ${s.referred_by_slug||"pastor"}`).run(),await t.DB.prepare("DELETE FROM pastor_referrals WHERE id = ?").bind(i).run(),f({ok:!0,slug:c,short_code:w,pastor_pin:n,magic_token:v},201)}let d=o.match(/^\/c\/([a-z0-9-]+)\/candle$/);if(d&&e.method==="POST"){let i=d[1];if(X(`candle:${i}:${l}`,10,6e4))return f({error:"Please wait a moment before lighting another candle."},429);let s=await U(t,i);if(!s||!s.show_candles)return new Response("Not found",{status:404});let c=await e.formData(),m=String(c.get("first_name")||"").trim().slice(0,40)||"Anonymous",w=String(c.get("intention")||"").trim().slice(0,120),n=crypto.randomUUID().replace(/-/g,"").slice(0,16);if(await t.DB.prepare("INSERT INTO prayer_candles (id, church_slug, first_name, intention, amen_count) VALUES (?, ?, ?, ?, 0)").bind(n,i,m,w).run(),(e.headers.get("accept")||"").includes("application/json")){let $=await t.DB.prepare("SELECT COUNT(*) as total FROM prayer_candles WHERE church_slug = ?").bind(i).first();return f({ok:!0,total:$?.total||1,candle:{id:n,first_name:m,intention:w,amen_count:0}})}let v=r.searchParams.get("lite")==="1"?"&lite=1":"";return Response.redirect(`${r.origin}/c/${i}?lit=1${v}#prayer-candle`,303)}let p=o.match(/^\/c\/([a-z0-9-]+)\/candle\/([a-zA-Z0-9_-]+)\/amen$/);if(p&&e.method==="POST"){let[,i,s]=p;if(X(`amen:${s}:${l}`,5,6e4))return f({error:"Already prayed Amen"},429);await t.DB.prepare("UPDATE prayer_candles SET amen_count = amen_count + 1 WHERE id = ? AND church_slug = ?").bind(s,i).run();let c=await t.DB.prepare("SELECT amen_count FROM prayer_candles WHERE id = ? AND church_slug = ?").bind(s,i).first();if((e.headers.get("accept")||"").includes("application/json"))return f({ok:!0,amen_count:c?.amen_count||1});let m=r.searchParams.get("lite")==="1"?"?lite=1":"";return Response.redirect(`${r.origin}/c/${i}${m}#prayer-candle`,303)}let b=o.match(/^\/(c|manage)\/([a-z0-9-]+)\/manifest\.webmanifest$/);if(b&&e.method==="GET"){let[,i,s]=b,c=await U(t,s);if(!c)return new Response("Not found",{status:404});let m=i==="manage",w=m?`${c.name.slice(0,14)} Pastor`:c.name.slice(0,18),n={name:m?`${c.name} \u2014 Pastor App`:c.name,short_name:w,description:m?`Update ${c.name} website by voice and photos.`:`${c.name} \u2014 ${c.city}, ${c.country}`,start_url:m?`/manage/${s}`:`/c/${s}`,scope:m?`/manage/${s}`:`/c/${s}`,display:"standalone",background_color:"#f8f7f4",theme_color:m?"#0d0d0d":c.accent_color||"#8c6d32",icons:[{src:`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0d0d0d"/><path d="M96 34v124M56 76h80" stroke="#c8a96e" stroke-width="16" stroke-linecap="round"/></svg>')}`,sizes:"192x192",type:"image/svg+xml"}]};return new Response(JSON.stringify(n),{headers:{"Content-Type":"application/manifest+json; charset=utf-8","Cache-Control":"public, max-age=3600"}})}let A=o.match(/^\/c\/([a-z0-9-]+)\/visit$/);if(A&&e.method==="POST"){let i=A[1];if(X(`visit:${i}:${l}`,5,6e4))return f({error:"Please wait a moment before submitting again."},429);if(!await U(t,i))return new Response("Not found",{status:404});let c=await e.formData(),m=String(c.get("visitor_name")||"").trim().slice(0,60);if(!m)return f({error:"Name is required"},400);let w=String(c.get("visitor_phone")||c.get("phone")||"").trim().slice(0,40),n=String(c.get("visit_date")||"This Sunday").trim().slice(0,40),v=Math.max(1,Math.min(20,Number(c.get("party_size")||c.get("guests_count")||1)||1)),$=String(c.get("notes")||c.get("note")||"").trim().slice(0,200),C=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await t.DB.prepare("INSERT INTO church_visits (id, church_slug, visitor_name, visitor_phone, visit_date, party_size, notes) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(C,i,m,w,n,v,$).run(),(e.headers.get("accept")||"").includes("application/json")?f({ok:!0,id:C},201):Response.redirect(`${r.origin}/c/${i}#visit`,303)}let y=o.match(/^\/c\/([a-z0-9-]+)\/care$/);if(y&&e.method==="POST"){let i=y[1];if(X(`care:${i}:${l}`,5,6e4))return f({error:"Please wait a moment before sending another message."},429);if(!await U(t,i))return new Response("Not found",{status:404});let c=await e.formData(),m=String(c.get("sender_name")||"").trim().slice(0,60),w=String(c.get("message")||"").trim().slice(0,500);if(!m||!w)return f({error:"Name and message are required"},400);let n=String(c.get("sender_phone")||c.get("phone")||"").trim().slice(0,40),v=String(c.get("topic")||"Prayer & Counseling").trim().slice(0,60),$=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await t.DB.prepare("INSERT INTO pastor_messages (id, church_slug, sender_name, sender_phone, topic, message) VALUES (?, ?, ?, ?, ?, ?)").bind($,i,m,n,v,w).run(),(e.headers.get("accept")||"").includes("application/json")?f({ok:!0,id:$},201):Response.redirect(`${r.origin}/c/${i}#pastor-care`,303)}let _=o.match(/^\/c\/([a-z0-9-]+)\/testimony$/);if(_&&e.method==="POST"){let i=_[1];if(X(`testimony:${i}:${l}`,5,6e4))return f({error:"Please wait a moment."},429);if(!await U(t,i))return new Response("Not found",{status:404});let c=await e.formData(),m=String(c.get("author_name")||"").trim().slice(0,50)||"Church Member",w=String(c.get("body")||"").trim().slice(0,220);if(!w)return f({error:"Testimony text is required"},400);let n=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await t.DB.prepare("INSERT INTO church_testimonies (id, church_slug, author_name, body, praise_count) VALUES (?, ?, ?, ?, 0)").bind(n,i,m,w).run(),(e.headers.get("accept")||"").includes("application/json")?f({ok:!0,testimony:{id:n,author_name:m,body:w,praise_count:0}},201):Response.redirect(`${r.origin}/c/${i}#testimonies`,303)}let B=o.match(/^\/c\/([a-z0-9-]+)\/testimony\/([a-zA-Z0-9_-]+)\/praise$/);if(B&&e.method==="POST"){let[,i,s]=B;if(X(`praise:${s}:${l}`,5,6e4))return f({error:"Already praised"},429);await t.DB.prepare("UPDATE church_testimonies SET praise_count = praise_count + 1 WHERE id = ? AND church_slug = ?").bind(s,i).run();let c=await t.DB.prepare("SELECT praise_count FROM church_testimonies WHERE id = ? AND church_slug = ?").bind(s,i).first();return(e.headers.get("accept")||"").includes("application/json")?f({ok:!0,praise_count:c?.praise_count||1}):Response.redirect(`${r.origin}/c/${i}#testimonies`,303)}if(o==="/partners"&&e.method==="GET"){let i=await t.DB.prepare("SELECT COUNT(*) as total FROM churches").first();return q(Je(Number(i?.total||0),r.origin))}if(o==="/api/partners"&&e.method==="POST"){if(X(`partners:${l}`,10,6e4))return f({error:"Too many requests"},429);let i=await e.json().catch(()=>({})),s=String(i.council_name||"").trim().slice(0,120),c=String(i.contact_name||"").trim().slice(0,80);if(!s||!c)return f({error:"Council and contact name are required"},400);let m=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await t.DB.prepare("INSERT INTO council_partners (id, council_name, contact_name, role_title, country, email, phone, church_count, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(m,s,c,String(i.role_title||"").slice(0,80),String(i.country||"").slice(0,50),String(i.email||"").slice(0,100),String(i.phone||"").slice(0,40),Math.max(1,Math.min(5e4,Math.round(Number(i.church_count||10)))),String(i.notes||"").slice(0,600)).run(),f({ok:!0,id:m},201)}if(o==="/api/ussd"&&e.method==="POST")return et(e,t);let T=o.match(/^\/c\/([a-z0-9-]+)\/rsvp$/);if(T&&e.method==="POST"){let i=T[1];if(X(`rsvp:${i}:${l}`,8,6e4))return f({error:"Too many requests"},429);if(!await U(t,i))return f({error:"Church not found"},404);let c=await e.json().catch(()=>({})),m=String(c.attendee_name||"").trim().slice(0,80),w=String(c.event_title||"Church Event").trim().slice(0,90);if(!m)return f({error:"Name is required"},400);let n=crypto.randomUUID().replace(/-/g,"").slice(0,16);return await t.DB.prepare("INSERT INTO church_rsvps (id, church_slug, event_title, attendee_name, attendee_phone, party_size, notes) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(n,i,w,m,String(c.attendee_phone||"").slice(0,40),Math.max(1,Math.min(30,Math.round(Number(c.party_size||1)))),String(c.notes||"").slice(0,200)).run(),f({ok:!0,id:n},201)}let M=o.match(/^\/manage\/([a-z0-9-]+)\/doc\/(baptism|dedication|membership|appreciation|funeral|guides|treasury-report)$/);if(M&&e.method==="GET"){let[,i,s]=M,c=await U(t,i);if(!c)return new Response("Church not found",{status:404});let m;if(s==="treasury-report"){let n=(await t.DB.prepare("SELECT entry_type, category, channel, amount, entry_date, note FROM church_ledger WHERE church_slug = ? ORDER BY entry_date DESC, created_at DESC LIMIT 120").bind(i).all()).results||[],v=n.filter(C=>C.entry_type!=="expense").reduce((C,P)=>C+Number(P.amount||0),0),$=n.filter(C=>C.entry_type==="expense").reduce((C,P)=>C+Number(P.amount||0),0);m={month:new Date().toLocaleDateString("en-GB",{month:"long",year:"numeric"}),totalIncome:v,totalExpense:$,balance:v-$,rows:n}}return q(Ke(c,s,r.searchParams,m))}let W=o.match(/^\/api\/church\/([a-z0-9-]+)\/(?:(export)|os\/([a-z-]+)(?:\/([a-zA-Z0-9_-]+))?)$/);if(W){let[,i,s,c,m]=W,w=await U(t,i);if(!w)return f({error:"Church not found"},404);let n=De(e,w);return n?Qe(e,t,w,n,s?"export":c,m):f({error:"Invalid Pastor PIN, Magic Key, or Staff Helper Key"},401)}let N=o.match(/^\/api\/church\/([a-z0-9-]+)\/dream-build$/);if(N&&e.method==="POST"){let i=N[1],s=await U(t,i);if(!s)return f({error:"Church not found"},404);if(!De(e,s))return f({error:"Invalid Pastor PIN, Magic Key, or Staff Helper Key"},401);let m=await e.json().catch(()=>({})),w=m.mode==="apply"?"apply":"preview";if(w==="apply"&&m.plan&&typeof m.plan=="object"){let $=Me(m.plan,!!m.plan.used_ai),C=await Le(t,s,$);return f({ok:!0,applied:C.applied,church:C.church})}let n=String(m.dreamText||"").trim();if(!n)return f({error:"Please write your dream-case scenario first."},400);let v=await tt(t,s,n);if(w==="apply"){let $=await Le(t,s,v);return f({ok:!0,plan:v,applied:$.applied,church:$.church})}return f({ok:!0,plan:v})}let j=o.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf))?$/);if(j&&e.method==="GET"){let[,i,s]=j,c=await U(t,i);if(!c)return new Response("Church not found",{status:404});if(s==="resources"){let O=await t.DB.prepare("SELECT title, language, lyrics FROM church_hymns WHERE church_slug = ? ORDER BY title ASC LIMIT 50").bind(i).all();return q(Ze(c,O.results||[]))}if(s==="notices"){let O=await re(t,i);return q(Fe(c,O,ue(e,r)))}if(s==="poster"){let O=await re(t,i);return q(Ue(c,`${r.origin}/c/${c.slug}`,O))}if(s==="calendar.ics"){let O=await re(t,i);return new Response(Ie(c,O),{headers:{"Content-Type":"text/calendar; charset=utf-8","Content-Disposition":`attachment; filename="${c.slug}-calendar.ics"`}})}if(s==="contact.vcf")return new Response(We(c,r.origin),{headers:{"Content-Type":"text/vcard; charset=utf-8","Content-Disposition":`attachment; filename="${c.slug}.vcf"`}});let[m,w,n,v,$,C]=await Promise.all([ne(t,i),be(t,i),re(t,i),ye(t,i),Ne(t,i),t.DB.prepare("SELECT title, badge, body FROM church_custom_blocks WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC LIMIT 8").bind(i).all().catch(()=>({results:[]}))]),P=C.results||[],D=r.searchParams.get("lit")==="1",E=ue(e,r)?Ae(c,`${r.origin}/c/${c.slug}`,w,D,n,P):fe(c,m,r.origin,w,D,n,v,$,P);return q(E)}let F=o.match(/^\/manage\/([a-z0-9-]+)$/);if(F&&e.method==="GET"){let i=F[1],s=await U(t,i);if(!s)return new Response("Church not found",{status:404});if(!s.helper_token){let G=crypto.randomUUID().replace(/-/g,"").slice(0,18);await t.DB.prepare("UPDATE churches SET helper_token = ? WHERE slug = ?").bind(G,i).run(),s.helper_token=G}let c=(r.searchParams.get("key")||"").trim(),m=(r.searchParams.get("helper")||"").trim(),w=!!(m&&s.helper_token&&m===s.helper_token),[n,v,$,C,P,D,E,O]=await Promise.all([ne(t,i),re(t,i),be(t,i),ye(t,i),Ne(t,i),ot(t,i),w?Promise.resolve([]):nt(t,i),w?Promise.resolve([]):we(t,i)]);return q(Ve(s,n,r.origin,v,$,c,C,P,D,E,O,w?m:""))}if(o==="/api/referrals"&&e.method==="POST"){if(X(`referral:${l}`,10,6e4))return f({error:"Too many requests"},429);let i=await e.json(),s=String(i.church_name||"").trim().slice(0,120),c=String(i.city||"").trim().slice(0,80),m=String(i.country||"Kenya").trim().slice(0,80),w=String(i.pastor_phone||"").trim().slice(0,40),n=String(i.referred_by_slug||"").trim().slice(0,80);if(!s||!c||!w)return f({error:"church_name, city, and pastor_phone are required"},400);let v=crypto.randomUUID();return await t.DB.prepare("INSERT INTO pastor_referrals (id, referred_by_slug, church_name, city, country, pastor_phone) VALUES (?, ?, ?, ?, ?, ?)").bind(v,n,s,c,m,w).run(),f({ok:!0,id:v},201)}let R=o.match(/^\/api\/church\/([a-z0-9-]+)\/(verify-pin|approve|update|photos|notices|candles|transcribe|audio|sermons|testimonies|visits|care|care-list|helper-token)(?:\/([a-zA-Z0-9_-]+))?$/);if(R){let[,i,s,c]=R,m=await U(t,i);if(!m)return f({error:"Church not found"},404);let w=De(e,m);if(!w)return f({error:"Invalid Pastor PIN, Magic Key, or Staff Helper Key"},401);if(w==="helper"&&(s==="care"||s==="care-list"||s==="helper-token"))return f({error:"This pastoral care tool is strictly Pastor-only."},403);if(s==="helper-token"&&e.method==="POST"){let n=crypto.randomUUID().replace(/-/g,"").slice(0,18);return await t.DB.prepare("UPDATE churches SET helper_token = ?, updated_at = datetime('now') WHERE slug = ?").bind(n,i).run(),f({ok:!0,helper_token:n})}if(s==="care-list"&&e.method==="POST"){let n=await e.json(),v=String(n.member_name||"").trim().slice(0,80);if(!v)return f({error:"Member name is required"},400);let $=String(n.member_phone||"").trim().slice(0,40),C=String(n.category||"Hospital Visit").trim().slice(0,50),P=String(n.notes||"").trim().slice(0,260),D=crypto.randomUUID().replace(/-/g,"").slice(0,16);await t.DB.prepare("INSERT INTO care_checklist (id, church_slug, member_name, member_phone, category, notes, visited) VALUES (?, ?, ?, ?, ?, ?, 0)").bind(D,i,v,$,C,P).run();let E=await we(t,i);return f({ok:!0,id:D,careChecklist:E},201)}if(s==="care-list"&&e.method==="PATCH"&&c){await t.DB.prepare("UPDATE care_checklist SET visited = CASE WHEN visited = 1 THEN 0 ELSE 1 END WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await we(t,i);return f({ok:!0,careChecklist:n})}if(s==="care-list"&&e.method==="DELETE"&&c){await t.DB.prepare("DELETE FROM care_checklist WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await we(t,i);return f({ok:!0,careChecklist:n})}if(s==="verify-pin"&&e.method==="POST")return f({ok:!0,role:w});if(s==="approve"&&e.method==="POST")return await t.DB.prepare("UPDATE churches SET status = 'live', updated_at = datetime('now') WHERE slug = ?").bind(i).run(),console.log(JSON.stringify({event:"church_approved",slug:i})),f({ok:!0,status:"live"});if(s==="transcribe"&&e.method==="POST"){if(!t.AI)return f({error:"Cloudflare Workers AI is not enabled on this deployment."},503);let v=(await e.formData()).get("audio");if(!(v instanceof File))return f({error:"Audio clip is required"},400);if(v.size>2*1024*1024)return f({error:"Voice clip must be under 2 MB"},400);let $=new Uint8Array(await v.arrayBuffer()),C=await t.AI.run("@cf/openai/whisper",{audio:Array.from($)}),P=String(C?.text||"").trim();return f({ok:!0,text:P})}if(s==="audio"&&e.method==="POST"){let n=await e.formData(),v=n.get("audio"),$=String(n.get("title")||"Weekly Word from the Pastor").trim().slice(0,80);if(!(v instanceof File))return f({error:"Audio file is required"},400);if(v.size>650*1024)return f({error:"Keep voice encouragement under 650 KB (~1-2 minutes) for 3G phones."},400);let C=pt(new Uint8Array(await v.arrayBuffer())),P=v.type||"audio/webm";return await t.DB.prepare("UPDATE churches SET audio_data = ?, audio_mime = ?, audio_title = ?, updated_at = datetime('now') WHERE slug = ?").bind(C,P,$,i).run(),f({ok:!0,audio_title:$,has_audio:!0})}if(s==="audio"&&e.method==="DELETE")return await t.DB.prepare("UPDATE churches SET audio_data = '', audio_mime = '', audio_title = '', updated_at = datetime('now') WHERE slug = ?").bind(i).run(),f({ok:!0,has_audio:!1});if(s==="notices"&&e.method==="POST"){let n=await e.json(),v=String(n.title||"").trim().slice(0,90),$=String(n.event_date||"").trim().slice(0,40),C=String(n.month_label||"").trim().slice(0,30),P=String(n.body||"").trim().slice(0,300);if(!v)return f({error:"Notice title is required"},400);let D=crypto.randomUUID().replace(/-/g,"").slice(0,16);await t.DB.prepare("INSERT INTO church_notices (id, church_slug, month_label, title, body, event_date, pinned) VALUES (?, ?, ?, ?, ?, ?, 1)").bind(D,i,C,v,P,$).run(),await t.DB.prepare("UPDATE churches SET updated_at = datetime('now') WHERE slug = ?").bind(i).run();let E=await re(t,i);return f({ok:!0,id:D,notices:E,monthlySmsParts:ce(m,E)},201)}if(s==="notices"&&e.method==="DELETE"&&c){await t.DB.prepare("DELETE FROM church_notices WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await re(t,i);return f({ok:!0,notices:n,monthlySmsParts:ce(m,n)})}if(s==="candles"&&e.method==="DELETE"&&c){await t.DB.prepare("DELETE FROM prayer_candles WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await be(t,i);return f({ok:!0,candles:n})}if(s==="sermons"&&e.method==="POST"){let n=await e.json(),v=String(n.title||"").trim().slice(0,90);if(!v)return f({error:"Sermon title is required"},400);let $=String(n.speaker||"").trim().slice(0,60),C=String(n.scripture||"").trim().slice(0,60),P=String(n.preached_date||"").trim().slice(0,30),D=J(String(n.media_url||"")),E=String(n.summary||"").trim().slice(0,400),O=crypto.randomUUID().replace(/-/g,"").slice(0,16);await t.DB.prepare("INSERT INTO church_sermons (id, church_slug, title, speaker, scripture, summary, media_url, preached_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(O,i,v,$,C,E,D,P).run();let G=await ye(t,i);return f({ok:!0,id:O,sermons:G},201)}if(s==="sermons"&&e.method==="DELETE"&&c){await t.DB.prepare("DELETE FROM church_sermons WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await ye(t,i);return f({ok:!0,sermons:n})}if(s==="visits"&&e.method==="DELETE"&&c){await t.DB.prepare("DELETE FROM church_visits WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await ot(t,i);return f({ok:!0,visits:n})}if(s==="care"&&e.method==="DELETE"&&c){await t.DB.prepare("DELETE FROM pastor_messages WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await nt(t,i);return f({ok:!0,careMessages:n})}if(s==="testimonies"&&e.method==="DELETE"&&c){await t.DB.prepare("DELETE FROM church_testimonies WHERE id = ? AND church_slug = ?").bind(c,i).run();let n=await Ne(t,i);return f({ok:!0,testimonies:n})}if(s==="update"&&e.method==="POST"){let n=await e.json(),v=m.announcement,$=V(m.services_json),C=m.mpesa_paybill,P=m.mpesa_account,D=["Church details updated"];if(typeof n.voiceCommand=="string"&&n.voiceCommand.trim()){let z=Be(n.voiceCommand,$);v=z.announcement,$=z.services,z.mpesa_paybill&&(C=z.mpesa_paybill),z.mpesa_account&&(P=z.mpesa_account),D=z.summary}else typeof n.announcement=="string"&&(v=n.announcement.slice(0,600)),Array.isArray(n.services)&&($=n.services.filter(z=>z&&typeof z.day=="string"&&typeof z.time=="string").map(z=>({day:z.day.trim().slice(0,60),time:z.time.trim().slice(0,40)})).filter(z=>z.day&&z.time).slice(0,12)),typeof n.mpesa_paybill=="string"&&(C=n.mpesa_paybill.trim().slice(0,32)),typeof n.mpesa_account=="string"&&(P=n.mpesa_account.trim().slice(0,48));let E=typeof n.welcome_text=="string"?n.welcome_text.slice(0,500):m.welcome_text,O=typeof n.directions=="string"?n.directions.slice(0,400):m.directions,G=typeof n.phone=="string"?n.phone.trim().slice(0,40):m.phone,Y=typeof n.whatsapp=="string"?n.whatsapp.trim().slice(0,40):m.whatsapp,K=typeof n.livestream_url=="string"?J(n.livestream_url):m.livestream_url,Q=typeof n.template=="string"&&at.has(n.template)?n.template:m.template,ee=typeof n.accent_color=="string"&&(/^#[0-9a-fA-F]{6}$/.test(n.accent_color)||n.accent_color==="")?n.accent_color:m.accent_color,te=n.hero_focus==="top"||n.hero_focus==="center"||n.hero_focus==="bottom"?n.hero_focus:m.hero_focus||"center",de=typeof n.local_greeting=="string"?n.local_greeting.trim().slice(0,40):m.local_greeting||"",pe=typeof n.google_review_url=="string"?n.google_review_url.trim()?J(n.google_review_url):"":m.google_review_url||"",ke=typeof n.verse_text=="string"?n.verse_text.trim().slice(0,320):m.verse_text||"",_e=typeof n.verse_ref=="string"?n.verse_ref.trim().slice(0,60):m.verse_ref||"",me=m.ministries_json||"[]";if(Array.isArray(n.ministries)){let z=n.ministries.filter(ie=>ie&&typeof ie.name=="string"&&ie.name.trim()).map(ie=>({name:String(ie.name||"").trim().slice(0,60),schedule:String(ie.schedule||"").trim().slice(0,50),description:String(ie.description||"").trim().slice(0,180)})).slice(0,10);me=JSON.stringify(z)}let S=typeof n.project_title=="string"?n.project_title.trim().slice(0,90):m.project_title||"",ae=n.project_goal!==void 0?Math.max(0,Math.min(1e8,Math.round(Number(n.project_goal)||0))):Number(m.project_goal||0),oe=n.project_raised!==void 0?Math.max(0,Math.min(1e8,Math.round(Number(n.project_raised)||0))):Number(m.project_raised||0),ut=typeof n.project_note=="string"?n.project_note.trim().slice(0,220):m.project_note||"",ht=typeof n.currency_code=="string"&&/^[A-Z]{3}$/.test(n.currency_code.trim().toUpperCase())?n.currency_code.trim().toUpperCase():m.currency_code||"KES",gt=typeof n.mobile_money_label=="string"&&n.mobile_money_label.trim()?n.mobile_money_label.trim().slice(0,32):m.mobile_money_label||"M-Pesa",ft=typeof n.church_season=="string"&&Wt.has(n.church_season.trim())?n.church_season.trim():m.church_season||"normal",bt=typeof n.show_giving=="boolean"?n.show_giving?1:0:m.show_giving,yt=typeof n.show_livestream=="boolean"?n.show_livestream?1:0:m.show_livestream,vt=typeof n.show_candles=="boolean"?n.show_candles?1:0:m.show_candles;await t.DB.prepare(`UPDATE churches SET
               welcome_text = ?, announcement = ?, services_json = ?, directions = ?,
               phone = ?, whatsapp = ?, mpesa_paybill = ?, mpesa_account = ?,
               livestream_url = ?, template = ?, accent_color = ?,
@@ -4803,5 +4968,5 @@ Ref: ${k.mpesa_account||k.name}`.slice(0,160))}if(S==="4"){if(d.length===2)retur
               ministries_json = ?, project_title = ?, project_goal = ?, project_raised = ?, project_note = ?,
               currency_code = ?, mobile_money_label = ?, church_season = ?,
               show_giving = ?, show_livestream = ?, show_candles = ?, updated_at = datetime('now')
-            WHERE slug = ?`).bind(E,v,JSON.stringify(C),U,W,G,$,P,Y,Z,X,Q,le,ce,we,Se,de,w,ee,re,st,lt,ct,dt,pt,mt,ut,o).run();let ke=await F(a,o);return h({ok:!0,church:Lt(ke),smsText:ne(ke),reviewInviteText:ue(ke,r.origin),summary:R})}if(l==="photos"&&e.method==="POST"){let i=await e.formData(),v=i.get("file"),C=String(i.get("role")||"gallery"),$=C==="hero"||C==="logo"?C:"gallery",P=String(i.get("caption")||"").trim().slice(0,120),R=Math.max(1,Math.min(2048,Number(i.get("size_kb")||80)));if(!(v instanceof File))return h({error:"Image file is required"},400);if(v.size>2*1024*1024)return h({error:"Compressed image must be under 2 MB"},400);let E=await oe(a,o);if($==="gallery"&&E.filter(Q=>Q.role==="gallery").length>=15)return h({error:"Maximum 15 gallery photos reached. Delete an older photo first."},400);let U=crypto.randomUUID().replace(/-/g,"").slice(0,16),W=v.type==="image/png"?"png":"jpg",G=`${o}/${$}-${U}.${W}`,Y=await v.arrayBuffer(),Z="";if(a.PHOTOS)await a.PHOTOS.put(G,Y,{httpMetadata:{contentType:v.type||"image/jpeg"}});else{if(Y.byteLength>450*1024)return h({error:"Compressed photo must be under 450 KB"},400);Z=ot(new Uint8Array(Y))}await a.DB.prepare("INSERT INTO church_photos (id, church_slug, r2_key, caption, role, size_kb, photo_data, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(U,o,G,P,$,R,Z,E.length).run(),$==="hero"?await a.DB.prepare("UPDATE churches SET hero_photo_key = ?, updated_at = datetime('now') WHERE slug = ?").bind(G,o).run():$==="logo"&&await a.DB.prepare("UPDATE churches SET logo_photo_key = ?, updated_at = datetime('now') WHERE slug = ?").bind(G,o).run();let X=await oe(a,o);return h({ok:!0,id:U,r2_key:G,photos:X},201)}if(l==="photos"&&e.method==="DELETE"&&s){let i=await a.DB.prepare("SELECT id, church_slug, r2_key FROM church_photos WHERE id = ? AND church_slug = ?").bind(s,o).first();if(!i)return h({error:"Photo not found"},404);a.PHOTOS&&await a.PHOTOS.delete(i.r2_key),await a.DB.prepare("DELETE FROM church_photos WHERE id = ?").bind(s).run(),c.hero_photo_key===i.r2_key&&await a.DB.prepare("UPDATE churches SET hero_photo_key = '' WHERE slug = ?").bind(o).run(),c.logo_photo_key===i.r2_key&&await a.DB.prepare("UPDATE churches SET logo_photo_key = '' WHERE slug = ?").bind(o).run();let v=await oe(a,o);return h({ok:!0,photos:v})}}return new Response("Not found",{status:404})}catch(f){return console.error(JSON.stringify({event:"worker_error",path:n,message:String(f)})),h({error:"Internal server error"},500)}}};export{va as default};
+            WHERE slug = ?`).bind(E,v,JSON.stringify($),O,G,Y,C,P,K,Q,ee,te,de,pe,ke,_e,me,S,ae,oe,ut,ht,gt,ft,bt,yt,vt,i).run();let Ee=await U(t,i);return f({ok:!0,church:jt(Ee),smsText:le(Ee),reviewInviteText:ge(Ee,r.origin),summary:D})}if(s==="photos"&&e.method==="POST"){let n=await e.formData(),v=n.get("file"),$=String(n.get("role")||"gallery"),C=$==="hero"||$==="logo"?$:"gallery",P=String(n.get("caption")||"").trim().slice(0,120),D=Math.max(1,Math.min(2048,Number(n.get("size_kb")||80)));if(!(v instanceof File))return f({error:"Image file is required"},400);if(v.size>2*1024*1024)return f({error:"Compressed image must be under 2 MB"},400);let E=await ne(t,i);if(C==="gallery"&&E.filter(te=>te.role==="gallery").length>=15)return f({error:"Maximum 15 gallery photos reached. Delete an older photo first."},400);let O=crypto.randomUUID().replace(/-/g,"").slice(0,16),G=v.type==="image/png"?"png":"jpg",Y=`${i}/${C}-${O}.${G}`,K=await v.arrayBuffer(),Q="";if(t.PHOTOS)await t.PHOTOS.put(Y,K,{httpMetadata:{contentType:v.type||"image/jpeg"}});else{if(K.byteLength>450*1024)return f({error:"Compressed photo must be under 450 KB"},400);Q=pt(new Uint8Array(K))}await t.DB.prepare("INSERT INTO church_photos (id, church_slug, r2_key, caption, role, size_kb, photo_data, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(O,i,Y,P,C,D,Q,E.length).run(),C==="hero"?await t.DB.prepare("UPDATE churches SET hero_photo_key = ?, updated_at = datetime('now') WHERE slug = ?").bind(Y,i).run():C==="logo"&&await t.DB.prepare("UPDATE churches SET logo_photo_key = ?, updated_at = datetime('now') WHERE slug = ?").bind(Y,i).run();let ee=await ne(t,i);return f({ok:!0,id:O,r2_key:Y,photos:ee},201)}if(s==="photos"&&e.method==="DELETE"&&c){let n=await t.DB.prepare("SELECT id, church_slug, r2_key FROM church_photos WHERE id = ? AND church_slug = ?").bind(c,i).first();if(!n)return f({error:"Photo not found"},404);t.PHOTOS&&await t.PHOTOS.delete(n.r2_key),await t.DB.prepare("DELETE FROM church_photos WHERE id = ?").bind(c).run(),m.hero_photo_key===n.r2_key&&await t.DB.prepare("UPDATE churches SET hero_photo_key = '' WHERE slug = ?").bind(i).run(),m.logo_photo_key===n.r2_key&&await t.DB.prepare("UPDATE churches SET logo_photo_key = '' WHERE slug = ?").bind(i).run();let v=await ne(t,i);return f({ok:!0,photos:v})}}return new Response("Not found",{status:404})}catch(g){return console.error(JSON.stringify({event:"worker_error",path:o,message:String(g)})),f({error:"Internal server error"},500)}}};export{Pa as default};
 //# sourceMappingURL=index.js.map

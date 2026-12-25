@@ -147,7 +147,8 @@ export function renderChurchModernHtml(
   candleJustLit = false,
   notices: ChurchNotice[] = [],
   sermons: ChurchSermon[] = [],
-  testimonies: ChurchTestimony[] = []
+  testimonies: ChurchTestimony[] = [],
+  customBlocks: Array<{ title: string; badge?: string; body: string }> = []
 ): string {
   const p = getArchPalette(church);
   const services = parseServices(church.services_json);
@@ -188,7 +189,7 @@ export function renderChurchModernHtml(
             <strong>${escapeHtml(church.name)}</strong>
             <span>${escapeHtml(church.denomination || 'Christian Fellowship')}</span>
           </div>
-          <a class="sanctuary-art-btn" href="/manage/${escapeHtml(church.slug)}#photos">Add Photo &rarr;</a>
+          <a class="sanctuary-art-btn" href="#visit">Plan a Visit &rarr;</a>
         </div>
       </div>`;
 
@@ -1028,7 +1029,6 @@ a{color:inherit}
       <a href="/c/${escapeHtml(church.slug)}/resources">Hymns &amp; Lessons</a>
       <a href="/c/${escapeHtml(church.slug)}?lite=1">Old Nokia Lite</a>
       <a href="/c/${escapeHtml(church.slug)}/poster">A4 Poster</a>
-      <a href="/manage/${escapeHtml(church.slug)}">Pastor &amp; Staff App</a>
     </div>
   </div>
 </div>
@@ -1237,6 +1237,34 @@ ${(() => {
       : ''
   }
 
+  ${
+    customBlocks.length > 0
+      ? `<section class="section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <span class="eyebrow">Featured Church Initiatives</span>
+          <h2>Community &amp; Ministry Highlights</h2>
+        </div>
+        <p>Special programs, outreach initiatives, and vision updates shared by ${escapeHtml(church.name)}.</p>
+      </div>
+      <div class="grid-3">
+        ${customBlocks
+          .slice(0, 6)
+          .map(
+            (b) => `<article class="service-card" data-reveal>
+          <span class="eyebrow-sm">${escapeHtml(b.badge || 'Church Feature')}</span>
+          <h3 style="margin:6px 0 8px">${escapeHtml(b.title)}</h3>
+          <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.6">${escapeHtml(b.body)}</p>
+        </article>`
+          )
+          .join('')}
+      </div>
+    </div>
+  </section>`
+      : ''
+  }
+
   <!-- 7. CHURCH GALLERY (REAL PHOTOS OR ARCHITECTURAL GUIDED SLOTS) -->
   <section class="section-warm">
     <div class="container">
@@ -1399,14 +1427,10 @@ ${(() => {
       <a href="/c/${escapeHtml(church.slug)}?lite=1">Old Nokia Lite View</a>
       <a href="/c/${escapeHtml(church.slug)}/notices">Monthly Noticeboard</a>
       <a href="/c/${escapeHtml(church.slug)}/poster">Print A4 Poster</a>
-      <a href="/manage/${escapeHtml(church.slug)}">Pastor &amp; Staff App</a>
+      <a href="/manage/${escapeHtml(church.slug)}">Pastor Login</a>
     </div>
   </div>
 </footer>
-
-<a class="pastor-orb-btn" href="/manage/${escapeHtml(church.slug)}" title="Open Pastor &amp; Staff App" aria-label="Open Pastor and Staff App to update website or upload photos">
-  <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 5v22M9 12h14" stroke="#f0c497" stroke-width="2.6" stroke-linecap="round"/></svg>
-</a>
 
 <nav class="mobile-dock" aria-label="Quick church actions">
   ${telHref ? `<a href="tel:${escapeHtml(telHref)}">${icons.phone(16)}<span>Call</span></a>` : `<a href="#find-us">${icons.mapPin(16)}<span>Find Us</span></a>`}

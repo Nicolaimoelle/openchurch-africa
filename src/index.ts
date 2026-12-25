@@ -37,6 +37,7 @@ import { renderChurchDocumentHtml, type ChurchDocType } from './lib/church-docum
 import { renderPartnerPortalHtml } from './lib/partner-portal';
 import { renderMinistryLibraryHtml } from './lib/ministry-library';
 import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
+import { applyDreamPlan, generateDreamPlan, sanitizeDreamPlan } from './lib/dream-builder';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
 const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
@@ -911,6 +912,31 @@ export default {
         return handleChurchOsApi(request, env, church, role, exportFlag ? 'export' : modName, itemId);
       }
 
+      // 4b10. AI Dream-Case Church Builder (POST /api/church/:slug/dream-build — Pastor/Staff App only)
+      const dreamMatch = path.match(/^\/api\/church\/([a-z0-9-]+)\/dream-build$/);
+      if (dreamMatch && request.method === 'POST') {
+        const slug = dreamMatch[1];
+        const church = await getChurch(env, slug);
+        if (!church) return jsonResponse({ error: 'Church not found' }, 404);
+        const role = getStudioRole(request, church);
+        if (!role) return jsonResponse({ error: 'Invalid Pastor PIN, Magic Key, or Staff Helper Key' }, 401);
+        const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const mode = body.mode === 'apply' ? 'apply' : 'preview';
+        if (mode === 'apply' && body.plan && typeof body.plan === 'object') {
+          const cleanPlan = sanitizeDreamPlan(body.plan as Record<string, unknown>, Boolean((body.plan as Record<string, unknown>).used_ai));
+          const result = await applyDreamPlan(env, church, cleanPlan);
+          return jsonResponse({ ok: true, applied: result.applied, church: result.church });
+        }
+        const dreamText = String(body.dreamText || '').trim();
+        if (!dreamText) return jsonResponse({ error: 'Please write your dream-case scenario first.' }, 400);
+        const plan = await generateDreamPlan(env, church, dreamText);
+        if (mode === 'apply') {
+          const result = await applyDreamPlan(env, church, plan);
+          return jsonResponse({ ok: true, plan, applied: result.applied, church: result.church });
+        }
+        return jsonResponse({ ok: true, plan });
+      }
+
       // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf
       const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf))?$/);
       if (churchMatch && request.method === 'GET') {
@@ -951,17 +977,22 @@ export default {
           });
         }
 
-        const [photos, candles, notices, sermons, testimonies] = await Promise.all([
+        const [photos, candles, notices, sermons, testimonies, blocksRes] = await Promise.all([
           getChurchPhotos(env, slug),
           getChurchCandles(env, slug),
           getChurchNotices(env, slug),
           getChurchSermons(env, slug),
-          getChurchTestimonies(env, slug)
+          getChurchTestimonies(env, slug),
+          env.DB.prepare('SELECT title, badge, body FROM church_custom_blocks WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC LIMIT 8')
+            .bind(slug)
+            .all<{ title: string; badge: string; body: string }>()
+            .catch(() => ({ results: [] as Array<{ title: string; badge: string; body: string }> }))
         ]);
+        const customBlocks = blocksRes.results || [];
         const justLit = url.searchParams.get('lit') === '1';
         const html = isLiteRequest(request, url)
-          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices)
-          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies);
+          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks)
+          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks);
         return htmlResponse(html);
       }
 
