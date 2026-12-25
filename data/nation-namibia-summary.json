@@ -1,0 +1,33 @@
+{
+  "nation": "Namibia",
+  "generated_at": "2026-12-25T11:41:03.373Z",
+  "total_raw_scanned": 568,
+  "total_website_free_churches": 236,
+  "no_website_count": 236,
+  "social_only_count": 0,
+  "with_verified_phone": 3,
+  "by_region": {
+    "Northern & Southern Namibia": 236
+  },
+  "seed_file": "data/seed-namibia.json",
+  "sample_phone_ready": [
+    {
+      "name": "Nederduitse Gereformeerde Kerk",
+      "city": "Tsumeb",
+      "phone": "+264 67 220206",
+      "denomination": "Protestant"
+    },
+    {
+      "name": "Sinyanga soUhompa soNombangi daJehova",
+      "city": "Northern & Southern Namibia",
+      "phone": "+264814344240",
+      "denomination": "Jehovahs Witness"
+    },
+    {
+      "name": "NG KERK",
+      "city": "Karasburg",
+      "phone": "+ 264 63 270 212",
+      "denomination": "Community Church"
+    }
+  ]
+}
