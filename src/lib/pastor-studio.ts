@@ -256,8 +256,22 @@ textarea{min-height:76px;resize:vertical}
   </header>
 
   <section class="card dharma">
-    <h2>Your Free Church Website</h2>
-    <p class="hint" style="color:#451a03">This website is 100% free forever—no ads, no fees, and no catch. Review your church details below, add photos or voice updates, and tap Publish when ready to go live on Google.</p>
+    <h2>${isHelperMode ? 'Church Staff App — Smartphone Website Editor' : 'Your Free Church Website &amp; Pastor / Staff App'}</h2>
+    <p class="hint" style="color:#451a03"><strong>${isHelperMode ? 'You can update the church website right from your smartphone through this Staff App' : 'You can edit everything yourself right from your smartphone through this Pastor &amp; Staff App'}</strong> — no computer, no coding, and 100% free forever. Every photo, notice, or time change you save here updates both your <strong>Modern Smartphone Website</strong> and your <strong>Old Nokia / 2G Lite Website</strong> automatically.</p>
+    <details style="margin:10px 0 12px;background:rgba(255,255,255,.78);border:1px solid #e7d7b9;border-radius:12px;padding:10px 12px">
+      <summary style="font-weight:700;font-size:13px;color:#78350f;cursor:pointer">Quick Start Guide: What Your Website &amp; Pastor/Staff App Can Do (Tap to Read)</summary>
+      <div style="font-size:12.5px;color:#292524;margin-top:8px;display:grid;gap:7px;line-height:1.45">
+        <div><strong>1. Edit Anytime From Your Phone:</strong> Use the tabs below to change Sunday times, welcome message, directions, M-Pesa / MoMo giving, or church season theme in seconds.</div>
+        <div><strong>2. Upload Your Own Photos &amp; Logo:</strong> Open <em>Photos &amp; Logo</em> to snap photos on your smartphone and put them straight onto your website.</div>
+        <div><strong>3. Speak Updates by Voice:</strong> Open <em>Voice Update</em> (or tap the gold orb at the bottom-right) to speak your Sunday announcement or record a 60-second audio blessing.</div>
+        <div><strong>4. Reach Old Nokia &amp; Feature Phones:</strong> Post in <em>Monthly Notices</em> — it updates your website AND writes a ready-to-send 160-character SMS for villagers without smartphones.</div>
+        <div><strong>5. Print A4 Certificates &amp; Church Docs:</strong> Open <em>Certificates &amp; Docs</em> to create printable Baptism, Child Dedication, Membership, Volunteer Appreciation, and Funeral Programs in 1 tap.</div>
+        <div><strong>6. Offline Hymns &amp; Sunday School Hub:</strong> Your website includes built-in classic hymns, custom local songs, 8 Sunday School lessons, an 8-week New Believer course, and a 21-day fasting guide.</div>
+        <div><strong>7. Treasury, Welfare, Attendance &amp; Sermon Prep:</strong> Track offerings &amp; expenses (Pastor-only), welfare drives, Sunday headcounts, home cells, duty rosters, and offline sermon outlines.</div>
+        <div><strong>8. Safe Youth / Secretary Helper Link:</strong> In <em>Flyer, Staff &amp; SMS</em>, share a helper link so a secretary or youth leader can upload photos &amp; notices while your private pastor inbox, members, and finances stay locked to you.</div>
+        <div><strong>9. Install Like a Real App:</strong> Tap <strong>+ Install App</strong> at the top to save this Pastor Studio to your phone's home screen.</div>
+      </div>
+    </details>
     <button id="approve-btn" type="button" class="btn ${church.status === 'live' ? 'btn-green' : 'btn-primary'}">
       ${church.status === 'live' ? 'Website is LIVE on Google' : '1-Tap Approve & Publish Website (Free)'}
     </button>
