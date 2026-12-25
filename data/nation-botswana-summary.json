@@ -1,0 +1,33 @@
+{
+  "nation": "Botswana",
+  "generated_at": "2026-12-25T11:40:02.127Z",
+  "total_raw_scanned": 94,
+  "total_website_free_churches": 66,
+  "no_website_count": 66,
+  "social_only_count": 0,
+  "with_verified_phone": 3,
+  "by_region": {
+    "Gaborone & South-East": 66
+  },
+  "seed_file": "data/seed-botswana.json",
+  "sample_phone_ready": [
+    {
+      "name": "Holy Ghost House International Ministries",
+      "city": "Gaborone & South-East",
+      "phone": "71201438",
+      "denomination": "Community Church"
+    },
+    {
+      "name": "Johani Murenje Apostolic Church of All Nations",
+      "city": "Gaborone & South-East",
+      "phone": "+26774636858",
+      "denomination": "Community Church"
+    },
+    {
+      "name": "Rockland Family Church",
+      "city": "Gaborone & South-East",
+      "phone": "74771922",
+      "denomination": "Community Church"
+    }
+  ]
+}
