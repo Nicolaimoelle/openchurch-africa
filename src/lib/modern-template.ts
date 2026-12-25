@@ -166,12 +166,29 @@ export function renderChurchModernHtml(
 
   const heroImgHtml = church.hero_photo_key
     ? `<img src="/media/${escapeHtml(church.hero_photo_key)}" alt="${escapeHtml(church.name)}" style="object-position:${heroPos}" class="zoomable-img" loading="eager">`
-    : `<div class="photo-guide">
-        <div class="photo-guide-inner">
-          <div class="guide-badge"><span class="guide-dot"></span><span>Sanctuary Cover Frame</span></div>
-          <h3>${escapeHtml(church.name)}</h3>
-          <p>Real church sanctuary or Sunday worship photo goes here. The Pastor can snap and publish one directly from a phone in 10 seconds.</p>
-          <a class="guide-link" href="/manage/${escapeHtml(church.slug)}#photos">Upload Sanctuary Photo in Pastor Studio &rarr;</a>
+    : `<div class="sanctuary-art">
+        <svg class="sanctuary-arch-svg" viewBox="0 0 400 300" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="gArch" x1="0" y1="0" x2="400" y2="300" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f0c497" stop-opacity="0.48"/>
+              <stop offset="100%" stop-color="#b8834a" stop-opacity="0.08"/>
+            </linearGradient>
+          </defs>
+          <path d="M110 290V145C110 84 150 42 200 42C250 42 290 84 290 145V290" stroke="url(#gArch)" stroke-width="1.4"/>
+          <path d="M138 290V152C138 106 166 72 200 72C234 72 262 106 262 152V290" stroke="url(#gArch)" stroke-width="1" stroke-dasharray="3 5"/>
+          <path d="M200 108V192M168 140H232" stroke="#f0c497" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="200" cy="140" r="56" stroke="#f0c497" stroke-opacity="0.16" stroke-width="1"/>
+        </svg>
+        <div class="sanctuary-art-top">
+          <span class="sanctuary-art-pill">${escapeHtml(church.local_greeting || 'Welcome Home')}</span>
+          <span class="sanctuary-art-city">${escapeHtml(church.city)}, ${escapeHtml(church.country)}</span>
+        </div>
+        <div class="sanctuary-art-foot">
+          <div>
+            <strong>${escapeHtml(church.name)}</strong>
+            <span>${escapeHtml(church.denomination || 'Christian Fellowship')}</span>
+          </div>
+          <a class="sanctuary-art-btn" href="/manage/${escapeHtml(church.slug)}#photos">Add Photo &rarr;</a>
         </div>
       </div>`;
 
@@ -567,51 +584,116 @@ a{color:inherit}
 .btn-gold:hover{filter:brightness(1.06)}
 .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 
-/* Hero Split */
-.hero{padding:64px 0 72px;border-bottom:1px solid var(--line)}
+/* SonHøj-Grade Dark Graphite Architectural Hero */
+.hero{
+  position:relative;overflow:hidden;
+  padding:74px 0 82px;
+  background:
+    radial-gradient(880px 500px at 84% 12%,rgba(184,131,74,.16),transparent 64%),
+    radial-gradient(640px 440px at 14% 88%,rgba(184,131,74,.10),transparent 60%),
+    linear-gradient(160deg,#1b1d21 0%,#141518 60%,#101113 100%);
+  color:#f5f3ef;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.hero::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(to right,rgba(255,255,255,.032) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,255,255,.032) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse at 72% 42%,#000 18%,transparent 76%);
+}
 .hero-grid{
-  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+  position:relative;z-index:2;
+  display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);
   gap:52px;align-items:center;
 }
 .eyebrow{
   display:inline-flex;align-items:center;gap:12px;
-  font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--gold);margin-bottom:16px;
+  font-size:11px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;
+  color:#e5b784;margin-bottom:16px;
 }
-.eyebrow::before{content:'';width:28px;height:1px;background:var(--gold);display:inline-block}
+.eyebrow::before{content:'';width:22px;height:2px;background:var(--accent);display:inline-block}
 .greeting-pill{
-  display:inline-block;margin-left:6px;padding:3px 10px;border-radius:var(--radius-pill);
-  background:var(--gold-soft);color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.06em;
+  display:inline-block;margin-left:6px;padding:4px 11px;border-radius:var(--radius-pill);
+  background:rgba(240,196,151,.14);border:1px solid rgba(240,196,151,.28);
+  color:#f0c497;font-size:11px;font-weight:700;letter-spacing:.08em;
 }
 .hero h1{
   margin:0 0 18px;
   font-family:var(--font-display);
-  font-size:clamp(38px,4.8vw,60px);
-  font-weight:600;line-height:1.05;letter-spacing:-.02em;color:var(--ink);
+  font-size:clamp(38px,4.8vw,62px);
+  font-weight:500;line-height:1.05;letter-spacing:-.025em;color:#ffffff;
 }
-.hero h1 em{font-style:italic;color:var(--accent);font-weight:500}
+.hero h1 em{font-style:italic;color:#f0c497;font-weight:400}
 .hero-lead{
-  margin:0 0 26px;font-size:16.5px;line-height:1.7;color:var(--ink-soft);max-width:560px;
+  margin:0 0 28px;font-size:16.5px;line-height:1.68;color:rgba(245,243,239,.80);max-width:540px;
+}
+.hero .btn-outline{
+  background:rgba(255,255,255,.07);color:#f5f3ef;border-color:rgba(255,255,255,.22);
+}
+.hero .btn-outline:hover{
+  background:rgba(255,255,255,.14);border-color:rgba(240,196,151,.55);color:#ffffff;
 }
 .hero-facts{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;
-  margin-top:34px;padding-top:24px;border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+  margin-top:36px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12);
 }
 .fact-label{
-  display:block;font-size:11px;font-weight:700;letter-spacing:.12em;
-  text-transform:uppercase;color:var(--muted);margin-bottom:4px;
+  display:block;font-size:10.5px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(245,243,239,.52);margin-bottom:4px;
 }
 .fact-val{
-  display:block;font-size:14px;font-weight:600;color:var(--ink);line-height:1.35;
+  display:block;font-size:13.5px;font-weight:600;color:#f5f3ef;line-height:1.38;
 }
 
-/* Hero Photo Frame & Architectural Guided Photo Slot (Rule 151) */
+/* Hero Photo Frame & Architectural Sanctuary Card */
 .photo-frame{
   position:relative;aspect-ratio:4/3;border-radius:var(--radius-xl);overflow:hidden;
-  background:var(--surface-warm);border:1px solid var(--line);box-shadow:var(--shadow-card);
+  background:#1c1e22;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 42px 90px -44px rgba(0,0,0,.92);
 }
-.photo-frame img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;transition:transform .6s var(--ease)}
-.photo-frame:hover img{transform:scale(1.02)}
+.photo-frame img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;transition:transform .8s var(--ease)}
+.photo-frame:hover img{transform:scale(1.025)}
+.sanctuary-art{
+  position:relative;width:100%;height:100%;padding:22px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  background:
+    radial-gradient(circle at 50% 38%,rgba(240,196,151,.15),transparent 62%),
+    linear-gradient(155deg,#212328 0%,#141518 100%);
+}
+.sanctuary-arch-svg{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.sanctuary-art-top{
+  position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.sanctuary-art-pill{
+  padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(21,22,24,.72);backdrop-filter:blur(10px);border:1px solid rgba(240,196,151,.32);color:#f0c497;
+}
+.sanctuary-art-city{
+  font-size:11.5px;font-weight:600;color:rgba(245,243,239,.68);letter-spacing:.04em;
+}
+.sanctuary-art-foot{
+  position:relative;z-index:2;
+  display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
+  padding:14px 16px;border-radius:14px;
+  background:rgba(16,17,19,.74);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.10);
+}
+.sanctuary-art-foot strong{
+  display:block;font-family:var(--font-display);font-size:18px;font-weight:500;color:#fff;line-height:1.15;
+}
+.sanctuary-art-foot span{
+  display:block;font-size:12px;color:rgba(245,243,239,.66);margin-top:2px;
+}
+.sanctuary-art-btn{
+  font-size:12px;font-weight:700;color:#f0c497;text-decoration:none;white-space:nowrap;
+  padding:6px 12px;border-radius:999px;border:1px solid rgba(240,196,151,.32);
+  background:rgba(240,196,151,.08);transition:background .2s;
+}
+.sanctuary-art-btn:hover{background:rgba(240,196,151,.18)}
 .photo-guide{
   width:100%;height:100%;padding:22px;display:flex;align-items:center;justify-content:center;
   background:
@@ -873,25 +955,17 @@ a{color:inherit}
   border:0;width:42px;height:42px;border-radius:50%;font-size:22px;cursor:pointer;
 }
 
-/* Floating Pastor Whisperflow Button */
-.whisper-fab{
-  position:fixed;right:22px;bottom:22px;z-index:45;
-  display:inline-flex;align-items:center;gap:10px;
-  padding:11px 18px 11px 14px;border-radius:var(--radius-pill);
-  background:#141311;color:#fff;text-decoration:none;
-  border:1px solid rgba(212,168,83,.45);
-  box-shadow:0 14px 32px rgba(0,0,0,.26);
-  transition:transform .22s var(--ease),box-shadow .22s var(--ease);
+/* Floating Pure Circular Pastor & Staff App Button (SonHøj Emblem Style) */
+.pastor-orb-btn{
+  position:fixed;right:20px;bottom:20px;z-index:45;
+  width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(145deg,#1b1d21,#101113);color:#f0c497;text-decoration:none;
+  border:1.5px solid rgba(240,196,151,.55);
+  box-shadow:0 14px 32px rgba(0,0,0,.32),0 0 0 4px rgba(240,196,151,.12);
+  display:grid;place-items:center;
+  transition:transform .24s var(--ease),box-shadow .24s var(--ease);
 }
-.whisper-fab:hover{transform:translateY(-2px);box-shadow:0 18px 38px rgba(0,0,0,.34)}
-.whisper-fab-icon{
-  width:32px;height:32px;border-radius:50%;flex-shrink:0;
-  background:linear-gradient(135deg,#d4a853,#b5893e);color:#141311;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.whisper-fab-text{display:flex;flex-direction:column;line-height:1.15}
-.whisper-fab-text strong{font-size:13px;font-weight:700;letter-spacing:.01em}
-.whisper-fab-text span{font-size:11px;color:rgba(255,255,255,.72)}
+.pastor-orb-btn:hover{transform:scale(1.07);box-shadow:0 18px 38px rgba(0,0,0,.4),0 0 0 6px rgba(240,196,151,.22)}
 
 /* Mobile Floating Pill Dock */
 .mobile-dock{display:none}
@@ -928,8 +1002,7 @@ a{color:inherit}
     color:#fff;font-size:11px;font-weight:600;
   }
   .mobile-dock a.dock-primary{background:var(--accent);color:#fff}
-  .whisper-fab{right:14px;bottom:84px;padding:9px 14px 9px 10px}
-  .whisper-fab-text span{display:none}
+  .pastor-orb-btn{right:14px;bottom:84px;width:48px;height:48px}
 }
 @media (prefers-reduced-motion:reduce){
   .js-reveal [data-reveal]{opacity:1;transform:none;transition:none}
@@ -1319,14 +1392,13 @@ ${(() => {
       <a href="/c/${escapeHtml(church.slug)}?lite=1">Old Nokia Lite View</a>
       <a href="/c/${escapeHtml(church.slug)}/notices">Monthly Noticeboard</a>
       <a href="/c/${escapeHtml(church.slug)}/poster">Print A4 Poster</a>
-      <a href="/manage/${escapeHtml(church.slug)}">Pastor Studio</a>
+      <a href="/manage/${escapeHtml(church.slug)}">Pastor &amp; Staff App</a>
     </div>
   </div>
 </footer>
 
-<a class="whisper-fab" href="/manage/${escapeHtml(church.slug)}" aria-label="Open Pastor Whisperflow Studio to update website by voice or upload photos">
-  <span class="whisper-fab-icon" aria-hidden="true">${icons.mic(16)}</span>
-  <span class="whisper-fab-text"><strong>Pastor Whisperflow</strong><span>Voice &amp; Photos</span></span>
+<a class="pastor-orb-btn" href="/manage/${escapeHtml(church.slug)}" title="Open Pastor &amp; Staff App" aria-label="Open Pastor and Staff App to update website or upload photos">
+  <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 5v22M9 12h14" stroke="#f0c497" stroke-width="2.6" stroke-linecap="round"/></svg>
 </a>
 
 <nav class="mobile-dock" aria-label="Quick church actions">

@@ -120,7 +120,7 @@ describe('OpenChurch Africa Sprint 1 core helpers & templates', () => {
     expect(isLiteRequest(modernReq, new URL('https://openchurch.workers.dev/c/test?lite=1'))).toBe(true);
   });
 
-  it('parses natural-language Pastor Whisperflow voice notes', () => {
+  it('parses natural-language Pastor voice notes', () => {
     const parsed = parsePastorVoiceCommand(
       'Sunday service starts at 9:30 AM. Youth choir practice is Saturday at 4:00 PM. Paybill 247247, account Roof Fund.',
       []

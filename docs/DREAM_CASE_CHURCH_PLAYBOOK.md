@@ -17,7 +17,7 @@ Most Western church website builders (Wix, Squarespace, WordPress) fail complete
 |---|---|---|---|
 | 1 | **Zero Website / Invisible on Google** | Newcomers, university students, and families moving to town search Google Maps and only find 2–3 reviews and no service times. | Fast, SEO-clean website with `JSON-LD` Church schema + **1-Tap Google 5-Star Review Booster**. |
 | 2 | **Old Nokia / 2G Exclusion** | Elders and village members on old Nokias or Opera Mini cannot load heavy 5 MB React sites or run out of airtime bundles. | Automatic **Dual-Phone Engine**: luxury architectural site on smartphones + **~4 KB, 0-JS, 0-image Lite view** (`?lite=1` + short keypad URL `/1`, `/2`, `/3`) on Nokia/Opera Mini. |
-| 3 | **Pastors Don't Have Laptops or Time** | Pastors run church life from WhatsApp on an Android phone. Traditional CMS dashboards are too complicated and get abandoned in 2 weeks. | **Pastor Whisperflow Studio (`/manage/:slug`)**: tap a mic button, speak *"Next mass is Sunday at 10:00 AM, youth choir Saturday 4 PM"*, and Cloudflare Whisper AI updates the site in 10 seconds. |
+| 3 | **Pastors Don't Have Laptops or Time** | Pastors run church life from WhatsApp on an Android phone. Traditional CMS dashboards are too complicated and get abandoned in 2 weeks. | **Pastor Voice Update Studio (`/manage/:slug`)**: tap a mic button, speak *"Next mass is Sunday at 10:00 AM, youth choir Saturday 4 PM"*, and Cloudflare Whisper AI updates the site in 10 seconds. |
 | 4 | **No Easy Way to Upload Real Church Photos** | Phone photos are 4–6 MB each (slow/expensive on 3G), and generic Western stock photos look fake and disrespectful. | **1-Tap Phone Compression** (5 MB → ~80 KB on-device), Cover Focal Framing, 1-Tap Logo white-edge cutout, and **Architectural Guided Photo Slots** until real photos are uploaded. |
 | 5 | **Village & Monthly Communication Gaps** | Announcements only reach people who attended last Sunday; absent members miss funerals, weddings, youth camps, or food drives. | **Monthly Village Noticeboard** that syncs automatically across Smartphone, Old Nokia Lite, **160-char SMS Broadcast**, and a **Printable A4 Gate Poster**. |
 | 6 | **Sunday Invite Flyers Cost Money/Designers** | Pastors pay graphic designers or struggle in Canva every week to make a WhatsApp Status image. | **1-Tap 1080×1080 WhatsApp Sunday Flyer PNG** generated right in Pastor Studio. |
@@ -33,7 +33,7 @@ Most Western church website builders (Wix, Squarespace, WordPress) fail complete
 ## 2. The Dream-Case Scenario (4 Perspectives)
 
 ### A. The Pastor's Weekly Routine (Under 2 Minutes/Week, Phone-Only)
-1. **Thursday evening:** Pastor taps the floating **Pastor Whisperflow** button on their church website (or opens their bookmarked magic link).
+1. **Thursday evening:** Pastor taps the floating **Pastor Voice Update** button on their church website (or opens their bookmarked magic link).
 2. **Speaks 1 sentence:** *"Next Sunday mass is at 10:00 AM. Youth choir practice is Saturday at 4:00 PM. M-Pesa Paybill 247247, account Roof Fund."* → Website, Service Times, Old Nokia Lite page, and 160-char SMS update immediately.
 3. **Snaps 2 photos on Sunday** after service → automatically compressed to ~80 KB and published to the Hero & Gallery.
 4. **Records a 45-second Voice Blessing** for sick/elderly members who couldn't attend.
@@ -80,7 +80,7 @@ Most Western church website builders (Wix, Squarespace, WordPress) fail complete
 16. **Accessible Motion:** Respect `prefers-reduced-motion: reduce` and ensure anchor jumps never leave scroll-reveal panels invisible.
 
 ### Pillar III — Pastor-First 10-Second Self-Serve Law (Rules 17–24)
-17. **Floating Whisperflow Entry:** Every Modern church site displays a clear, restrained floating **Pastor Whisperflow (`Voice & Photos`)** button linking to `/manage/:slug`.
+17. **Floating Whisperflow Entry:** Every Modern church site displays a clear, restrained floating **Pastor Voice Update (`Voice & Photos`)** button linking to `/manage/:slug`.
 18. **Dual Voice Engine:** Support both instant browser `SpeechRecognition` AND **Cloudflare Workers AI Whisper** audio-clip transcription (works on iPhone Safari and African English accents).
 19. **Natural-Language Parsing:** Speaking *"Next mass is Sunday at 10:00 AM"* or *"Youth choir Saturday 4 PM, Paybill 247247"* automatically updates structured Service Times, Mobile Money, and Announcement simultaneously.
 20. **1-Tap Logo Cutout & Hero Framing:** Pastors can clean white backgrounds off church logos and adjust hero focal framing (`Top` / `Center` / `Bottom`) right from their phone.
@@ -118,8 +118,8 @@ Most Western church website builders (Wix, Squarespace, WordPress) fail complete
 | Danish Master Shell Luxury Design (3 Archetypes) | **LIVE** | `src/lib/modern-template.ts` |
 | Automatic Old Nokia / 2G Lite (~4 KB, 0 JS) | **LIVE** | `src/lib/templates.ts` |
 | Short Keypad URLs (`/1`, `/2`, ...) & A4 Gate Poster | **LIVE** | `src/index.ts` |
-| Pastor Whisperflow Voice (Browser + Cloudflare Whisper AI) | **LIVE** | `src/lib/pastor-studio.ts` |
-| Floating Pastor Whisperflow Button + `"next mass"` parsing | **COMMITTED (`4001ef6`)** | Ready for deploy |
+| Pastor Voice Update Voice (Browser + Cloudflare Whisper AI) | **LIVE** | `src/lib/pastor-studio.ts` |
+| Floating Pastor Voice Update Button + `"next mass"` parsing | **COMMITTED (`4001ef6`)** | Ready for deploy |
 | Phone-Compressed Photos, Cover Framing & Logo Cutout | **LIVE** | `src/lib/pastor-studio.ts` |
 | Monthly Village Noticeboard + 160-char SMS Broadcast | **LIVE** | Syncs Smartphone + Nokia + SMS + Poster |
 | Dark Obsidian Free Prayer Candle Sanctuary + Live Amen | **LIVE** | Works on Smartphone & Old Nokia |

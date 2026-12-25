@@ -843,7 +843,7 @@ export default {
         return htmlResponse(html);
       }
 
-      // 5. Pastor & Staff Whisperflow App: /manage/:slug (supports ?key=<magic_token> or ?helper=<helper_token>)
+      // 5. Pastor & Staff App: /manage/:slug (supports ?key=<magic_token> or ?helper=<helper_token>)
       const manageMatch = path.match(/^\/manage\/([a-z0-9-]+)$/);
       if (manageMatch && request.method === 'GET') {
         const slug = manageMatch[1];

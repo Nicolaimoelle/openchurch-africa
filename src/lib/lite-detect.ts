@@ -213,7 +213,7 @@ export interface VoiceUpdateResult {
 }
 
 /**
- * Parses natural-language pastor voice notes ("Whisperflow") into structured church updates.
+ * Parses natural-language pastor voice notes into structured church updates.
  */
 export function parsePastorVoiceCommand(
   rawText: string,

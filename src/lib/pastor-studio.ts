@@ -18,11 +18,11 @@ import {
 } from './lite-detect';
 
 /**
- * Complete 30/30 Pastor & Staff Whisperflow App (/manage/:slug):
+ * Complete 30/30 Pastor & Staff App (/manage/:slug):
  * - SonHøj-grade Fraunces typography + Living Voice Orb
  * - Delegated Church Secretary / Youth Media Helper mode (?helper=<token>)
  * - Church Season Switcher, Hospital & Bereavement Care Checklist, Donor Thank-You WhatsApp
- * - Browser SpeechRecognition + Cloudflare Workers AI Whisper, Cover Framing, Logo Cutout
+ * - Browser SpeechRecognition + AI Voice Clip transcription, Cover Framing, Logo Cutout
  * - Live Smartphone + Old Nokia Lite preview + 1-Tap 1080x1080 Sunday Flyer & Verse Card
  */
 export function renderPastorStudioHtml(
@@ -242,7 +242,7 @@ textarea{min-height:76px;resize:vertical}
       <div>
         <div style="font-size:11px;opacity:.8;font-family:monospace">/manage/${escapeHtml(church.slug)}</div>
         <h1 id="hdr-name">${escapeHtml(church.name)}</h1>
-        <p>${escapeHtml(church.city)}, ${escapeHtml(church.country)} · Pastor Whisperflow Studio</p>
+        <p>${escapeHtml(church.city)}, ${escapeHtml(church.country)} · ${isHelperMode ? 'Church Staff Media App' : 'Pastor &amp; Staff App'}</p>
       </div>
       <span id="hdr-status" class="badge ${church.status === 'live' ? 'badge-live' : ''}">${church.status === 'live' ? 'LIVE' : 'DRAFT'}</span>
     </div>
@@ -251,7 +251,7 @@ textarea{min-height:76px;resize:vertical}
       <a href="/c/${escapeHtml(church.slug)}?lite=1" target="_blank">Old Nokia View</a>
       <a href="/c/${escapeHtml(church.slug)}/notices" target="_blank">Monthly Notices</a>
       <a href="/c/${escapeHtml(church.slug)}/poster" target="_blank">A4 Gate Poster</a>
-      <button id="install-app-btn" type="button" style="border:1px solid rgba(200,169,110,.55);background:rgba(200,169,110,.16);color:#f3dfc1;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer">+ Install Pastor App</button>
+      <button id="install-app-btn" type="button" style="border:1px solid rgba(200,169,110,.55);background:rgba(200,169,110,.16);color:#f3dfc1;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer">+ Install App</button>
     </div>
   </header>
 
@@ -264,23 +264,23 @@ textarea{min-height:76px;resize:vertical}
   </section>
 
   <nav class="tabs">
-    <button class="tab active" data-panel="voice">Whisperflow Voice</button>
+    <button class="tab active" data-panel="voice">Voice Update</button>
     <button class="tab" data-panel="grow">Reviews, Sermons &amp; Care</button>
     <button class="tab" data-panel="notices">Monthly Notices</button>
     <button class="tab" data-panel="photos">Photos &amp; Logo</button>
     <button class="tab" data-panel="edit">Edit Info</button>
-    <button class="tab" data-panel="style">Style &amp; Candles</button>
+    <button class="tab" data-panel="style">Style &amp; Season</button>
     <button class="tab" data-panel="preview">Live Preview</button>
-    <button class="tab" data-panel="share">Flyer, SMS &amp; Refer</button>
+    <button class="tab" data-panel="share">Flyer, Staff &amp; SMS</button>
   </nav>
 
-  <!-- PANEL 1: WHISPERFLOW VOICE + CLOUDFLARE WHISPER AI + PASTOR AUDIO -->
+  <!-- PANEL 1: VOICE UPDATE + AI TRANSCRIPTION + PASTOR AUDIO -->
   <section id="panel-voice" class="panel active card">
     <h2>Speak to Update Your Website</h2>
-    <p class="hint">Tap live speech (Android Chrome) OR record a voice clip transcribed by Cloudflare Whisper AI (works on iPhone, Opera &amp; all African accents).</p>
+    <p class="hint">Tap live speech (Android Chrome) OR record a voice clip (works on iPhone, Opera &amp; all African accents).</p>
     <div class="row2">
       <button id="mic-btn" type="button" class="btn mic-btn">Live Mic Update</button>
-      <button id="whisper-rec-btn" type="button" class="btn btn-dark">Record Whisper AI Clip</button>
+      <button id="whisper-rec-btn" type="button" class="btn btn-dark">Record Voice Clip</button>
     </div>
     <div id="voice-status" class="hint" style="margin-top:8px;text-align:center">Ready (English — Kenya / Africa)</div>
     <form id="voice-text-form" style="margin-top:10px;display:flex;gap:8px">
