@@ -1,0 +1,185 @@
+{
+  "generated_at": "2026-12-25T02:44:25.176Z",
+  "source": "OpenStreetMap Overpass API ($0 free public data, 26 English-speaking African cities)",
+  "total_raw_churches_scanned": 1614,
+  "total_unique_website_free_found": 1545,
+  "top_exported": 1000,
+  "with_verified_phone_in_top_1000": 36,
+  "no_website_count": 998,
+  "social_only_count": 2,
+  "by_country": {
+    "Kenya": 229,
+    "Uganda": 156,
+    "Ghana": 305,
+    "Zimbabwe": 141,
+    "Zambia": 141,
+    "Malawi": 28
+  },
+  "by_city": {
+    "Eldoret, Kenya": 25,
+    "Kampala, Uganda": 135,
+    "Accra, Ghana": 164,
+    "Kumasi, Ghana": 141,
+    "Kisumu, Kenya": 129,
+    "Harare, Zimbabwe": 57,
+    "Lusaka, Zambia": 141,
+    "Bulawayo, Zimbabwe": 84,
+    "Mombasa, Kenya": 35,
+    "Nakuru, Kenya": 24,
+    "Thika, Kenya": 16,
+    "Lilongwe, Malawi": 28,
+    "Jinja, Uganda": 21
+  },
+  "top_15_preview": [
+    {
+      "rank": 1,
+      "score": 95,
+      "name": "Winners' Chapel International Eldoret",
+      "denomination": "Community Church",
+      "city": "Eldoret",
+      "country": "Kenya",
+      "phone": "+254720618406",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 2,
+      "score": 95,
+      "name": "City Church Kampala",
+      "denomination": "Community Church",
+      "city": "Kampala",
+      "country": "Uganda",
+      "phone": "+256701711992",
+      "status": "SOCIAL_ONLY"
+    },
+    {
+      "rank": 3,
+      "score": 90,
+      "name": "Cross Gates Ministries",
+      "denomination": "Evangelical",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0244494525",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 4,
+      "score": 90,
+      "name": "Faith and Hope Chapel International",
+      "denomination": "Evangelical",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0276937658",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 5,
+      "score": 90,
+      "name": "God's Ministry International Mega Church",
+      "denomination": "Evangelical",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0249212080",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 6,
+      "score": 90,
+      "name": "Jesus Demonstration Ministry International",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0246187572",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 7,
+      "score": 90,
+      "name": "KVCCI",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0246113558",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 8,
+      "score": 90,
+      "name": "Power Mission Chapel International",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "+233244958985",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 9,
+      "score": 90,
+      "name": "The Church of Christ Healing Powers",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0203050687",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 10,
+      "score": 85,
+      "name": "Christian Praise Family Chapel",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0561788411",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 11,
+      "score": 85,
+      "name": "El-Bethel Tower Prayer Ministry",
+      "denomination": "Community Church",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0245804196",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 12,
+      "score": 85,
+      "name": "International Worship Life Centre",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0244496831",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 13,
+      "score": 85,
+      "name": "Jesus Saves Prayer Center",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0267879135",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 14,
+      "score": 85,
+      "name": "Positive Gospel International Church",
+      "denomination": "Pentecostal",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0244166199",
+      "status": "NO_WEBSITE"
+    },
+    {
+      "rank": 15,
+      "score": 85,
+      "name": "Power House Chapel",
+      "denomination": "Charismatic",
+      "city": "Accra",
+      "country": "Ghana",
+      "phone": "0302978424",
+      "status": "NO_WEBSITE"
+    }
+  ]
+}
