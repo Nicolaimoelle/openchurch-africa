@@ -324,6 +324,12 @@ a{color:inherit}
 .hero .btn-outline:hover{
   background:rgba(255,255,255,.14);border-color:rgba(240,196,151,.55);color:#ffffff;
 }
+.hero .btn-ghost{
+  color:rgba(245,243,239,.88);border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.04);
+}
+.hero .btn-ghost:hover{
+  color:#ffffff;border-color:rgba(240,196,151,.55);background:rgba(255,255,255,.11);
+}
 .hero-facts{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
   margin-top:36px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12);
