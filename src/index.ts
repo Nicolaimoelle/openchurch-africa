@@ -38,6 +38,7 @@ import { renderPartnerPortalHtml } from './lib/partner-portal';
 import { renderMinistryLibraryHtml } from './lib/ministry-library';
 import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
 import { applyDreamPlan, generateDreamPlan, sanitizeDreamPlan } from './lib/dream-builder';
+import { formatPrayedCount, type OurFatherViewState } from './lib/our-father';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
 const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
@@ -105,6 +106,22 @@ async function getChurchCandles(env: Env, slug: string): Promise<PrayerCandle[]>
     .bind(slug)
     .all<PrayerCandle>();
   return res.results || [];
+}
+
+async function getOurFatherTotal(env: Env, slug: string): Promise<number> {
+  const row = await env.DB.prepare('SELECT COALESCE(SUM(count), 0) AS total FROM our_father_prayers WHERE church_slug = ?')
+    .bind(slug)
+    .first<{ total: number }>()
+    .catch(() => null);
+  return Number(row?.total || 0);
+}
+
+async function getOurFatherState(env: Env, slug: string, url: URL): Promise<OurFatherViewState> {
+  return {
+    total: await getOurFatherTotal(env, slug),
+    justPrayed: url.searchParams.get('prayed') === '1',
+    globeUrl: env.PATERNOSTER_URL || ''
+  };
 }
 
 async function getChurchNotices(env: Env, slug: string): Promise<ChurchNotice[]> {
@@ -340,15 +357,16 @@ export default {
       if (path === '/' && !url.hostname.endsWith('.workers.dev') && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
         const byDomain = await getChurchByDomain(env, url.hostname.toLowerCase());
         if (byDomain) {
-          const [photos, candles, notices] = await Promise.all([
+          const [photos, candles, notices, ourFather] = await Promise.all([
             getChurchPhotos(env, byDomain.slug),
             getChurchCandles(env, byDomain.slug),
-            getChurchNotices(env, byDomain.slug)
+            getChurchNotices(env, byDomain.slug),
+            getOurFatherState(env, byDomain.slug, url)
           ]);
           const justLit = url.searchParams.get('lit') === '1';
           const html = isLiteRequest(request, url)
-            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices)
-            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices);
+            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices, [], ourFather)
+            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices, [], [], [], ourFather);
           return htmlResponse(html);
         }
       }
@@ -607,6 +625,30 @@ export default {
 
         await env.DB.prepare('DELETE FROM pastor_referrals WHERE id = ?').bind(refId).run();
         return jsonResponse({ ok: true, slug, short_code: shortCode, pastor_pin: pastorPin, magic_token: magicToken }, 201);
+      }
+
+      // 4. Pray the Our Father: count one "Amen" per tap (JSON for smartphones, 303 redirect for Old Nokia 0-JS)
+      const ourFatherMatch = path.match(/^\/c\/([a-z0-9-]+)\/our-father$/);
+      if (ourFatherMatch && request.method === 'POST') {
+        const slug = ourFatherMatch[1];
+        const wantsJson = (request.headers.get('accept') || '').includes('application/json');
+        const liteSuffix = url.searchParams.get('lite') === '1' ? '&lite=1' : '';
+        if (isRateLimited(`ourfather:${slug}:${clientIp}`, 10, 60_000)) {
+          if (!wantsJson) return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
+          return jsonResponse({ error: 'Thank you. Please wait a moment before saying Amen again.' }, 429);
+        }
+        const church = await getChurch(env, slug);
+        if (!church) return new Response('Not found', { status: 404 });
+        await env.DB.prepare(
+          "INSERT INTO our_father_prayers (church_slug, day, count) VALUES (?, date('now'), 1) ON CONFLICT(church_slug, day) DO UPDATE SET count = count + 1"
+        )
+          .bind(slug)
+          .run();
+        if (wantsJson) {
+          const total = await getOurFatherTotal(env, slug);
+          return jsonResponse({ ok: true, total, label: formatPrayedCount(total) });
+        }
+        return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
       }
 
       // 4a. Light a Free Prayer Candle (JSON for smooth smartphone lighting, 303 redirect for Old Nokia 0-JS)
@@ -977,7 +1019,7 @@ export default {
           });
         }
 
-        const [photos, candles, notices, sermons, testimonies, blocksRes] = await Promise.all([
+        const [photos, candles, notices, sermons, testimonies, blocksRes, ourFather] = await Promise.all([
           getChurchPhotos(env, slug),
           getChurchCandles(env, slug),
           getChurchNotices(env, slug),
@@ -986,13 +1028,14 @@ export default {
           env.DB.prepare('SELECT title, badge, body FROM church_custom_blocks WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC LIMIT 8')
             .bind(slug)
             .all<{ title: string; badge: string; body: string }>()
-            .catch(() => ({ results: [] as Array<{ title: string; badge: string; body: string }> }))
+            .catch(() => ({ results: [] as Array<{ title: string; badge: string; body: string }> })),
+          getOurFatherState(env, slug, url)
         ]);
         const customBlocks = blocksRes.results || [];
         const justLit = url.searchParams.get('lit') === '1';
         const html = isLiteRequest(request, url)
-          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks)
-          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks);
+          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks, ourFather)
+          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks, ourFather);
         return htmlResponse(html);
       }
 

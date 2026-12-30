@@ -10,7 +10,8 @@
     "cf-typegen": "wrangler types",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply openchurch-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply openchurch-db --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply openchurch-db --remote",
+    "sync:our-father": "node scripts/sync-our-father.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

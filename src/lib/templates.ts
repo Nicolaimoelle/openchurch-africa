@@ -11,6 +11,7 @@ import {
   parseServices,
   sanitizeUrl
 } from './lite-detect';
+import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
 
 export { renderChurchModernHtml } from './modern-template';
 
@@ -76,12 +77,14 @@ export function renderChurchLiteHtml(
   candles: PrayerCandle[] = [],
   candleJustLit = false,
   notices: ChurchNotice[] = [],
-  customBlocks: Array<{ title: string; badge?: string; body: string }> = []
+  customBlocks: Array<{ title: string; badge?: string; body: string }> = [],
+  ourFather?: OurFatherViewState
 ): string {
   const services = parseServices(church.services_json);
   const telHref = cleanTelHref(church.phone);
   const liveUrl = sanitizeUrl(church.livestream_url);
   const updatedText = formatLastUpdated(church.updated_at);
+  const ourFatherHtml = renderOurFatherLiteSection(church, ourFather || { total: 0, justPrayed: false, globeUrl: '' });
 
   const servicesHtml =
     services.length > 0
@@ -164,6 +167,7 @@ ${customBlocks.length > 0 ? customBlocks.slice(0, 6).map((b) => `<hr><h2>${escap
 <h2>HOW TO FIND US</h2>
 <p>${escapeHtml(church.directions || church.area || `${church.city}, ${church.country}`)}</p>
 ${telHref ? `<h2>CALL CHURCH</h2><p><a class="btn" href="tel:${escapeHtml(telHref)}">Call ${escapeHtml(church.phone)}</a></p>` : ''}
+${ourFatherHtml}
 ${candlesHtml}
 ${givingHtml}
 ${liveHtml}

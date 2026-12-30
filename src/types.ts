@@ -167,4 +167,6 @@ export interface Env {
   PHOTOS?: R2Bucket;
   AI?: WorkersAiBinding;
   ADMIN_KEY?: string;
+  /** Address of the Pater Noster globe app, e.g. https://paternoster.example.org. */
+  PATERNOSTER_URL?: string;
 }

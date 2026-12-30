@@ -19,6 +19,12 @@ import {
   sanitizeUrl
 } from './lite-detect';
 import { icons } from './icons';
+import {
+  OUR_FATHER_CSS,
+  OUR_FATHER_SCRIPT,
+  renderOurFatherModernSection,
+  type OurFatherViewState
+} from './our-father';
 
 interface ArchitecturalPalette {
   label: string;
@@ -148,7 +154,8 @@ export function renderChurchModernHtml(
   notices: ChurchNotice[] = [],
   sermons: ChurchSermon[] = [],
   testimonies: ChurchTestimony[] = [],
-  customBlocks: Array<{ title: string; badge?: string; body: string }> = []
+  customBlocks: Array<{ title: string; badge?: string; body: string }> = [],
+  ourFather?: OurFatherViewState
 ): string {
   const p = getArchPalette(church);
   const services = parseServices(church.services_json);
@@ -1015,6 +1022,7 @@ a{color:inherit}
   .js-reveal [data-reveal]{opacity:1;transform:none;transition:none}
   .altar-candle .flame{animation:none}
 }
+${OUR_FATHER_CSS}
 </style>
 </head>
 <body>
@@ -1059,6 +1067,7 @@ ${(() => {
       <a href="#services">Services</a>
       <a href="#notices">Noticeboard</a>
       <a href="#ministries">Ministries</a>
+      <a href="#our-father">Our Father</a>
       <a href="#prayer">Prayer Candles</a>
       <a href="#visit">Plan a Visit</a>
       <a href="#find-us">Find Us</a>
@@ -1196,6 +1205,9 @@ ${(() => {
       </div>
     </div>
   </section>
+
+  <!-- 5b. PRAY THE OUR FATHER (shared texts from the Pater Noster globe) -->
+  ${renderOurFatherModernSection(church, ourFather || { total: 0, justPrayed: false, globeUrl: '' })}
 
   <!-- 6. FULL-WIDTH DARK OBSIDIAN PRAYER CANDLE SANCTUARY -->
   ${
@@ -1578,6 +1590,7 @@ ${(() => {
     });
   }
 })();
+${OUR_FATHER_SCRIPT}
 </script>
 </body>
 </html>`;
