@@ -167,14 +167,15 @@ function main() {
       : rawBuf.toString('utf8');
     const format = detectFormatFromPath(absPath);
     const parsed = parseLeadRecords(content, format);
-    allRawRecords.push(...parsed);
+    for (let j = 0; j < parsed.length; j++) allRawRecords.push(parsed[j]);
   }
 
   const result = importWorldwideLeads(allRawRecords, {
     allowRestricted: opts.allowRestricted,
     batchSize: opts.batchSize,
     shortCodeBase: opts.shortCodeBase,
-    defaultCountry: opts.defaultCountry || undefined
+    defaultCountry: opts.defaultCountry || undefined,
+    skipSql: opts.dryRun
   });
 
   if (opts.dryRun) {

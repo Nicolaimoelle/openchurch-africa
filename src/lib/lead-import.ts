@@ -586,6 +586,7 @@ function extractAddressFields(raw: Record<string, unknown>): {
     extractFirstString(
       raw.address ??
         raw.area ??
+        raw.street ??
         raw.street_address ??
         raw.freeform ??
         raw['addr:full'] ??
@@ -650,6 +651,8 @@ export interface LeadImportSummary {
   counts_by_our_father_lang: Record<string, number>;
   with_verified_phone: number;
   with_verified_email: number;
+  with_social_url?: number;
+  tier1_reachable?: number;
   sql_batches: Array<{ filename: string; statement_count: number }>;
 }
 
@@ -660,6 +663,7 @@ export interface LeadImportOptions {
   defaultCountry?: string;
   existingSlugs?: Iterable<string>;
   generatedAt?: string;
+  skipSql?: boolean;
 }
 
 export interface LeadImportResult {
@@ -752,6 +756,8 @@ export function importWorldwideLeads(
   let skippedInvalid = 0;
   let withVerifiedPhone = 0;
   let withVerifiedEmail = 0;
+  let withSocialUrl = 0;
+  let tier1Reachable = 0;
 
   const skippedRestrictedByCountry: Record<string, number> = {};
   const countsByCountry: Record<string, number> = {};
@@ -817,7 +823,7 @@ export function importWorldwideLeads(
       .replace(/[\r\n\t]+/g, ' ')
       .trim();
     const denomination = (
-      rawDenom && !/^(place of worship|church|christian)$/i.test(rawDenom)
+      rawDenom && !/^(place of worship|christian place of worship|church|christian|religious organization)$/i.test(rawDenom)
         ? rawDenom
         : 'Community Church'
     ).slice(0, 60);
@@ -827,9 +833,13 @@ export function importWorldwideLeads(
     );
     const whatsapp = cleanPhoneField(raw.whatsapp) || phone;
     const email = cleanEmailField(raw.email ?? raw.emails ?? raw['contact:email']);
+    const socialUrl = extractFirstString(raw.social_url ?? raw.facebook ?? raw.socials).trim();
+    const reachTier = extractFirstString(raw.tier).toUpperCase();
 
     if (phone) withVerifiedPhone++;
     if (email) withVerifiedEmail++;
+    if (socialUrl) withSocialUrl++;
+    if (reachTier === 'TIER_1_REACHABLE' || phone || email || socialUrl) tier1Reachable++;
 
     const tier = getPersecutionTier(alpha2 || country);
     const cleanArea = (areaRaw && areaRaw !== `${city}, ${country}` ? areaRaw : '')
@@ -855,7 +865,8 @@ export function importWorldwideLeads(
     else sourceParts.push('COLAB');
     if (srcId) sourceParts.push(srcId);
     if (alpha2) sourceParts.push(`[${alpha2}]`);
-    const sourceNote = sourceParts.join(' ').slice(0, 120);
+    if (socialUrl) sourceParts.push(socialUrl);
+    const sourceNote = sourceParts.join(' ').slice(0, 180);
 
     // Every imported lead stays strictly in hidden `draft` status (`noindex, nofollow`).
     const safeStatus = resolveSafeImportStatus(alpha2 || country, 'draft') as 'draft';
@@ -899,7 +910,16 @@ export function importWorldwideLeads(
     countsByOurFatherLang[ourFatherLang] = (countsByOurFatherLang[ourFatherLang] || 0) + 1;
   }
 
-  const batches = buildLeadSqlBatches(leads, batchSize);
+  const batches = options?.skipSql ? [] : buildLeadSqlBatches(leads, batchSize);
+  const batchMeta = options?.skipSql
+    ? Array.from({ length: Math.ceil(leads.length / batchSize) }, (_, idx) => ({
+        filename: `batch-${String(idx + 1).padStart(4, '0')}.sql`,
+        statement_count: Math.min(batchSize, leads.length - idx * batchSize)
+      }))
+    : batches.map((b) => ({
+        filename: b.filename,
+        statement_count: b.statement_count
+      }));
   const summary: LeadImportSummary = {
     generated_at: options?.generatedAt || new Date().toISOString(),
     total_raw_records: rawRecords.length,
@@ -913,10 +933,9 @@ export function importWorldwideLeads(
     counts_by_our_father_lang: countsByOurFatherLang,
     with_verified_phone: withVerifiedPhone,
     with_verified_email: withVerifiedEmail,
-    sql_batches: batches.map((b) => ({
-      filename: b.filename,
-      statement_count: b.statement_count
-    }))
+    with_social_url: withSocialUrl,
+    tier1_reachable: tier1Reachable,
+    sql_batches: batchMeta
   };
 
   return { leads, summary, batches };
