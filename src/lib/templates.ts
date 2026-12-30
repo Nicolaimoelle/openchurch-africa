@@ -26,24 +26,22 @@ import { compactHtml, minifyCss } from './minify';
 import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
 import { isProtectedLocationHidden } from './safety';
 
-export { renderChurchModernHtml } from './modern-template';
+export { buildStandaloneChurchHtml, renderChurchModernHtml } from './modern-template';
 
 const DISPLAY_FONT = "'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif";
 const SANS_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 const LITE_CSS = minifyCss(`
 body{font:15px/1.4 sans-serif;margin:8px}
-h1{font-size:19px;margin:0 0 4px}
-h2{font-size:14px;margin:10px 0 4px}
-p,ul{margin:4px 0 8px}
+h1{font-size:19px;margin:0}
+h2{font-size:14px;margin:8px 0 3px}
+p,ul{margin:4px 0}
 ul{padding-left:18px}
 input{width:95%}
 .in{display:inline}
-.box{border:1px solid #000;background:#fff8dc;padding:7px;margin:8px 0}
-.btn{display:inline-block;padding:5px 9px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700;margin:3px 3px 3px 0}
-.sm{font-size:12px;padding:1px 5px;border:1px solid #444;background:#f5f5f5}
-hr{border:0;border-top:1px solid #888;margin:10px 0}
-.foot{font-size:12px;color:#444}
+.box{border:1px solid #000;background:#fff8dc;padding:6px;margin:6px 0}
+.btn{padding:3px 7px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700}
+.sm,.foot{font-size:12px}
 `);
 
 interface ThemePalette {
@@ -142,7 +140,7 @@ export function renderChurchLiteHtml(
   const noticesHtml =
     notices.length > 0
       ? `<hr><h2>${th('lite.noticesHeading')}</h2><ul>${notices
-          .slice(0, 4)
+          .slice(0, 2)
           .map(
             (n) =>
               `<li><b>${escapeHtml(n.title)}</b>${n.event_date ? ` (${escapeHtml(n.event_date)})` : ''}${n.body ? `<br>${escapeHtml(n.body)}` : ''}</li>`
@@ -189,7 +187,7 @@ ${th('lite.shortPrayerLabel')}<br><input name="intention" maxlength="120"><br>
 ${
   candles.length > 0
     ? `<ul>${candles
-        .slice(0, 4)
+        .slice(0, 2)
         .map(
           (c) =>
             `<li><b>${escapeHtml(c.first_name || t(loc, 'common.anonymous', undefined, opts))}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ` ${th('lite.litACandle')}`} <form class="in" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1"><button class="sm">${th('lite.amenCount', { n: c.amen_count || 0 })}</button></form></li>`
@@ -200,6 +198,8 @@ ${
     : '';
 
   const dirAttr = bundle.dir === 'rtl' ? ' dir="rtl"' : '';
+  const draftHtml =
+    church.status === 'draft' ? `<p class="foot"><i>${th('draft.unclaimedNotice')}</i></p>` : '';
   const previewHtml =
     bundle.review === 'needs-review'
       ? `<p class="foot"><i>${escapeHtml(PREVIEW_NOTICE_TEXT)}</i></p>`
@@ -218,6 +218,7 @@ ${robotsMeta(church)}
 <style>${LITE_CSS}</style>
 </head>
 <body>
+${draftHtml}
 ${previewHtml}
 ${church.church_season && church.church_season !== 'normal' ? `<div class="box"><b>${th('lite.seasonBanner', { season: church.church_season.toUpperCase() })}</b></div>` : ''}
 ${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` : ''}

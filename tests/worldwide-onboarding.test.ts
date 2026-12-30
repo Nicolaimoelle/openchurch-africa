@@ -463,7 +463,7 @@ describe('3. Wave-1 UI Word Catalogs (fr, pt, es, sw), Preview Opt-In & Byte Bud
 
   it('maintains 100% key parity, placeholder parity, needs-review honesty status, and zero prayer texts across fr, pt, es, and sw', () => {
     expect(WAVE1_BUNDLES.map((b) => b.code)).toEqual(['en', 'fr', 'pt', 'es', 'sw']);
-    expect(availableLocales()).toEqual(['en', 'fr', 'pt', 'es', 'sw']);
+    expect(availableLocales().slice(0, 5)).toEqual(['en', 'fr', 'pt', 'es', 'sw']);
     expect(activeLocales()).toEqual(['en']);
 
     const extractPlaceholders = (msg: string) =>

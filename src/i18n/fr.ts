@@ -284,8 +284,11 @@ export const FR_MESSAGES: Catalog = {
   'connect.watchOnline': 'Suivre en ligne',
 
   // Footer, Mobile Dock & Lightbox
+  'draft.unclaimedNotice':
+    'Aperçu non réclamé — informations confirmées par l’église avant publication.',
   'footer.tagline': '{location} · Sans publicité · Site d’église gratuit',
   'footer.monthlyNoticeboard': 'Annonces du mois',
+  'footer.downloadHtml': 'Télécharger HTML',
   'dock.ariaLabel': 'Actions rapides',
   'dock.call': 'Appeler',
   'dock.findUs': 'Accès',

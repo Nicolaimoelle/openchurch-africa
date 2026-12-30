@@ -285,8 +285,11 @@ export const EN_MESSAGES = {
   'connect.watchOnline': 'Watch Online',
 
   // Footer, Mobile Dock & Lightbox
+  'draft.unclaimedNotice':
+    'Unclaimed church preview — details confirmed by the church before launch.',
   'footer.tagline': '{location} · Zero ads · Free church website',
   'footer.monthlyNoticeboard': 'Monthly Noticeboard',
+  'footer.downloadHtml': 'Download HTML',
   'dock.ariaLabel': 'Quick church actions',
   'dock.call': 'Call',
   'dock.findUs': 'Find Us',
