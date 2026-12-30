@@ -9,8 +9,10 @@ export function minifyCss(css: string): string {
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s+/g, ' ')
     .replace(/\s*([{};,>~])\s*/g, '$1')
+    .replace(/@media\s+\(/g, '@media(')
     .replace(/:\s+/g, ':')
     .replace(/([:,( ])0+(\.\d+)/g, '$1$2')
+    .replace(/([:,( ])0px\b/g, '$10')
     .replace(/#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3\b/g, '#$1$2$3')
     .replace(/;}/g, '}')
     .trim();
@@ -128,7 +130,7 @@ export function minifyJs(js: string): string {
 }
 
 const BLOCK_TAG =
-  'html|head|meta|link|title|style|script|body|header|nav|main|section|article|aside|footer|div|ul|ol|li|figure|figcaption|form|h[1-6]|p|blockquote|hr|svg|defs|symbol|use|g|path|rect|circle|ellipse|line|polygon|linearGradient|stop|select|option';
+  'html|head|meta|link|title|style|script|body|header|nav|main|section|article|aside|footer|div|ul|ol|li|figure|figcaption|form|fieldset|label|audio|h[1-6]|p|blockquote|hr|svg|defs|symbol|use|g|path|rect|circle|ellipse|line|polygon|linearGradient|stop|select|option';
 
 const BLOCK_OPEN_BEFORE_RE = new RegExp(`>\\n(?=<\\/?(?:${BLOCK_TAG})\\b)`, 'gi');
 const BLOCK_INNER_START_RE = new RegExp(`(<(?:${BLOCK_TAG})(?:\\s[^>]*)?>)\\n`, 'gi');
@@ -157,8 +159,8 @@ export function compactHtml(html: string): string {
     .replace(BLOCK_OPEN_BEFORE_RE, '>')
     .replace(BLOCK_INNER_START_RE, '$1')
     .replace(BLOCK_INNER_END_RE, '$1')
-    .replace(/>\n(?=\u0000S\d+\u0000)/g, '>')
-    .replace(/(\u0000S\d+\u0000)\n(?=<)/g, '$1')
+    .replace(/\n(?=\u0000S\d+\u0000)/g, '')
+    .replace(/(\u0000S\d+\u0000)\n/g, '$1')
     .replace(/\n/g, ' ')
     .trim();
 

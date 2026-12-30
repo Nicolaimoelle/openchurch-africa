@@ -22,6 +22,7 @@ import {
 } from './lite-detect';
 import { compactHtml, minifyCss } from './minify';
 import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
+import { parseFirstVisitConfig } from './playbrand-signature';
 
 export { renderChurchModernHtml } from './modern-template';
 
@@ -31,13 +32,13 @@ const SANS_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const LITE_CSS = minifyCss(`
 body{font:15px/1.45 sans-serif;background:#fff;color:#000;margin:10px}
 h1{font-size:19px;margin:0 0 4px}
-h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}
+h2{font-size:14px;margin:12px 0 4px}
 p,ul{margin:4px 0 8px}
 ul{padding-left:18px}
 input{width:95%}
 .in{display:inline}
 .box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}
-.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700;margin:4px 4px 4px 0}
+.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700;margin:4px 4px 0 0}
 .sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}
 hr{border:0;border-top:1px solid #888;margin:12px 0}
 .foot{font-size:12px;color:#444}
@@ -212,6 +213,7 @@ ${noticesHtml}
 ${customBlocks.length > 0 ? customBlocks.slice(0, 4).map((b) => `<hr><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.body)}</p>`).join('') : ''}
 <h2>${th('lite.servicesHeading')}</h2>
 <ul>${servicesHtml}</ul>
+<p>${escapeHtml((parseFirstVisitConfig(church.first_visit_json).arrival || t(loc, 'lite.firstVisit')).slice(0, 110))}</p>
 <h2>${th('lite.findUsHeading')}</h2>
 <p>${escapeHtml(church.directions || church.area || `${church.city}, ${church.country}`)}</p>
 ${telHref ? `<h2>${th('lite.callHeading')}</h2><p><a class="btn" href="tel:${escapeHtml(telHref)}">${th('lite.callBtn', { phone: church.phone })}</a></p>` : ''}
