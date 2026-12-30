@@ -594,3 +594,217 @@ describe('3. Playbook §2.6 Zero-Lock-In Standalone HTML Export & @media print A
     expect(missing.status).toBe(404);
   });
 });
+
+describe('4. Worldwide 485,987-Church Self-Serve Finder, 1-Tap Pre-Fill & Country Defaults', () => {
+  it('renders the 485,987-church worldwide finder on GET / (zero Google Fonts) and returns 200 with empty body on HEAD / and HEAD /c/:slug', async () => {
+    const mockDb = {
+      prepare(sql: string) {
+        const exec = (args: unknown[]) => ({
+          async first<T>() {
+            if (sql.includes('FROM churches WHERE slug = ?')) {
+              return (args[0] === demoChurch.slug ? demoChurch : null) as T;
+            }
+            if (sql.includes('FROM our_father_prayers')) return { total: 12 } as T;
+            return null;
+          },
+          async all<T>() {
+            if (sql.includes('FROM churches ORDER BY')) return { results: [demoChurch] as unknown as T[] };
+            return { results: [] as T[] };
+          }
+        });
+        return {
+          ...exec([]),
+          bind(...args: unknown[]) {
+            return exec(args);
+          }
+        };
+      }
+    };
+    const mockEnv = {
+      DB: mockDb,
+      PATERNOSTER_URL: 'https://paternoster.nicolaimoelgaard.workers.dev'
+    } as unknown as Env;
+
+    const homeRes = await worker.fetch(new Request('https://openchurch.workers.dev/'), mockEnv);
+    expect(homeRes.status).toBe(200);
+    const homeHtml = await homeRes.text();
+    expect(homeHtml).toContain('485,987');
+    expect(homeHtml).toContain('222 Countries');
+    expect(homeHtml).toContain('id="find-your-church"');
+    expect(homeHtml).toContain('Find Your Church &amp; Get Your Free Website');
+    expect(homeHtml).toContain('Type your church name or town…');
+    expect(homeHtml).toContain('/data/leads/index.json');
+    expect(homeHtml).toContain('-top.json');
+    expect(homeHtml).toContain('Get Free Website →');
+    expect(homeHtml).toContain('create free website');
+    expect(homeHtml).not.toContain('fonts.googleapis.com');
+    expect(homeHtml).not.toContain('fonts.gstatic.com');
+
+    // HEAD checks return 200 with empty body
+    const headHome = await worker.fetch(
+      new Request('https://openchurch.workers.dev/', { method: 'HEAD' }),
+      mockEnv
+    );
+    expect(headHome.status).toBe(200);
+    expect(await headHome.text()).toBe('');
+
+    const headChurch = await worker.fetch(
+      new Request(`https://openchurch.workers.dev/c/${demoChurch.slug}`, { method: 'HEAD' }),
+      mockEnv
+    );
+    expect(headChurch.status).toBe(200);
+    expect(await headChurch.text()).toBe('');
+  });
+
+  it('pre-fills GET /new across safe worldwide countries without hardcoded 9:00 AM and excludes Tier-1 restricted countries', async () => {
+    const mockEnv = {
+      DB: {},
+      PATERNOSTER_URL: 'https://paternoster.nicolaimoelgaard.workers.dev'
+    } as unknown as Env;
+
+    const claimRes = await worker.fetch(
+      new Request(
+        'https://openchurch.workers.dev/new?name=Vor+Frue+Kirke&city=Aarhus&country=Denmark&area=Frue+Kirkeplads+3&denomination=Lutheran'
+      ),
+      mockEnv
+    );
+    expect(claimRes.status).toBe(200);
+    const html = await claimRes.text();
+
+    // Pre-filled inputs + green confirmation banner
+    expect(html).toContain('value="Vor Frue Kirke"');
+    expect(html).toContain('value="Aarhus"');
+    expect(html).toContain('value="Frue Kirkeplads 3"');
+    expect(html).toContain('value="Lutheran"');
+    expect(html).toContain('<option value="Denmark" data-a2="DK" selected>Denmark</option>');
+    expect(html).toContain(
+      'Ready for <strong>Vor Frue Kirke</strong> in <strong>Aarhus, Denmark</strong>'
+    );
+
+    // Compact 485,987-church auto-fill finder bar at top of /new
+    expect(html).toContain('id="claim-finder"');
+    expect(html).toContain('485,987');
+    expect(html).toContain('/data/leads/index.json');
+
+    // Safe worldwide countries included; Tier-1 restricted countries excluded
+    for (const safe of [
+      'Brazil',
+      'Denmark',
+      'India',
+      'Kenya',
+      'Mexico',
+      'Philippines',
+      'Romania',
+      'Ukraine',
+      'United States'
+    ]) {
+      expect(html).toContain(`value="${safe}"`);
+    }
+    for (const tier1 of ['North Korea', 'Yemen', 'Somalia', 'Afghanistan', 'Iran']) {
+      expect(html).not.toContain(`value="${tier1}"`);
+    }
+
+    // No hardcoded 9:00 AM value in #f-time
+    expect(html).not.toContain('value="9:00 AM"');
+    expect(html).toContain('placeholder="e.g. 9:30 AM (optional — add anytime)"');
+  });
+
+  it('applies getCountryDefaults (Denmark -> DKK/MobilePay/Velkommen, Brazil -> BRL/PIX/Seja bem-vindo) and optional sunday_time on POST /api/claim', async () => {
+    const inserted: Array<unknown[]> = [];
+    const mockDb = {
+      prepare(sql: string) {
+        const exec = (args: unknown[]) => ({
+          async first<T>() {
+            if (sql.includes('MAX(short_code)')) return { max_code: inserted.length + 10 } as T;
+            if (sql.includes('FROM churches WHERE slug = ?')) return null;
+            return null;
+          },
+          async run() {
+            if (sql.includes('INSERT INTO churches')) {
+              inserted.push(args);
+            }
+            return { success: true };
+          }
+        });
+        return {
+          ...exec([]),
+          bind(...args: unknown[]) {
+            return exec(args);
+          }
+        };
+      }
+    };
+    const mockEnv = {
+      DB: mockDb,
+      PATERNOSTER_URL: 'https://paternoster.nicolaimoelgaard.workers.dev'
+    } as unknown as Env;
+
+    // 1) Danish church without sunday_time -> DKK, MobilePay, Velkommen, services_json = '[]'
+    const dkRes = await worker.fetch(
+      new Request('https://openchurch.workers.dev/api/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '203.0.113.10' },
+        body: JSON.stringify({
+          name: 'Vor Frue Kirke',
+          city: 'Aarhus',
+          country: 'Denmark',
+          area: 'Frue Kirkeplads 3'
+        })
+      }),
+      mockEnv
+    );
+    expect(dkRes.status).toBe(201);
+    const dkJson = (await dkRes.json()) as Record<string, unknown>;
+    expect(dkJson.ok).toBe(true);
+    expect(dkJson.slug).toBe('vor-frue-kirke-aarhus');
+    expect(dkJson.currency_code).toBe('DKK');
+    expect(dkJson.mobile_money_label).toBe('MobilePay');
+    expect(dkJson.local_greeting).toBe('Velkommen');
+    // Bind indices: 11 = services_json, 12 = currency_code, 13 = mobile_money_label, 14 = local_greeting
+    expect(inserted[0][11]).toBe('[]');
+    expect(inserted[0][12]).toBe('DKK');
+    expect(inserted[0][13]).toBe('MobilePay');
+    expect(inserted[0][14]).toBe('Velkommen');
+
+    // 2) Brazilian church with explicit sunday_time -> BRL, PIX, Seja bem-vindo, populated services_json
+    const brRes = await worker.fetch(
+      new Request('https://openchurch.workers.dev/api/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '203.0.113.11' },
+        body: JSON.stringify({
+          name: 'Igreja Batista da Graça',
+          city: 'São Paulo',
+          country: 'Brazil',
+          sunday_time: '10:00 AM'
+        })
+      }),
+      mockEnv
+    );
+    expect(brRes.status).toBe(201);
+    const brJson = (await brRes.json()) as Record<string, unknown>;
+    expect(brJson.slug).toBe('igreja-batista-da-graca-sao-paulo');
+    expect(brJson.currency_code).toBe('BRL');
+    expect(brJson.mobile_money_label).toBe('PIX');
+    expect(brJson.local_greeting).toBe('Seja bem-vindo');
+    expect(inserted[1][11]).toBe(JSON.stringify([{ day: 'Sunday Service', time: '10:00 AM' }]));
+    expect(inserted[1][12]).toBe('BRL');
+    expect(inserted[1][13]).toBe('PIX');
+    expect(inserted[1][14]).toBe('Seja bem-vindo');
+
+    // 3) Tier-1 restricted country rejected for congregation safety
+    const kpRes = await worker.fetch(
+      new Request('https://openchurch.workers.dev/api/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '203.0.113.12' },
+        body: JSON.stringify({
+          name: 'Test Fellowship',
+          city: 'Pyongyang',
+          country: 'North Korea'
+        })
+      }),
+      mockEnv
+    );
+    expect(kpRes.status).toBe(400);
+  });
+});
+

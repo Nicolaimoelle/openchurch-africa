@@ -163,30 +163,30 @@ export function renderOurFatherModernSection(
         }</li>`
     )
     .join('');
-  return `<section id="our-father" class="sec-w of-band" aria-labelledby="of-title">
-    <div class="w of-grid">
-      <div class="of-intro" data-r>
+  return `<section id="our-father" class="sec-w ofb" aria-labelledby="of-title">
+    <div class="w ofg">
+      <div class="ofi" data-r>
         <span class="ey">${escapeHtml(t(loc, 'ourFather.eyebrow', undefined, opts))}</span>
         <h2 id="of-title">${escapeHtml(t(loc, 'ourFather.title', undefined, opts))}</h2>
-        <p class="of-lead">${escapeHtml(t(loc, 'ourFather.lead', { church: church.name }, opts))}</p>
-        <p class="of-lang">${languageNoteHtml(content, church.country, loc, opts)}</p>
+        <p class="ofl">${escapeHtml(t(loc, 'ourFather.lead', { church: church.name }, opts))}</p>
+        <p class="ofn">${languageNoteHtml(content, church.country, loc, opts)}</p>
         ${
           content.isEnglish
             ? ''
-            : `<label class="of-toggle"><input type="checkbox" id="of-show-en"> ${escapeHtml(t(loc, 'ourFather.toggleEnglish', undefined, opts))}</label>`
+            : `<label class="oft"><input type="checkbox" id="of-en"> ${escapeHtml(t(loc, 'ourFather.toggleEnglish', undefined, opts))}</label>`
         }
       </div>
-      <div class="pnl of-card" data-r>
-        <ol class="of-lines" lang="${escapeHtml(prayer.lang)}"${dirAttr}>${linesHtml}</ol>
-        ${prayer.review === 'reviewed' ? '' : `<p class="of-review">${escapeHtml(t(loc, 'ourFather.reviewNote', undefined, opts))}</p>`}
-        <div id="of-thanks" class="ok-banner" role="status"${state.justPrayed ? ' style="display:block"' : ''}>${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }, opts))}</div>
-        <form id="of-form" class="of-actions" method="POST" action="/c/${escapeHtml(church.slug)}/our-father${escapeHtml(langQuery)}">
+      <div class="pnl ofc" data-r>
+        <ol class="ofo" lang="${escapeHtml(prayer.lang)}"${dirAttr}>${linesHtml}</ol>
+        ${prayer.review === 'reviewed' ? '' : `<p class="ofr">${escapeHtml(t(loc, 'ourFather.reviewNote', undefined, opts))}</p>`}
+        <div id="of-ok" class="okb" role="status"${state.justPrayed ? ' style="display:block"' : ''}>${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }, opts))}</div>
+        <form id="of-f" class="ofa" method="POST" action="/c/${escapeHtml(church.slug)}/our-father${escapeHtml(langQuery)}">
           <button class="btn bgd">${escapeHtml(t(loc, 'ourFather.amenBtn', undefined, opts))}</button>
-          <span id="of-count" class="of-count" aria-live="polite">${escapeHtml(formatPrayedCount(state.total, loc, opts))}</span>
+          <span id="of-c" class="ofk" aria-live="polite">${escapeHtml(formatPrayedCount(state.total, loc, opts))}</span>
         </form>
         ${
           globeHref
-            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLink', undefined, opts))}</a>`
+            ? `<a class="tl ofw" href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLink', undefined, opts))}</a>`
             : ''
         }
       </div>
@@ -221,41 +221,26 @@ ${globeHref ? `<p><a href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFat
 
 /** Styles for the smartphone section; uses the template's own CSS variables. */
 export const OUR_FATHER_CSS = `
-.of-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
-@media(min-width:861px){.of-intro{position:sticky;top:104px}}
-.of-band h2{margin:0 0 12px;font-size:clamp(30px,3.6vw,44px);line-height:1.08}
-.of-band .ey{color:var(--ac)}
-.of-lead{margin:0 0 14px;font-size:15px;color:var(--is)}
-.of-lang{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--is)}
-.of-toggle{gap:8px;color:var(--is);cursor:pointer;min-height:44px}
-.of-toggle input{width:18px;height:18px;accent-color:var(--ac)}
-.of-card{position:relative;padding:28px 28px 28px 31px}
-.of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gd)}
-.of-lines{margin:0 0 16px;gap:8px}
-.of-lines span{display:block;font-family:var(--fd);font-size:clamp(20px,2.2vw,24px);line-height:1.35}
-.of-lines em{display:none;margin-top:2px;font-style:normal;font-size:13px;line-height:1.5;color:var(--mu)}
-.of-band.show-en .of-lines em{display:block}
-.of-review{margin:0 0 14px;font-size:12.5px;font-style:italic;color:var(--mu)}
-.of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0}
-.of-globe{min-height:44px;margin-top:4px}
-.of-count{font-weight:600;color:var(--is)}
-.of-band .ok-banner{margin:0 0 12px}
-@media(max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px 22px 22px 25px}}
+.ofg{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
+@media(min-width:981px){.ofi{position:sticky;top:104px}}
+.ofl{font-size:15px}
+.oft{gap:8px;cursor:pointer}
+.oft input{width:18px;height:18px;accent-color:var(--a)}
+.ofc{position:relative;padding:28px 28px 28px 31px}
+.ofc::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--g)}
+.ofo{gap:8px}
+.ofo span{font-size:clamp(20px,2.2vw,24px);line-height:1.35}
+.ofo em{display:none;margin-top:2px;font-style:normal;line-height:1.5}
+.ofb.on .ofo em{display:block}
+.ofr{font-style:italic}
+.ofa{gap:12px 16px;margin:4px 0}
+.ofw{margin-top:4px}
 `;
 
 /** Tiny progressive enhancement: Amen without a page reload, and the English toggle. */
 export const OUR_FATHER_SCRIPT = `
 (()=>{
-  const q=s=>document.getElementById(s),band=q('our-father');if(!band)return;
-  const t=q('of-show-en');if(t)t.onchange=()=>band.classList.toggle('show-en',t.checked);
-  const f=q('of-form');if(!f||!window.fetch)return;
-  f.onsubmit=e=>{
-    e.preventDefault();const b=f.querySelector('button');if(b)b.disabled=true;
-    fetch(f.action,{method:'POST',headers:{Accept:'application/json'}}).then(r=>r.json()).then(d=>{
-      if(!d||!d.ok){f.submit();return;}
-      const c=q('of-count');if(c)c.textContent=d.label;
-      const ok=q('of-thanks');if(ok)ok.style.display='block';
-    }).catch(()=>f.submit()).finally(()=>{if(b)b.disabled=false;});
-  };
+  const q=s=>document.getElementById(s),b=q('our-father');if(!b)return;
+  const t=q('of-en');if(t)t.onchange=()=>b.classList.toggle('on',t.checked);
 })();
 `;

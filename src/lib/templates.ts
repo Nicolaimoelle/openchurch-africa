@@ -26,6 +26,7 @@ import { formatGivingAmount, resolveChurchGiving } from './giving';
 import { compactHtml, minifyCss } from './minify';
 import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
 import { parseFirstVisitConfig } from './playbrand-signature';
+import { listSafeWorldwideCountries } from './lead-import';
 import { isProtectedLocationHidden } from './safety';
 
 export { buildStandaloneChurchHtml, renderChurchModernHtml } from './modern-template';
@@ -41,8 +42,9 @@ p,ul{margin:4px 0}
 ul{padding-left:18px}
 input{width:95%}
 .in{display:inline}
-.box{border:1px solid #000;background:#fff8dc;padding:6px;margin:6px 0}
-.btn{padding:3px 7px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700}
+.box,.btn{border:1px solid #000}
+.box{background:#fff8dc;padding:6px;margin:6px 0}
+.btn{padding:3px 7px;background:#eee;color:#000;text-decoration:none;font-weight:700}
 .sm,.foot{font-size:12px}
 `);
 
@@ -388,18 +390,56 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 }
 
 /**
- * HOME DIRECTORY PAGE — Architectural Danish editorial directory of pilot churches.
+ * HOME DIRECTORY PAGE — Architectural Danish editorial worldwide home & 485,987-church self-serve finder.
  */
-export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
-  const rows = churches
+export function renderDirectoryHomeHtml(
+  churches: ChurchRecord[],
+  paternosterUrl = 'https://paternoster.nicolaimoelgaard.workers.dev'
+): string {
+  const leadsBase = (sanitizeUrl(paternosterUrl) || 'https://paternoster.nicolaimoelgaard.workers.dev').replace(
+    /\/+$/,
+    ''
+  );
+  const safeCountries = listSafeWorldwideCountries();
+  const countryOptionsHtml = [
+    `<option value="">Choose your country (222 countries)…</option>`,
+    ...safeCountries.map(
+      (c) => `<option value="${escapeHtml(c.country)}" data-a2="${escapeHtml(c.a2)}">${escapeHtml(c.country)}</option>`
+    )
+  ].join('');
+
+  const quickCountries: Array<{ label: string; country: string; a2: string }> = [
+    { label: 'Kenya', country: 'Kenya', a2: 'KE' },
+    { label: 'Brazil', country: 'Brazil', a2: 'BR' },
+    { label: 'United States', country: 'United States', a2: 'US' },
+    { label: 'Philippines', country: 'Philippines', a2: 'PH' },
+    { label: 'Mexico', country: 'Mexico', a2: 'MX' },
+    { label: 'India', country: 'India', a2: 'IN' },
+    { label: 'Ukraine', country: 'Ukraine', a2: 'UA' },
+    { label: 'Romania', country: 'Romania', a2: 'RO' },
+    { label: 'Denmark', country: 'Denmark', a2: 'DK' },
+    { label: 'Nigeria', country: 'Nigeria', a2: 'NG' },
+    { label: 'South Africa', country: 'South Africa', a2: 'ZA' },
+    { label: 'Ghana', country: 'Ghana', a2: 'GH' }
+  ];
+  const quickChipsHtml = quickCountries
     .map(
-      (c, i) => `
+      (q) =>
+        `<button type="button" class="q-chip" data-country="${escapeHtml(q.country)}" data-a2="${escapeHtml(q.a2)}">${escapeHtml(q.label)}</button>`
+    )
+    .join('');
+
+  const rows = churches
+    .map((c, i) => {
+      const hideLoc = isProtectedLocationHidden(c);
+      const metaLoc = hideLoc ? `${c.city}, ${c.country}` : c.area || `${c.city}, ${c.country}`;
+      return `
       <article class="card">
         <div class="row-top">
           <div>
-            <span class="card-num">0${i + 1} &middot; ${escapeHtml(c.template)}</span>
+            <span class="card-num">${String(i + 1).padStart(2, '0')} &middot; ${escapeHtml(c.template)}</span>
             <h3>${escapeHtml(c.name)}</h3>
-            <div class="meta">${escapeHtml(c.area || `${c.city}, ${c.country}`)}${c.short_code > 0 ? ` &middot; Short URL <strong>/${c.short_code}</strong>` : ''}</div>
+            <div class="meta">${escapeHtml(metaLoc)}${c.short_code > 0 ? ` &middot; Short URL <strong>/${c.short_code}</strong>` : ''}</div>
           </div>
           <span class="pill ${c.status === 'live' ? 'pill-live' : ''}">${c.status === 'live' ? 'LIVE' : 'DRAFT'}</span>
         </div>
@@ -410,8 +450,8 @@ export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
           <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/poster">A4 Poster</a>
           <a class="btn-sm btn-accent" href="/manage/${escapeHtml(c.slug)}">Pastor Studio</a>
         </div>
-      </article>`
-    )
+      </article>`;
+    })
     .join('');
 
   return `<!DOCTYPE html>
@@ -419,28 +459,51 @@ export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenChurch Africa — Free Church Websites for Africa</title>
+<title>OpenChurch — Free Websites for Every Church Without One (485,987 Churches Across 222 Countries)</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:${SANS_FONT};background:#fbfaf7;color:#171513;line-height:1.6}
 .container{width:min(1160px,calc(100% - 40px));margin:0 auto}
-.site-header{background:rgba(251,250,247,.9);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,21,19,.09);position:sticky;top:0;z-index:20}
-.header-inner{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.site-header{background:rgba(251,250,247,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,21,19,.09);position:sticky;top:0;z-index:20}
+.header-inner{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0}
 .brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:#171513}
 .brand-bar{width:3px;height:30px;border-radius:3px;background:linear-gradient(180deg,#b5893e,#8c4427)}
 .brand-title{font-family:${DISPLAY_FONT};font-size:24px;font-weight:600;letter-spacing:-.01em}
-.hero{padding:64px 0 56px;border-bottom:1px solid rgba(23,21,19,.09)}
+.hero{padding:56px 0 44px;border-bottom:1px solid rgba(23,21,19,.09)}
 .eyebrow{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7a5415;margin-bottom:14px}
 .eyebrow::before{content:'';width:26px;height:1px;background:#b5893e}
-.hero h1{margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:clamp(38px,5vw,58px);font-weight:600;line-height:1.05;letter-spacing:-.02em;max-width:780px}
+.hero h1{margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:clamp(34px,4.8vw,54px);font-weight:600;line-height:1.08;letter-spacing:-.02em;max-width:900px}
 .hero h1 em{font-style:italic;color:#8c4427;font-weight:500}
-.hero p{margin:0 0 28px;color:#49433d;font-size:16.5px;max-width:680px;line-height:1.7}
-.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.hero p{margin:0 0 26px;color:#49433d;font-size:16.5px;max-width:740px;line-height:1.7}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;transition:transform .2s}
 .btn:hover{transform:translateY(-1px)}
 .btn-primary{background:#8c4427;color:#fff}
 .btn-outline{background:#fff;color:#171513;border:1px solid rgba(23,21,19,.18)}
-.section{padding:56px 0 80px;background:#f4efe6}
+.finder-sec{padding:40px 0 48px;background:linear-gradient(180deg,#f7f2e8 0%,#efe8da 100%);border-bottom:1px solid rgba(23,21,19,.09)}
+.finder-box{background:#fff;border:1px solid rgba(23,21,19,.12);border-top:4px solid #8c4427;border-radius:22px;padding:28px;box-shadow:0 16px 40px rgba(23,21,19,.06)}
+.finder-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.finder-top h2{margin:4px 0 0;font-family:${DISPLAY_FONT};font-size:clamp(26px,3.2vw,34px);font-weight:600;line-height:1.15}
+.finder-badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7a5415}
+.finder-unlisted{font-size:13.5px;font-weight:700;color:#8c4427;text-decoration:none}
+.finder-unlisted:hover{text-decoration:underline}
+.q-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.q-chip{padding:6px 12px;border-radius:999px;border:1px solid #dfd7c8;background:#fbfaf7;color:#292524;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.q-chip:hover,.q-chip.active{background:#171513;color:#fff;border-color:#171513}
+.finder-inputs{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:12px}
+.finder-inputs select,.finder-inputs input{width:100%;padding:13px 15px;border:1px solid #cdc6b8;border-radius:13px;font:inherit;font-size:15px;background:#fff;color:#171513}
+.finder-inputs select:focus,.finder-inputs input:focus{outline:2px solid #8c4427;border-color:#8c4427}
+.finder-hint{margin:12px 0 0;font-size:13.5px;color:#57534e}
+.lead-rows{margin:14px 0 0;padding:0;list-style:none;border:1px solid #e6dfd2;border-radius:15px;overflow:hidden;display:none}
+.lead-rows li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 16px;border-bottom:1px solid #f0ebe1;background:#fff}
+.lead-rows li:last-child{border-bottom:0}
+.lead-rows li:hover{background:#fcfaf5}
+.lead-name{display:block;font-weight:700;font-size:15px;color:#171513}
+.lead-sub{display:block;font-size:13px;color:#655e57}
+.lead-cta{flex-shrink:0;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:#8c4427;color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.lead-cta:hover{background:#72351d}
+.finder-foot{margin-top:16px;padding-top:14px;border-top:1px solid #efe9dd;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:13.5px;color:#57534e}
+.section{padding:52px 0 80px;background:#f4efe6}
 .sec-label{font-size:11.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#655e57;margin:0 0 22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
 .card{background:#fff;border:1px solid rgba(23,21,19,.09);border-top:3px solid #b5893e;border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 28px rgba(15,15,15,.04)}
@@ -454,7 +517,7 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
 .btn-sm{font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:999px;text-decoration:none;border:1px solid rgba(23,21,19,.16);color:#171513;background:#fff}
 .btn-dark{background:#171513;color:#fff;border-color:#171513}
 .btn-accent{background:#8c4427;color:#fff;border-color:#8c4427}
-@media(max-width:640px){.container{width:calc(100% - 28px)}.grid{grid-template-columns:1fr}}
+@media(max-width:680px){.container{width:calc(100% - 28px)}.grid,.finder-inputs{grid-template-columns:1fr}.finder-box{padding:20px 16px}.lead-rows li{flex-direction:column;align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -462,31 +525,194 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
   <div class="container header-inner">
     <a class="brand" href="/">
       <span class="brand-bar" aria-hidden="true"></span>
-      <span class="brand-title">OpenChurch Africa</span>
+      <span class="brand-title">OpenChurch</span>
     </a>
     <div class="hero-actions">
-      <a class="btn btn-outline" href="/admin" style="padding:9px 16px;font-size:13px">Give-Away CRM</a>
+      <a class="btn btn-outline" href="#find-your-church" style="padding:9px 16px;font-size:13px">Find Your Church</a>
+      <a class="btn btn-outline" href="${escapeHtml(leadsBase)}/" style="padding:9px 16px;font-size:13px">Worldwide Prayer Globe</a>
       <a class="btn btn-primary" href="/new" style="padding:9px 18px;font-size:13px">Claim Free Website</a>
     </div>
   </div>
 </header>
 <section class="hero">
   <div class="container">
-    <div class="eyebrow">100% Free Community Craft &middot; Zero Ads</div>
-    <h1>Architectural websites for <em>every church</em> across Africa.</h1>
-    <p>Fast, dignified, world-class websites for English-speaking churches that do not have one yet. Every site works beautifully on modern smartphones and old Nokias (~4 KB), includes a Monthly Village Noticeboard, a dark obsidian Prayer Candle Sanctuary, 5-star Google Review engine, and a phone-first Pastor Voice &amp; Photo Studio.</p>
+    <div class="eyebrow">100% Free Community Craft &middot; Zero Ads &middot; 12 UI Languages</div>
+    <h1>Free Websites for <em>Every Church</em> Without One &mdash; 485,987 Churches Across 222 Countries.</h1>
+    <p>Fast, dignified websites for churches worldwide that do not have one yet. Every church site loads under 45 KB on smartphones and 4 KB on old Nokia phones, includes the Our Father prayer in 82 languages, regional mobile-money &amp; QR giving, Live Service Status Pulse, a 3-Tap Visitor Advisor, Monthly Noticeboard, Prayer Candle Sanctuary, and a 1-tap Pastor Studio.</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="/new">Claim a Free Church Website (2 Mins)</a>
-      <a class="btn btn-outline" href="/admin">Open Give-Away Admin CRM</a>
+      <a class="btn btn-primary" href="#find-your-church">Find Your Church (485,987 Listed)</a>
+      <a class="btn btn-outline" href="/new">Create Free Website Now (2 Mins)</a>
+      <a class="btn btn-outline" href="/admin">Give-Away Admin CRM</a>
+    </div>
+  </div>
+</section>
+<section class="finder-sec" id="find-your-church" aria-labelledby="finder-heading">
+  <div class="container">
+    <div class="finder-box">
+      <div class="finder-top">
+        <div>
+          <span class="finder-badge"><span id="dir-total">485,987</span> Churches Without Websites &middot; 222 Countries</span>
+          <h2 id="finder-heading">Find Your Church &amp; Get Your Free Website</h2>
+        </div>
+        <a class="finder-unlisted" id="dir-unlisted-top" href="/new">My church isn&rsquo;t listed &mdash; create free website &rarr;</a>
+      </div>
+      <div class="q-chips" aria-label="Quick country selection">${quickChipsHtml}</div>
+      <div class="finder-inputs">
+        <select id="dir-country" aria-label="Select your country">${countryOptionsHtml}</select>
+        <input id="dir-q" type="search" placeholder="Type your church name or town…" aria-label="Type your church name or town">
+      </div>
+      <p class="finder-hint" id="dir-status">Choose your country above (or tap a country chip) and type your church name or town to claim your free website in 1 tap.</p>
+      <ul class="lead-rows" id="dir-results"></ul>
+      <div class="finder-foot">
+        <span>Don&rsquo;t see your congregation yet? Any church without a website can create one in 2 minutes.</span>
+        <a class="finder-unlisted" id="dir-unlisted-bottom" href="/new">My church isn&rsquo;t listed &mdash; create free website &rarr;</a>
+      </div>
     </div>
   </div>
 </section>
 <section class="section">
   <div class="container">
-    <h2 class="sec-label">Pilot Churches &middot; Nakuru, Kenya (${churches.length})</h2>
+    <h2 class="sec-label">Live &amp; Pilot Church Websites (${churches.length})</h2>
     <div class="grid">${rows}</div>
   </div>
 </section>
+<script>
+(function(){
+  var leadsBase=${JSON.stringify(leadsBase)};
+  var sel=document.getElementById('dir-country'),qIn=document.getElementById('dir-q'),
+    list=document.getElementById('dir-results'),st=document.getElementById('dir-status'),
+    totalEl=document.getElementById('dir-total'),
+    unlistedTop=document.getElementById('dir-unlisted-top'),
+    unlistedBot=document.getElementById('dir-unlisted-bottom'),
+    chips=document.querySelectorAll('.q-chip');
+  var counts={},shards={},fullLoaded={};
+
+  function norm(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();}
+
+  function updateUnlistedLinks(){
+    var href=sel.value?('/new?country='+encodeURIComponent(sel.value)+'#claim-card'):'/new';
+    unlistedTop.href=href;unlistedBot.href=href;
+    chips.forEach(function(c){c.classList.toggle('active',c.getAttribute('data-country')===sel.value);});
+  }
+
+  function buildClaimHref(name,town,country,street){
+    var p=new URLSearchParams();
+    if(name)p.set('name',name);
+    if(town)p.set('city',town);
+    if(country)p.set('country',country);
+    if(street)p.set('area',street);
+    return '/new?'+p.toString()+'#claim-card';
+  }
+
+  function getSelectedA2(){
+    var o=sel.options[sel.selectedIndex];
+    return o?(o.getAttribute('data-a2')||''):'';
+  }
+
+  function loadShard(a2,wantFull,cb){
+    if(!a2)return;
+    if(shards[a2]&&(!wantFull||fullLoaded[a2])){cb(shards[a2]);return;}
+    var useTop=!wantFull&&counts[a2]>5000;
+    var primary=leadsBase+'/data/leads/'+a2+(useTop?'-top.json':'.json');
+    var fallback=leadsBase+'/data/leads/'+a2+(useTop?'.json':'-top.json');
+    st.textContent='Loading churches without websites in '+sel.value+'…';st.style.display='block';
+    fetch(primary).then(function(r){return r.ok?r.json():fetch(fallback).then(function(r2){if(!r2.ok)throw 0;fullLoaded[a2]=true;return r2.json();});})
+      .then(function(rows){
+        shards[a2]=Array.isArray(rows)?rows:[];
+        if(!useTop)fullLoaded[a2]=true;
+        cb(shards[a2]);
+      })
+      .catch(function(){
+        list.style.display='none';
+        st.textContent='Tap "My church isn’t listed — create free website →" to create your free website in '+sel.value+'.';
+        st.style.display='block';
+      });
+  }
+
+  function render(){
+    updateUnlistedLinks();
+    var a2=getSelectedA2(),country=sel.value,q=norm(qIn.value.trim());
+    list.innerHTML='';
+    if(!a2){
+      list.style.display='none';
+      st.textContent='Choose your country above (or tap a country chip) and type your church name or town to claim your free website in 1 tap.';
+      st.style.display='block';
+      return;
+    }
+    loadShard(a2,false,function(rows){
+      var hits=[];
+      for(var i=0;i<rows.length&&hits.length<25;i++){
+        var r=rows[i],nm=Array.isArray(r)?r[0]:(r.name||''),tw=Array.isArray(r)?r[1]:(r.city||r.town||''),sr=Array.isArray(r)?r[2]:(r.area||r.street||'');
+        if(!q||norm(nm+' '+tw+' '+sr).indexOf(q)!==-1)hits.push([nm||'',tw||'',sr||'']);
+      }
+      if(q.length>=3&&hits.length<5&&!fullLoaded[a2]&&counts[a2]>5000){
+        loadShard(a2,true,function(){render();});
+        return;
+      }
+      if(!hits.length){
+        list.style.display='none';
+        st.textContent='No exact match for "'+qIn.value.trim()+'" in '+country+' — tap "My church isn’t listed — create free website →" to create yours right now!';
+        st.style.display='block';
+        return;
+      }
+      var cTotal=counts[a2]?Number(counts[a2]).toLocaleString('en-US'):rows.length.toLocaleString('en-US');
+      st.textContent='Showing '+hits.length+' of '+cTotal+' churches without websites in '+country+(q?' matching "'+qIn.value.trim()+'"':'')+':';
+      st.style.display='block';
+      hits.forEach(function(h){
+        var li=document.createElement('li'),left=document.createElement('div'),nmEl=document.createElement('span'),subEl=document.createElement('span'),cta=document.createElement('a');
+        nmEl.className='lead-name';nmEl.textContent=h[0];
+        subEl.className='lead-sub';subEl.textContent=[h[1],h[2]].filter(Boolean).join(' · ')||country;
+        left.append(nmEl,subEl);
+        cta.className='lead-cta';cta.href=buildClaimHref(h[0],h[1],country,h[2]);cta.textContent='Get Free Website →';
+        li.append(left,cta);list.append(li);
+      });
+      list.style.display='block';
+    });
+  }
+
+  fetch(leadsBase+'/data/leads/index.json').then(function(r){return r.ok?r.json():null;}).then(function(idx){
+    if(!idx||!idx.countries)return;
+    counts=idx.countries||{};
+    if(idx.total)totalEl.textContent=Number(idx.total).toLocaleString('en-US');
+    for(var i=0;i<sel.options.length;i++){
+      var o=sel.options[i],a2=o.getAttribute('data-a2');
+      if(a2&&counts[a2])o.textContent=o.value+' ('+Number(counts[a2]).toLocaleString('en-US')+')';
+    }
+    chips.forEach(function(c){
+      var a2=c.getAttribute('data-a2');
+      if(a2&&counts[a2])c.textContent=c.getAttribute('data-country')+' ('+Number(counts[a2]).toLocaleString('en-US')+')';
+    });
+    if(sel.value)render();
+  }).catch(function(){});
+
+  sel.addEventListener('change',render);
+  qIn.addEventListener('input',function(){
+    if(!sel.value&&qIn.value.trim()){sel.value='Kenya';}
+    render();
+  });
+  chips.forEach(function(c){
+    c.addEventListener('click',function(){
+      sel.value=c.getAttribute('data-country')||'';
+      render();
+      qIn.focus();
+    });
+  });
+
+  try{
+    var sp=new URLSearchParams(window.location.search);
+    var qc=sp.get('country'),qq=sp.get('q');
+    if(qq)qIn.value=qq;
+    if(qc){
+      var v=qc.trim().toLowerCase();
+      for(var i=0;i<sel.options.length;i++){
+        var o=sel.options[i];
+        if(o.value.toLowerCase()===v||(o.getAttribute('data-a2')||'').toLowerCase()===v){sel.value=o.value;break;}
+      }
+      render();
+    }
+  }catch(_){}
+})();
+</script>
 </body>
 </html>`;
 }

@@ -1,7 +1,9 @@
 import type { TemplateId } from '../types';
 import shared from '../data/our-father.json';
+import { getRegionalGivingDefault } from './giving';
 import { countryToAlpha2, getOurFather } from './our-father';
 import {
+  EXTREME_RESTRICTED_COUNTRIES,
   getPersecutionTier,
   resolveSafeImportStatus,
   shouldSkipRestrictedImport,
@@ -297,6 +299,33 @@ export function normalizeCountryInfo(rawCountry: string): { alpha2?: string; cou
   return { alpha2: a2, country: canonical };
 }
 
+export interface SafeWorldwideCountry {
+  a2: string;
+  country: string;
+}
+
+let SAFE_WORLDWIDE_CACHE: readonly SafeWorldwideCountry[] | null = null;
+
+/**
+ * Returns all safe worldwide countries from `src/data/our-father.json`
+ * (excluding Tier-1 extreme persecution-risk countries), sorted alphabetically by canonical English name.
+ */
+export function listSafeWorldwideCountries(): readonly SafeWorldwideCountry[] {
+  if (SAFE_WORLDWIDE_CACHE) return SAFE_WORLDWIDE_CACHE;
+  const seen = new Set<string>();
+  const out: SafeWorldwideCountry[] = [];
+  for (const entry of SHARED_COUNTRIES) {
+    const a2 = String(entry.a2 || '').toUpperCase();
+    if (!a2 || seen.has(a2) || EXTREME_RESTRICTED_COUNTRIES.has(a2)) continue;
+    seen.add(a2);
+    const country = CANONICAL_COUNTRY_OVERRIDES[a2] || entry.name;
+    out.push({ a2, country });
+  }
+  out.sort((a, b) => a.country.localeCompare(b.country, 'en'));
+  SAFE_WORLDWIDE_CACHE = out;
+  return out;
+}
+
 export function getCountryDefaults(countryOrAlpha2: string): CountryDefaults {
   const { alpha2, country } = normalizeCountryInfo(countryOrAlpha2);
   if (alpha2 && COUNTRY_DEFAULTS_BY_A2[alpha2]) {
@@ -304,9 +333,10 @@ export function getCountryDefaults(countryOrAlpha2: string): CountryDefaults {
   }
   const ofContent = getOurFather(alpha2 || country);
   const greeting = GREETING_BY_PRAYER_LANG[ofContent.prayer.id] || 'Welcome Home';
+  const regional = getRegionalGivingDefault(alpha2 || country);
   return {
-    currency_code: 'USD',
-    mobile_money_label: 'Mobile Money',
+    currency_code: regional.currencyCode || 'USD',
+    mobile_money_label: regional.methodLabel || 'Mobile Money',
     local_greeting: greeting
   };
 }

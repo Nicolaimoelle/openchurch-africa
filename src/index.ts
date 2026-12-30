@@ -40,10 +40,11 @@ import { renderMinistryLibraryHtml } from './lib/ministry-library';
 import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
 import { applyDreamPlan, generateDreamPlan, sanitizeDreamPlan } from './lib/dream-builder';
 import { buildGivingQrPayload, resolveChurchGiving } from './lib/giving';
+import { getCountryDefaults, normalizeCountryInfo, slugifyLead } from './lib/lead-import';
 import { formatPrayedCount, type OurFatherViewState } from './lib/our-father';
 import { isPreviewUrl, resolveLocaleFromUrl } from './i18n';
 import { renderQrSvg } from './lib/qr-svg';
-import { isProtectedLocationHidden, resolveSafeImportStatus } from './lib/safety';
+import { isExtremeRestrictedCountry, isProtectedLocationHidden, resolveSafeImportStatus } from './lib/safety';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
 const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
@@ -310,8 +311,7 @@ function serializeChurchForClient(church: ChurchRecord) {
   };
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+async function handleFetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const clientIp = request.headers.get('cf-connecting-ip') || 'unknown';
@@ -361,7 +361,7 @@ export default {
       }
 
       // 2. Optional Custom Domain routing
-      if (path === '/' && !url.hostname.endsWith('.workers.dev') && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      if (path === '/' && request.method === 'GET' && !url.hostname.endsWith('.workers.dev') && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
         const byDomain = await getChurchByDomain(env, url.hostname.toLowerCase());
         if (byDomain) {
           const [photos, candles, notices, ourFather] = await Promise.all([
@@ -383,7 +383,7 @@ export default {
       // 3. Home Directory
       if (path === '/' && request.method === 'GET') {
         const churches = await listChurches(env);
-        return htmlResponse(renderDirectoryHomeHtml(churches));
+        return htmlResponse(renderDirectoryHomeHtml(churches, env.PATERNOSTER_URL));
       }
 
       // 3b. Short Nokia Keypad URL Redirect (/1, /2, /3 ...) -> /c/:slug
@@ -404,7 +404,7 @@ export default {
 
       // 3c. Self-Serve Claim Page (/new + POST /api/claim)
       if (path === '/new' && request.method === 'GET') {
-        return htmlResponse(renderClaimPageHtml(url.origin));
+        return htmlResponse(renderClaimPageHtml(url.origin, url.searchParams, env.PATERNOSTER_URL));
       }
 
       if (path === '/api/claim' && request.method === 'POST') {
@@ -417,19 +417,28 @@ export default {
         }
         const name = String(body.name || '').trim().slice(0, 90);
         const city = String(body.city || '').trim().slice(0, 60);
-        const country = String(body.country || 'Kenya').trim().slice(0, 60) || 'Kenya';
+        const rawCountry = String(body.country || 'Kenya').trim().slice(0, 60) || 'Kenya';
         if (!name || !city) {
           return jsonResponse({ error: 'Church name and city are required.' }, 400);
         }
+        if (isExtremeRestrictedCountry(rawCountry)) {
+          return jsonResponse(
+            { error: 'Public self-serve listing is disabled in this region for congregation safety.' },
+            400
+          );
+        }
+        const normCountry = normalizeCountryInfo(rawCountry);
+        const country = normCountry.country || rawCountry;
+        const defaults = getCountryDefaults(country);
         const area = String(body.area || '').trim().slice(0, 120);
         const denomination = String(body.denomination || '').trim().slice(0, 60);
         const phone = String(body.phone || '').trim().slice(0, 40);
-        const sundayTime = String(body.sunday_time || '9:00 AM').trim().slice(0, 50) || '9:00 AM';
-        const localGreeting = String(body.local_greeting || '').trim().slice(0, 40);
+        const sundayTime = String(body.sunday_time || '').trim().slice(0, 50);
+        const localGreeting = String(body.local_greeting || '').trim().slice(0, 40) || defaults.local_greeting;
         const tplRaw = String(body.template || 'warm-community') as TemplateId;
         const template: TemplateId = VALID_TEMPLATES.has(tplRaw) ? tplRaw : 'warm-community';
 
-        let slug = slugifyChurch(name, city);
+        let slug = slugifyLead(`${name}-${city}`) || slugifyChurch(name, city);
         const existingSlug = await getChurch(env, slug);
         if (existingSlug) {
           slug = `${slug.slice(0, 42)}-${crypto.randomUUID().slice(0, 4)}`;
@@ -437,16 +446,8 @@ export default {
         const shortCode = await getNextShortCode(env);
         const pastorPin = generatePin();
         const magicToken = generateMagicToken();
-        const servicesJson = JSON.stringify([{ day: 'Sunday Service', time: sundayTime }]);
+        const servicesJson = sundayTime ? JSON.stringify([{ day: 'Sunday Service', time: sundayTime }]) : '[]';
         const welcomeText = `Welcome to ${name} in ${city}, ${country}. You and your family are warmly invited to worship with us.`;
-        const claimGiving = resolveChurchGiving({
-          slug,
-          name,
-          city,
-          country,
-          mpesa_paybill: '',
-          mpesa_account: ''
-        });
 
         await env.DB.prepare(
           `INSERT INTO churches (
@@ -469,8 +470,8 @@ export default {
             template,
             welcomeText,
             servicesJson,
-            claimGiving.currencyCode,
-            claimGiving.methodLabel,
+            defaults.currency_code,
+            defaults.mobile_money_label,
             localGreeting,
             pastorPin,
             magicToken,
@@ -484,7 +485,10 @@ export default {
             slug,
             short_code: shortCode,
             pastor_pin: pastorPin,
-            magic_token: magicToken
+            magic_token: magicToken,
+            currency_code: defaults.currency_code,
+            mobile_money_label: defaults.mobile_money_label,
+            local_greeting: localGreeting
           },
           201
         );
@@ -1653,5 +1657,17 @@ export default {
       console.error(JSON.stringify({ event: 'worker_error', path, message: String(err) }));
       return jsonResponse({ error: 'Internal server error' }, 500);
     }
+}
+
+export default {
+  async fetch(rawRequest: Request, env: Env): Promise<Response> {
+    const isHead = rawRequest.method === 'HEAD';
+    const request = isHead
+      ? new Request(rawRequest.url, { method: 'GET', headers: rawRequest.headers })
+      : rawRequest;
+    const res = await handleFetch(request, env);
+    return isHead
+      ? new Response(null, { status: res.status, statusText: res.statusText, headers: res.headers })
+      : res;
   }
 };
