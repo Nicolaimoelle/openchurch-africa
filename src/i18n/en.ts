@@ -32,12 +32,22 @@ export const EN_MESSAGES = {
   'share.whatsappInvite':
     'Join us at {church} in {city}! Service times, monthly notices & prayer wall: {url}',
 
-  // Utility bar & countdown
+  // Utility bar & Live Service Status Pulse
   'utility.sundayLocation': 'Sunday Worship · {city}, {country}',
   'countdown.today': 'Sunday Worship Today · Welcome!',
   'countdown.tomorrow': 'Next Sunday Worship: Tomorrow',
   'countdown.inDays.one': 'Next Sunday Worship in {n} day',
   'countdown.inDays.other': 'Next Sunday Worship in {n} days',
+  'pulse.weekdays': 'Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday',
+  'pulse.live': 'Doors Open · Worship in Progress',
+  'pulse.todayIn': 'Today · Service starts in {duration}',
+  'pulse.hm': '{h}h {m}m',
+  'pulse.h': '{h}h',
+  'pulse.m': '{m}m',
+  'pulse.tomorrowAt': 'Tomorrow · {service} at {time}',
+  'pulse.nextAt': 'Next Gathering · {day} {time}',
+  'pulse.tomorrowDay': 'Tomorrow · {day} Worship',
+  'pulse.nextDay': 'Next Gathering · {day}',
 
   // Liturgical seasons
   'season.easter.label': 'He Is Risen · Easter Celebration Season',
@@ -220,6 +230,49 @@ export const EN_MESSAGES = {
   'visit.notesPlaceholder': 'e.g. Bringing 2 children for Sunday school',
   'visit.submitBtn': 'Confirm My Visit',
 
+  // Signature Piece #3 — 20-Second 3-Tap "New Here?" Guided Visitor Advisor
+  'advisor.eyebrow': 'New Here? · 20-Second Visitor Guide',
+  'advisor.title': 'How Will You Be Joining Us?',
+  'advisor.lead': 'Choose what fits your visit for a tailored Sunday recommendation in one tap.',
+  'advisor.tab.family': 'Visiting with family & children',
+  'advisor.tab.youth': 'Youth, students & community',
+  'advisor.tab.prayer': 'Quiet prayer & first Sunday visit',
+  'advisor.recommendedPrefix': 'Recommended · {service}',
+  'advisor.family.defaultMinistry': 'Children & Family Welcome',
+  'advisor.family.summary':
+    'A warm, unhurried Sunday morning for parents, children, and elders together.',
+  'advisor.youth.defaultMinistry': 'Youth & Young Adults Fellowship',
+  'advisor.youth.summary':
+    'Connect with students, young adults, worship music, and weekday community life.',
+  'advisor.youth.defaultCommunity':
+    'Meet fellow students and young adults after worship for mentorship and midweek fellowship.',
+  'advisor.prayer.defaultMinistry': 'Sanctuary Prayer & Welcome',
+  'advisor.prayer.summary':
+    'A peaceful first visit where you can pray quietly and settle in at your own pace.',
+  'advisor.prayer.defaultQuiet':
+    'Sit anywhere you feel comfortable — quiet prayer before worship with zero pressure.',
+  'advisor.default.arrival':
+    'Arrive 15 minutes early — our ushers will greet you warmly at the door.',
+  'advisor.default.dress': 'Dress comfortably and come just as you are.',
+  'advisor.default.children':
+    'Children are warmly welcomed, with caring Sunday school during worship.',
+  'advisor.default.fellowship':
+    'Stay for warm fellowship after service to meet the Pastor and neighbours.',
+  'advisor.default.dressAndFellowship':
+    'Come comfortable and as you are, and stay for warm fellowship after service.',
+  'advisor.prefill.family': 'First visit — visiting with family & children',
+  'advisor.prefill.youth': 'First visit — youth, students & community',
+  'advisor.prefill.prayer': 'First visit — quiet prayer & first Sunday visit',
+  'advisor.wa.family':
+    'Hello {church}, we are planning our first visit with family and children.',
+  'advisor.wa.youth':
+    'Hello {church}, I would love to visit and connect with youth and community fellowship.',
+  'advisor.wa.prayer':
+    'Hello {church}, I am planning my first Sunday visit for worship and prayer.',
+  'advisor.action.calendar': 'Add This Service to Calendar',
+  'advisor.action.planVisit': 'Plan My Visit',
+  'advisor.action.whatsapp': 'Message on WhatsApp',
+
   'care.eyebrow': 'Pastoral Care & Life Events',
   'care.title': 'Private Message to the Pastor',
   'care.lead':
@@ -347,6 +400,7 @@ export const EN_MESSAGES = {
   'lite.metaStamp': 'Lite View · Updated {date}',
   'lite.thisWeek': 'THIS WEEK:',
   'lite.servicesHeading': 'SERVICE TIMES',
+  'lite.firstVisit': 'First Visit: Come as you are; doors open 15 min early.',
   'lite.findUsHeading': 'HOW TO FIND US',
   'lite.callHeading': 'CALL CHURCH',
   'lite.callBtn': 'Call {phone}',

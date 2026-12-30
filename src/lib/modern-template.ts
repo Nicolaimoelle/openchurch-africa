@@ -24,22 +24,27 @@ import {
   cleanWhatsAppHref,
   escapeHtml,
   formatLastUpdated,
-  formatServiceTime12h,
-  getCountryTimeZone,
   getCountryUtcOffsetHours,
   parseMinistries,
-  parseServiceSchedule,
   parseServices,
   sanitizeUrl
 } from './lite-detect';
 import { formatGivingAmount, resolveChurchGiving } from './giving';
-import { ICON_SPRITE, spriteIcons as icons } from './icons';
+import { renderIconSprite, spriteIcons as icons } from './icons';
 import { compactHtml, minifyCss, minifyJs } from './minify';
 import {
   OUR_FATHER_CSS,
   renderOurFatherModernSection,
   type OurFatherViewState
 } from './our-father';
+import {
+  computeServicePulse,
+  parseServiceSchedule as parsePulseSchedule,
+  PLAYBRAND_SIGNATURE_CSS,
+  renderVisitorAdvisorModernHtml,
+  resolveChurchTimeZone,
+  serializeScheduleForClient
+} from './playbrand-signature';
 import { isProtectedLocationHidden } from './safety';
 
 interface ArchitecturalPalette {
@@ -166,6 +171,7 @@ function splitHeroHeadline(name: string): string {
 
 const STATIC_MODERN_CSS = minifyCss(`
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.65 var(--fs);overflow-x:hidden}
 h1,h2,h3{margin:0;font-family:var(--fd);font-weight:600}
@@ -173,36 +179,37 @@ p,blockquote,ul,ol,figure{margin:0;padding:0}
 ul,ol{list-style:none}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .ab .ic,.pb .ic{width:13px;height:13px}
 .md .ic,.bgd .ic{width:16px;height:16px}
 .w{width:min(1160px,calc(100% - 40px));margin:0 auto}
-.b-nm,.sf1 strong,.sq,.snm,.cn,.ct,.ti p,.fb{font-family:var(--fd);font-weight:600}
+.b-nm,.sf1 strong,.sq,.snm,.ct,.ti p,.fb{font-family:var(--fd);font-weight:600}
 .bs,.ey,.gp,.fl1,.sp1,.eys,.sref,.ft,.ct span:last-child,.slb,.ml{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .bgd,.sb1,.al,.stm,.tag,.tlink,.ab,.pb,.cbtn{font-weight:700}
 .btn,.fv,.sc1,.sm,.fd>span,.ok-banner,.md a{font-weight:600}
-.b-nm,.bs,.fl1,.fv,.sf1 strong,.sf1 span,.eys,.ft,.slb,.cst strong,.cst span,.fd,.fd>span,.str,.ml{display:block}
+.b-nm,.bs,.fl1,.fv,.sf1 strong,.sf1 span,.eys,.ft,.slb,.fd,.fd>span,.str,.ml{display:block}
 .ui,.hi,.st,.sf1,.nh,.cl li,.tfoot,.phd,.mr,.ls,.fg{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.ul,.ur,.nl,.ha,.br,.al,.cst,.abr,.flk,.gqr{display:flex}
+.ul,.ur,.nl,.ha,.br,.al,.abr,.flk,.gqr{display:flex}
 .ul,.ur,.nl,.ha,.br,.al,.gqr{align-items:center}
 .ui,.ul,.ur,.br,.fg,.flk{flex-wrap:wrap}
 .bk,.btn,.ey,.sb1,.tlink,.ab,.pb,.flk a,.of-toggle,.of-globe{display:inline-flex;align-items:center}
-.hg,.hf,.shd,.sg,.svg,.cs,.bg2,.fg4,.sng,.pg,.g3,.frw,.of-grid{display:grid}
+.hg,.hf,.shd,.sg,.svg,.bg2,.fg4,.sng,.pg,.g3,.frw,.of-grid{display:grid}
 .sa,.spanel,.cl,.ps,.fst,.mb,.of-lines{display:flex;flex-direction:column}
 .snt,.nr p,.sr p,.fc p,.ps p,.pc figcaption{font-size:13.5px;color:var(--is);line-height:1.55}
 .nl a,.btn,.fv,.cl li,.tlink,.ok-banner,.ls,.ftr,.of-toggle,.of-count{font-size:13.5px}
-.nl a,.bg,.shd p,.pl,.cst span,.fd>span,.ls,.flk a{color:var(--is)}
+.nl a,.bg,.shd p,.pl,.fd>span,.ls,.flk a{color:var(--is)}
 .bs,.en,.tfoot,.pmt,.ml,.ftr{color:var(--mu)}
-.eys,.ft,.slb,.sref,.snm,.cn,.sm{color:var(--gi)}
+.eys,.ft,.slb,.sref,.snm,.sm{color:var(--gi)}
 .ey,.stm,.tag,.tlink,.pb,.nl a:hover,.flk a:hover,.bo:hover,.cbtn:hover{color:var(--ac)}
 .pnl,.spanel,.sc,.fc,.pc,.rp{background:var(--sf);box-shadow:var(--sh)}
-.pnl,.spanel,.sc,.fc,.pc,.rp,.abx,.pbx,.cst,.mr,.gqr{border:1px solid var(--ln)}
+.pnl,.spanel,.sc,.fc,.pc,.rp,.abx,.pbx,.mr,.gqr{border:1px solid var(--ln)}
 .hd,.sec,.sec-w,.nr,.sr,.ti{border-bottom:1px solid var(--ln)}
-.cs,.fsp,.ls{border-top:1px solid var(--ln)}
-.sec-w,.abx,.pbx,.cst,.pb,.pm,.mr,.gqr{background:var(--sw)}
+.fsp,.ls{border-top:1px solid var(--ln)}
+.sec-w,.abx,.pbx,.pb,.pm,.mr,.gqr{background:var(--sw)}
 .gp,.sp1,.sb1,.btn,.tag,.ab,.pb,.ptk,.pfl,.cbtn,.md,.md a{border-radius:999px}
-.abx,.pbx,.sc,.cst,.fc,.abr,.pc,.ps,.gqr{border-radius:16px}
+.abx,.pbx,.sc,.fc,.abr,.pc,.ps,.gqr{border-radius:16px}
 .cl li,.inp,.ta,.ok-banner,.mr,.lb img{border-radius:12px}
 .pnl,.spanel,.rp,.pf,.spn{border-radius:22px}
 .hr,.hg,.pf,.sa,.st,.sf1{position:relative}
@@ -213,12 +220,13 @@ button{cursor:pointer}
 .ub{background:var(--ub);color:#fffd;font-size:12px}
 .ui{padding:6px 0}
 .ul,.ur{gap:12px}
-.ld{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px #34d39938}
+.ld{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px #34d39938;flex-shrink:0}
 .ur a{display:inline-flex;align-items:center;min-height:28px;padding:2px 4px;color:#fffd}
 .ur a:hover{color:#fff}
 .sb{color:#fff;padding:10px 16px;text-align:center;font-size:13px}
 
-.hd{position:sticky;top:0;z-index:40;background:var(--hb);backdrop-filter:blur(16px)}
+.hd{position:sticky;top:0;z-index:40;background:var(--hb)}
+@media(min-width:681px){.hd{backdrop-filter:blur(12px)}}
 .hi{min-height:74px;padding:10px 0;gap:20px}
 .bk{gap:12px;min-width:0}
 .bb{width:3px;height:34px;border-radius:3px;flex-shrink:0;background:linear-gradient(180deg,var(--gd),var(--ac))}
@@ -230,6 +238,7 @@ button{cursor:pointer}
 .nl a{font-weight:500}
 .ha{gap:10px;flex-shrink:0}
 section[id],#giving{scroll-margin-top:96px}
+#notices,#ministries,#our-father,#prayer,#visit,#find-us{content-visibility:auto;contain-intrinsic-size:auto 600px}
 
 .btn{justify-content:center;gap:8px;min-height:44px;padding:11px 22px;font-family:var(--fs);border:1px solid #0000;transition:transform .2s var(--ez),background .2s}
 .btn:hover{transform:translateY(-1px)}
@@ -245,20 +254,19 @@ section[id],#giving{scroll-margin-top:96px}
 .br{gap:10px}
 .mt{margin-top:18px}
 
-.hr{padding:74px 0 82px;background:radial-gradient(880px 500px at 84% 12%,#b8834a29,#0000 64%),radial-gradient(640px 440px at 14% 88%,#b8834a1a,#0000 60%),linear-gradient(160deg,#1b1d21,#101113);color:#f5f3ef;border-bottom:1px solid #ffffff14}
-.hr::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#ffffff08 1px,#0000 1px),linear-gradient(#ffffff08 1px,#0000 1px);background-size:60px 60px}
+.hr{padding:68px 0 78px;background:radial-gradient(840px 480px at 84% 12%,#b8834a29,#0000 64%),linear-gradient(160deg,#1b1d21,#101113);color:#f5f3ef;border-bottom:1px solid #ffffff14}
 .hg{z-index:2;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:52px;align-items:center}
-.ey{gap:12px;letter-spacing:.17em;margin:0 0 16px}
+.ey{gap:12px;letter-spacing:.17em;margin:0 0 14px}
 .hr .ey,.sn .ey,.sn .eys{color:#e5b784}
 .ey::before{content:'';width:22px;height:2px;background:var(--ac)}
 .gp{margin-left:6px;padding:4px 11px;background:#f0c49724;border:1px solid #f0c49747;color:#f0c497}
 .hr h1{margin:0 0 18px;font-size:clamp(38px,4.8vw,62px);font-weight:500;line-height:1.05;letter-spacing:-.025em;color:#fff}
 .hr h1 em{font-style:italic;color:#f0c497;font-weight:400}
-.hl{margin:0 0 28px;font-size:16.5px;line-height:1.68;color:#f5f3efd6;max-width:540px}
+.hl{margin:0 0 26px;font-size:16.5px;line-height:1.68;color:#f5f3efd6;max-width:540px}
 .hr .bo{background:#ffffff12;color:#f5f3ef;border-color:#ffffff38}
 .hr .bg{color:#f5f3efe6;border-color:#ffffff38;background:#ffffff0a}
 .hr .bo:hover,.hr .bg:hover{background:#ffffff24;border-color:#f0c4978c;color:#fff}
-.hf{grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px;padding-top:24px;border-top:1px solid #fff2}
+.hf{grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;padding-top:22px;border-top:1px solid #fff2}
 .fl1{font-size:10.5px;color:#f5f3efb3;margin:0 0 4px}
 .fv{color:#f5f3ef;line-height:1.38}
 
@@ -300,11 +308,6 @@ section[id],#giving{scroll-margin-top:96px}
 .snm{font-style:italic;font-size:32px;line-height:1;margin:0 0 14px}
 .sc h3{margin:0 0 6px;font-size:25px}
 .stm{margin:0 0 12px;font-size:15px}
-.cs{grid-template-columns:repeat(3,1fr);gap:18px;margin-top:32px;padding-top:32px}
-.cst{gap:14px;padding:18px 20px}
-.cn{font-size:24px;line-height:1}
-.cst strong{font-size:14.5px;margin:0 0 3px}
-.cst span{font-size:13px;line-height:1.5}
 
 .bg2{grid-template-columns:repeat(2,1fr);gap:28px;align-items:start}
 .nr,.sr,.ti{padding:15px 0}
@@ -390,10 +393,13 @@ section[id],#giving{scroll-margin-top:96px}
 .js-r [data-r]{opacity:0;transform:translateY(16px);transition:opacity .65s var(--ez),transform .65s var(--ez)}
 .js-r [data-r].in{opacity:1;transform:none}
 
+${PLAYBRAND_SIGNATURE_CSS}
+${OUR_FATHER_CSS}
+
 @media(max-width:980px){
   .nl{display:none}
   .hg,.shd,.sg,.sng,.bg2{grid-template-columns:1fr;gap:28px}
-  .svg,.cs,.pg,.g3,.fg4{grid-template-columns:1fr 1fr}
+  .svg,.pg,.g3,.fg4{grid-template-columns:1fr 1fr}
 }
 @media(max-width:680px){
   body{padding-bottom:84px}
@@ -402,7 +408,7 @@ section[id],#giving{scroll-margin-top:96px}
   .sec,.sec-w,.sn{padding:52px 0}
   .ha .bo{display:none}
   .b-nm{font-size:20px;max-width:210px}
-  .hf,.svg,.cs,.fg4,.pg,.g3,.frw{grid-template-columns:1fr}
+  .hf,.svg,.fg4,.pg,.g3,.frw{grid-template-columns:1fr}
   .pnl,.rp,.spanel,.spn{padding:22px}
   .md{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px;background:var(--dk);backdrop-filter:blur(12px);box-shadow:0 14px 34px #0004}
   .md a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:8px 4px;color:#fff;font-size:11px}
@@ -411,43 +417,78 @@ section[id],#giving{scroll-margin-top:96px}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .js-r [data-r]{opacity:1;transform:none;transition:none}
-  .acs .fl{animation:none}
-  .btn,.pf img,.pm img{transition:none}
+  .acs .fl,.adv-in{animation:none}
+  .btn,.pf img,.pm img,.adv [role=tab]{transition:none}
 }
 @media print{
   @page{size:A4;margin:14mm}
   body,.hr,.sn,.sec,.sec-w,.hr *,.sn *{background:#fff!important;color:#000!important}
   body{padding:0!important}
-  .ub,.hd,.md,.lb,.pvw,form,.vb,.cbtn,.flk,.of-toggle,.ha,.br,.pf{display:none!important}
+  .ub,.hd,.md,.lb,.pvw,form,.vb,.cbtn,.flk,.of-toggle,.ha,.br,.pf,.adv-tabs{display:none!important}
   .hr,.sn,.sec,.sec-w{padding:12px 0!important;border-color:#ccc!important}
   .js-r [data-r]{opacity:1!important;transform:none!important}
 }
-${OUR_FATHER_CSS}
 `);
 
 const MODERN_CLIENT_SCRIPT = minifyJs(`
 (()=>{
-  const d=document,q=s=>d.getElementById(s),qa=s=>d.querySelectorAll(s),E=t=>d.createElement(t),J={Accept:'application/json'},I=JSON.parse(d.body.dataset.i||'{}');
-  d.documentElement.classList.add('js-r');
-  if('IntersectionObserver' in window){
-    const io=new IntersectionObserver(es=>es.forEach(en=>{
-      if(en.isIntersecting||en.boundingClientRect.top<innerHeight){en.target.classList.add('in');io.unobserve(en.target);}
-    }),{threshold:.01,rootMargin:'120px 0px'});
-    qa('[data-r]').forEach(el=>io.observe(el));
-  }else qa('[data-r]').forEach(el=>el.classList.add('in'));
-  const cd=q('sunday-countdown');
-  if(cd){
-    let wd=-1;
-    if(cd.dataset.iana&&window.Intl&&Intl.DateTimeFormat){
-      try{
-        const p=new Intl.DateTimeFormat('en-US',{timeZone:cd.dataset.iana,weekday:'short'}).format(new Date());
-        wd=Math.max(0,'SuMoTuWeThFrSa'.indexOf(p.slice(0,2))/2);
-      }catch{}
-    }
-    if(wd<0)wd=new Date(Date.now()+(+(cd.dataset.tz||3))*36e5).getUTCDay();
-    const w=(+(cd.dataset.day||0)-wd+7)%7;
-    cd.textContent=w===0?(I.cd0||'Sunday Worship Today · Welcome!'):w===1?(I.cd1||'Next Sunday Worship: Tomorrow'):(I.cdN||'Next Sunday Worship in {n} days').replace('{n}',w);
+  const d=document,q=s=>d.getElementById(s),qa=s=>d.querySelectorAll(s),E=t=>d.createElement(t),pd=e=>e.preventDefault(),
+    R=(s,o)=>s.replace(/\\{(\\w+)\\}/g,(_,k)=>o[k]),X=(s,v)=>{const e=q(s);if(e)e.textContent=v;},
+    J={Accept:'application/json'},I=JSON.parse(d.body.dataset.i||'{}');
+  const io=typeof IntersectionObserver<'u'&&new IntersectionObserver(es=>{
+    es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+    d.documentElement.classList.add('js-r');
+  },{rootMargin:'120px'});
+  if(io)qa('[data-r]').forEach(el=>io.observe(el));
+
+  const cd=q('sunday-countdown'),sv=cd?JSON.parse(cd.dataset.svc||'[]'):[];
+  if(sv.length){
+    const DN=(I.wd||'Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday').split(',');
+    let fmt;
+    const up=()=>{
+      if(!fmt)try{fmt=new Intl.DateTimeFormat('en-US',{timeZone:cd.dataset.iana||cd.dataset.tz||'Africa/Nairobi',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:!1});}catch{return;}
+      const m=fmt.format(new Date()).match(/([A-Z][a-z])\\w*\\W+(\\d+):(\\d+)/);if(!m)return;
+      const wd=Math.max(0,'SuMoTuWeThFrSa'.indexOf(m[1])/2),mn=+m[2]%24*60+ +m[3],W=10080,nw=wd*1440+mn;
+      let lv=0,b=null,bm=W;
+      sv.forEach(s=>{const sw=s[0]*1440+s[1];if((nw-sw+20+W)%W<20+(s[2]||120))lv=1;else{const u=(sw-nw+W)%W;if(u<bm){bm=u;b=s;}}});
+      let tx=lv?(I.pLv||'Doors Open · Worship in Progress'):'';
+      if(!lv&&b){
+        if(b[0]===wd&&b[1]>mn){
+          const h=bm/60|0,r=bm%60,u=[h&&R(I.pH||'{h}h',{h}),(r||!h)&&R(I.pM||'{m}m',{m:r})].filter(Boolean).join(' ');
+          tx=R(I.pTd||'Today · Service starts in {duration}',{duration:u});
+        }else tx=b[0]===(wd+1)%7&&bm<=2880?R(I.pTm||'Tomorrow · {service} at {time}',{service:b[3],time:b[4]}):R(I.pNx||'Next Gathering · {day} {time}',{day:DN[b[0]],time:b[4]});
+      }
+      if(tx){cd.textContent=tx;X('hero-pulse',tx);qa('.ld').forEach(x=>x.classList.toggle('live',!!lv));}
+    },vis=()=>!d.hidden&&up();
+    (window.requestIdleCallback||setTimeout)(up,200);setInterval(vis,6e4);d.addEventListener('visibilitychange',vis);
   }
+
+  const adv=q('visitor-advisor');
+  if(adv){
+    const T=adv.querySelectorAll('[role=tab]'),P=adv.querySelectorAll('[role=tabpanel]'),wa=q('adv-wa'),pl=q('adv-plan'),
+      K={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1};
+    let cur=0;
+    const pk=(x,fc)=>{
+      cur=(x+T.length)%T.length;
+      T.forEach((t,i)=>{t.setAttribute('aria-selected',i===cur);t.tabIndex=i===cur?0:-1;});
+      P.forEach((p,i)=>{p.hidden=i!==cur;p.classList.toggle('adv-in',i===cur);});
+      if(wa&&wa.dataset.ph)wa.href='https://wa.me/'+wa.dataset.ph+'?text='+encodeURIComponent(T[cur].textContent+' — '+d.title);
+      if(fc)T[cur].focus();
+    };
+    T.forEach((t,i)=>{
+      t.onclick=()=>pk(i);
+      t.onkeydown=e=>{const k=e.key,s=K[k];if(s||k==='Home'||k==='End'){pd(e);pk(s?i+s:k<'H'?T.length-1:0,1);}};
+    });
+    if(pl)pl.onclick=()=>{
+      const f=q('visit-form');
+      if(f){
+        if(!f.notes.value||[...T].some(t=>f.notes.value===t.textContent))f.notes.value=T[cur].textContent;
+        f.party_size.value=P[cur].dataset.party||1;
+        setTimeout(()=>f.visitor_name.focus(),80);
+      }
+    };
+  }
+
   const oft=q('of-show-en'),ofb=q('our-father');
   if(oft&&ofb)oft.onchange=()=>ofb.classList.toggle('show-en',oft.checked);
   qa('.cbtn').forEach(b=>b.onclick=()=>{
@@ -459,12 +500,12 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     qa('.zimg').forEach(im=>im.onclick=()=>{li.src=im.src;li.alt=im.alt;lb.classList.add('open');});
     lb.onclick=e=>{if(e.target===lb||e.target.id==='lb-x')lb.classList.remove('open');};
   }
-  const M={'c-fm':'c-ok','v-fm':'v-ok','p-fm':'p-ok','t-fm':'t-ok','of-form':'of-thanks'};
+  const M={'c-fm':'c-ok','visit-form':'v-ok','p-fm':'p-ok','t-fm':'t-ok','of-form':'of-thanks'};
   d.addEventListener('submit',e=>{
     const f=e.target;if(!window.fetch||!f||f.tagName!=='FORM')return;
     const id=f.id,A=f.matches('.amen-form'),P=f.matches('.praise-form');
     if(!M[id]&&!A&&!P)return;
-    e.preventDefault();
+    pd(e);
     const b=f.querySelector('button');
     if(A||P){
       if(b&&b.matches('.done'))return;
@@ -478,10 +519,10 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
       if(!x||!x.ok){if(id==='of-form')f.submit();return;}
       if(id!=='of-form')f.reset();
       const ok=q(M[id]);if(ok)ok.style.display='block';
-      if(id==='of-form'){const c=q('of-count');if(c)c.textContent=x.label;}
+      if(id==='of-form')X('of-count',x.label);
       else if(id==='c-fm'){
-        const n=q('c-num'),l=q('c-lbl'),eh=q('c-eh'),ul=q('c-ls');
-        if(n)n.textContent=String(x.total||1);if(l)l.textContent=x.total===1?(I.c1||'Candle Lit'):(I.cN||'Candles Lit');if(eh)eh.style.display='none';
+        const eh=q('c-eh'),ul=q('c-ls');
+        X('c-num',String(x.total||1));X('c-lbl',x.total===1?(I.c1||'Candle Lit'):(I.cN||'Candles Lit'));if(eh)eh.style.display='none';
         if(ul&&x.candle){
           ul.style.display='flex';const it=E('li'),sp=E('span'),st=E('strong');
           st.textContent=x.candle.first_name||I.an||'Anonymous';
@@ -505,7 +546,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     c.textAlign='center';
     const cs=getComputedStyle(d.body),sf=cs.getPropertyValue('--fs'),df=cs.getPropertyValue('--fd');
     const T=s=>(d.querySelector(s)||{}).textContent||'',F=(col,fnt,txt,y)=>{c.fillStyle=col;c.font=fnt;c.fillText(txt,540,y);};
-    F('#d4a853','700 24px '+sf,T('.spanel .eys').toUpperCase()||'SCRIPTURE OF THE WEEK',150);
+    F('#d4a853','700 24px '+sf,I.sw||T('.spanel .eys').toUpperCase()||'SCRIPTURE OF THE WEEK',150);
     c.fillStyle='#fff';c.font='500 50px '+df;
     let ln='',y=330;
     T('.sq').trim().split(/\\s+/).forEach(w=>{const t=ln?ln+' '+w:w;if(c.measureText(t).width>820&&ln){c.fillText(ln,540,y);ln=w;y+=68;}else ln=t;});
@@ -566,29 +607,25 @@ export function renderChurchModernHtml(
   const mapsHref = hideLocation ? '' : `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
   const googleReviewHref = hideLocation ? '' : buildGoogleReviewUrl(church);
   const updatedText = formatLastUpdated(church.updated_at);
-  const ianaTz = getCountryTimeZone(church.country);
+  const timeZone = resolveChurchTimeZone(church.country);
   const tzOffset = getCountryUtcOffsetHours(church.country);
   const isSdaChurch = /\b(adventist|sda)\b/i.test(`${church.denomination || ''} ${church.name || ''}`);
-  const hasRealServiceTime = services.some((s) => /\d|\b(?:noon|midnight)\b/i.test(`${s.time} ${s.day}`));
-  const parsedSchedule = hasRealServiceTime
-    ? parseServiceSchedule(services, {
-        isSda: isSdaChurch,
-        denomination: church.denomination,
-        churchName: church.name
-      })
-    : [];
-  const countdownSlotsAttr = parsedSchedule
-    .map((o) => {
-      const title =
-        o.weekday === 0
-          ? 'Sunday Worship'
-          : o.weekday === 6 && isSdaChurch
-            ? 'Sabbath Worship'
-            : o.label || 'Service';
-      return `${o.weekday},${o.hour * 60 + o.minute},${o.durationMinutes},${title.replace(/[|,]/g, ' ')},${formatServiceTime12h(o.hour, o.minute)}`;
-    })
-    .join('|');
-  const defaultBannerLabel = isSdaChurch ? 'Sabbath Worship' : 'Sunday Worship';
+  const pulseSlots = parsePulseSchedule(church.services_json, church);
+  const scheduleJson = serializeScheduleForClient(pulseSlots);
+  const pulse = computeServicePulse(pulseSlots, {
+    timeZone,
+    locale: loc,
+    isSda: isSdaChurch,
+    opts
+  });
+  const dotClass = pulse.isLive ? 'ld live' : 'ld';
+  const advisorHtml = renderVisitorAdvisorModernHtml(church, loc, opts);
+  const hasZoomPhotos = Boolean(church.hero_photo_key || photos.length > 0);
+  const iconSpriteHtml = renderIconSprite({
+    candles: Boolean(church.show_candles),
+    audio: Boolean(church.audio_mime),
+    mega: !waHref
+  });
   const shareUrl = church.short_code > 0 ? `${origin}/${church.short_code}` : `${origin}/c/${church.slug}`;
   const waShareChurchHref = `https://wa.me/?text=${encodeURIComponent(
     t(loc, 'share.whatsappInvite', { church: church.name, city: church.city, url: shareUrl }, opts)
@@ -936,20 +973,24 @@ export function renderChurchModernHtml(
   const bodyI18nAttr =
     loc === 'en'
       ? ''
-      : ` data-i='${JSON.stringify({
-          cd0: t(loc, 'countdown.today', undefined, opts),
-          cd1: t(loc, 'countdown.tomorrow', undefined, opts),
-          cdN: t(loc, 'countdown.inDays.other', undefined, opts),
-          cp: t(loc, 'common.copied', undefined, opts),
-          c1: t(loc, 'prayer.candleLitLabel.one', undefined, opts),
-          cN: t(loc, 'prayer.candleLitLabel.other', undefined, opts),
-          an: t(loc, 'common.anonymous', undefined, opts),
-          lp: t(loc, 'prayer.litInPrayer', undefined, opts),
-          cm: t(loc, 'common.churchMember', undefined, opts)
-        })
-          .replace(/&/g, '&amp;')
-          .replace(/'/g, '&#39;')
-          .replace(/</g, '&lt;')}'`;
+      : ` data-i="${escapeHtml(
+          JSON.stringify({
+            wd: t(loc, 'pulse.weekdays', undefined, opts),
+            pLv: t(loc, 'pulse.live', undefined, opts),
+            pTd: t(loc, 'pulse.todayIn', undefined, opts),
+            pH: t(loc, 'pulse.h', undefined, opts),
+            pM: t(loc, 'pulse.m', undefined, opts),
+            pTm: t(loc, 'pulse.tomorrowAt', undefined, opts),
+            pNx: t(loc, 'pulse.nextAt', undefined, opts),
+            cp: t(loc, 'common.copied', undefined, opts),
+            c1: t(loc, 'prayer.candleLitLabel.one', undefined, opts),
+            cN: t(loc, 'prayer.candleLitLabel.other', undefined, opts),
+            an: t(loc, 'common.anonymous', undefined, opts),
+            lp: t(loc, 'prayer.litInPrayer', undefined, opts),
+            cm: t(loc, 'common.churchMember', undefined, opts),
+            sw: t(loc, 'spotlight.scriptureCanvasHeading', undefined, opts)
+          })
+        )}"`;
 
   const findUsActionsHtml = hideLocation
     ? ''
@@ -977,14 +1018,14 @@ ${robotsMeta(church)}
 <style>${rootVarsCss}${STATIC_MODERN_CSS}</style>
 </head>
 <body${bodyI18nAttr}>
-${ICON_SPRITE}
+${iconSpriteHtml}
 ${draftBannerHtml}
 ${previewBannerHtml}
 <div class="ub">
   <div class="w ui">
     <div class="ul">
-      <span class="ld" aria-hidden="true"></span>
-      <span id="sunday-countdown" data-iana="${escapeHtml(ianaTz)}" data-tz="${tzOffset}" data-day="${isSdaChurch ? 6 : 0}"${countdownSlotsAttr ? ` data-slots="${escapeHtml(countdownSlotsAttr)}"` : ''}>${th('utility.sundayLocation', { city: church.city, country: church.country })}</span>
+      <span class="${dotClass}" aria-hidden="true"></span>
+      <span id="sunday-countdown" data-iana="${escapeHtml(timeZone)}" data-tz="${escapeHtml(timeZone)}" data-svc="${escapeHtml(scheduleJson)}">${escapeHtml(pulse.text)}</span>
       <span>· ${th('common.updated', { date: updatedText })}</span>
     </div>
     <div class="ur">
@@ -1025,6 +1066,10 @@ ${seasonBannerHtml}
         <div class="ey">
           <span>${escapeHtml(church.city)}, ${escapeHtml(church.country)}</span>
           ${church.local_greeting ? `<span class="gp">${escapeHtml(church.local_greeting)}</span>` : ''}
+        </div>
+        <div class="hpulse">
+          <span class="${dotClass}" aria-hidden="true"></span>
+          <span id="hero-pulse" data-tz="${tzOffset}">${escapeHtml(pulse.text)}</span>
         </div>
         <h1>${splitHeroHeadline(church.name)}</h1>
         <p class="hl">${escapeHtml(
@@ -1082,20 +1127,6 @@ ${seasonBannerHtml}
       </div>
       <div class="svg">
         ${servicesCardsHtml}
-      </div>
-      <div class="cs" data-r>
-        <div class="cst">
-          <span class="cn">01</span>
-          <div><strong>${th('services.step1Title')}</strong><span>${th('services.step1Body')}</span></div>
-        </div>
-        <div class="cst">
-          <span class="cn">02</span>
-          <div><strong>${th('services.step2Title')}</strong><span>${th('services.step2Body')}</span></div>
-        </div>
-        <div class="cst">
-          <span class="cn">03</span>
-          <div><strong>${th('services.step3Title')}</strong><span>${th('services.step3Body')}</span></div>
-        </div>
       </div>
     </div>
   </section>
@@ -1226,13 +1257,14 @@ ${seasonBannerHtml}
         </div>
         <p>${th('visit.sectionLead')}</p>
       </div>
+      ${advisorHtml}
       <div class="bg2">
         <div class="pnl" data-r>
           <span class="eys">${th('visit.guestsEyebrow')}</span>
           <h3 class="pt">${th('visit.title')}</h3>
           <p class="pl">${th('visit.lead')}</p>
           <div id="v-ok" class="ok-banner">${th('visit.okBanner')}</div>
-          <form id="v-fm" class="fst" method="POST" action="/c/${escapeHtml(church.slug)}/visit">
+          <form id="visit-form" class="fst" method="POST" action="/c/${escapeHtml(church.slug)}/visit">
             <div class="frw">
               <label class="fd">
                 <span>${th('visit.nameLabel')}</span>
@@ -1362,10 +1394,11 @@ ${seasonBannerHtml}
   <a href="#prayer">${icons.candle(16)}<span>${th('dock.prayer')}</span></a>
   <a class="dp" href="#visit">${icons.calendar(16)}<span>${th('dock.visit')}</span></a>
 </nav>
-<div id="lightbox" class="lb" role="dialog" aria-modal="true" aria-label="${th('lightbox.ariaLabel')}">
-  <button id="lb-x" class="lx" aria-label="${th('lightbox.closeAria')}">&times;</button>
-  <img id="lb-i" src="" alt="">
-</div>
+${
+  hasZoomPhotos
+    ? `<div id="lightbox" class="lb" role="dialog" aria-modal="true" aria-label="${th('lightbox.ariaLabel')}"><button id="lb-x" class="lx" type="button" aria-label="${th('lightbox.closeAria')}">&times;</button><img id="lb-i" alt=""></div>`
+    : ''
+}
 <script>${MODERN_CLIENT_SCRIPT}</script>
 </body>
 </html>`);

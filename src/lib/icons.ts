@@ -16,11 +16,23 @@ const PATHS = {
   a: '<path d="M12 20.5 4.8 13.5a5 5 0 0 1 7.2-7 5 5 0 0 1 7.2 7z"/>'
 } as const;
 
-export const ICON_SPRITE = `<svg style="display:none" aria-hidden="true"><defs>${Object.entries(
-  PATHS
-)
-  .map(([id, body]) => `<symbol id="i-${id}" viewBox="0 0 24 24">${body}</symbol>`)
-  .join('')}<symbol id="i-fl" viewBox="0 0 26 20"><circle cx="13" cy="11" r="9" fill="#fbbf24" opacity=".24"/><path d="M13 3c3 4.5 3.5 9 0 12.5-3.5-3.5-3-8 0-12.5Z" fill="#f59e0b"/><path d="M13 7.5c1.5 2.5 1.5 5 0 7-1.5-2-1.5-4.5 0-7Z" fill="#fef3c7"/><rect x="12.3" y="15.5" width="1.4" height="3" fill="#78716c"/></symbol></defs></svg>`;
+export function renderIconSprite(opts?: { candles?: boolean; audio?: boolean; mega?: boolean }): string {
+  const skip = new Set<string>();
+  if (opts?.candles === false) skip.add('c');
+  if (opts?.audio === false) skip.add('v');
+  if (opts?.mega === false) skip.add('g');
+  const syms = Object.entries(PATHS)
+    .filter(([id]) => !skip.has(id))
+    .map(([id, body]) => `<symbol id="i-${id}" viewBox="0 0 24 24">${body}</symbol>`)
+    .join('');
+  const flame =
+    opts?.candles === false
+      ? ''
+      : '<symbol id="i-fl" viewBox="0 0 26 20"><circle cx="13" cy="11" r="9" fill="#fbbf24" opacity=".24"/><path d="M13 3c3 4.5 3.5 9 0 12.5-3.5-3.5-3-8 0-12.5Z" fill="#f59e0b"/><path d="M13 7.5c1.5 2.5 1.5 5 0 7-1.5-2-1.5-4.5 0-7Z" fill="#fef3c7"/><rect x="12.3" y="15.5" width="1.4" height="3" fill="#78716c"/></symbol>';
+  return `<svg style="display:none" aria-hidden="true">${syms}${flame}</svg>`;
+}
+
+export const ICON_SPRITE = renderIconSprite();
 
 const ref = (id: keyof typeof PATHS) => `<svg class="ic" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 

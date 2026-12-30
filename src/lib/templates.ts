@@ -25,6 +25,7 @@ import {
 import { formatGivingAmount, resolveChurchGiving } from './giving';
 import { compactHtml, minifyCss } from './minify';
 import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
+import { parseFirstVisitConfig } from './playbrand-signature';
 import { isProtectedLocationHidden } from './safety';
 
 export { buildStandaloneChurchHtml, renderChurchModernHtml } from './modern-template';
@@ -226,6 +227,10 @@ ${noticesHtml}
 ${customBlocks.length > 0 ? customBlocks.slice(0, 4).map((b) => `<hr><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.body)}</p>`).join('') : ''}
 <h2>${th('lite.servicesHeading')}</h2>
 <ul>${servicesHtml}</ul>
+${(() => {
+  const arrival = parseFirstVisitConfig(church.first_visit_json).arrival;
+  return arrival ? `<p>${escapeHtml(arrival.slice(0, 110))}</p>` : '';
+})()}
 <h2>${th('lite.findUsHeading')}</h2>
 <p>${escapeHtml(locationText)}</p>
 ${telHref ? `<h2>${th('lite.callHeading')}</h2><p><a class="btn" href="tel:${escapeHtml(telHref)}">${th('lite.callBtn', { phone: church.phone })}</a></p>` : ''}

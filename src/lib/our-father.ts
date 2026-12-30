@@ -176,17 +176,17 @@ export function renderOurFatherModernSection(
             : `<label class="of-toggle"><input type="checkbox" id="of-show-en"> ${escapeHtml(t(loc, 'ourFather.toggleEnglish', undefined, opts))}</label>`
         }
       </div>
-      <div class="of-card" data-r>
+      <div class="pnl of-card" data-r>
         <ol class="of-lines" lang="${escapeHtml(prayer.lang)}"${dirAttr}>${linesHtml}</ol>
         ${prayer.review === 'reviewed' ? '' : `<p class="of-review">${escapeHtml(t(loc, 'ourFather.reviewNote', undefined, opts))}</p>`}
-        <div id="of-thanks" class="ok-banner" role="status" style="${state.justPrayed ? 'display:block' : ''}">${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }, opts))}</div>
+        <div id="of-thanks" class="ok-banner" role="status"${state.justPrayed ? ' style="display:block"' : ''}>${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }, opts))}</div>
         <form id="of-form" class="of-actions" method="POST" action="/c/${escapeHtml(church.slug)}/our-father${escapeHtml(langQuery)}">
           <button class="btn bgd">${escapeHtml(t(loc, 'ourFather.amenBtn', undefined, opts))}</button>
           <span id="of-count" class="of-count" aria-live="polite">${escapeHtml(formatPrayedCount(state.total, loc, opts))}</span>
         </form>
         ${
           globeHref
-            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}" rel="noopener">${escapeHtml(t(loc, 'ourFather.globeLink', undefined, opts))}</a>`
+            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLink', undefined, opts))}</a>`
             : ''
         }
       </div>
@@ -229,7 +229,7 @@ export const OUR_FATHER_CSS = `
 .of-lang{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--is)}
 .of-toggle{gap:8px;color:var(--is);cursor:pointer;min-height:44px}
 .of-toggle input{width:18px;height:18px;accent-color:var(--ac)}
-.of-card{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:28px 28px 28px 31px;box-shadow:var(--sh)}
+.of-card{position:relative;padding:28px 28px 28px 31px}
 .of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gd)}
 .of-lines{margin:0 0 16px;gap:8px}
 .of-lines span{display:block;font-family:var(--fd);font-size:clamp(20px,2.2vw,24px);line-height:1.35}
