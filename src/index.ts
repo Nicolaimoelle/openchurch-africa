@@ -175,9 +175,10 @@ async function getPastorMessages(env: Env, slug: string): Promise<PastorMessage[
   return res.results || [];
 }
 
-async function listChurches(env: Env): Promise<ChurchRecord[]> {
+async function listChurches(env: Env, limit = 500): Promise<ChurchRecord[]> {
+  const safeLimit = Math.max(1, Math.min(500, Math.floor(limit)));
   const res = await env.DB.prepare(
-    `SELECT ${CHURCH_COLUMNS} FROM churches ORDER BY CASE WHEN short_code > 0 THEN 0 ELSE 1 END, short_code ASC, name ASC LIMIT 500`
+    `SELECT ${CHURCH_COLUMNS} FROM churches ORDER BY CASE WHEN status = 'live' THEN 0 ELSE 1 END, CASE WHEN short_code > 0 THEN 0 ELSE 1 END, short_code ASC, name ASC LIMIT ${safeLimit}`
   ).all<ChurchRecord>();
   return res.results || [];
 }
@@ -382,7 +383,7 @@ async function handleFetch(request: Request, env: Env): Promise<Response> {
 
       // 3. Home Directory
       if (path === '/' && request.method === 'GET') {
-        const churches = await listChurches(env);
+        const churches = await listChurches(env, 24);
         return htmlResponse(renderDirectoryHomeHtml(churches, env.PATERNOSTER_URL));
       }
 
