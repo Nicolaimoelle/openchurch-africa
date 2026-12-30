@@ -284,8 +284,11 @@ export const SW_MESSAGES: Catalog = {
   'connect.watchOnline': 'Tazama Mtandaoni',
 
   // Footer, Mobile Dock & Lightbox
+  'draft.unclaimedNotice':
+    'Onyesho la awali — taarifa zitathibitishwa na kanisa kabla ya kuzinduliwa.',
   'footer.tagline': '{location} · Bila matangazo ya biashara · Tovuti bure ya kanisa',
   'footer.monthlyNoticeboard': 'Matangazo ya Mwezi',
+  'footer.downloadHtml': 'Pakua HTML',
   'dock.ariaLabel': 'Vitendo vya haraka',
   'dock.call': 'Piga',
   'dock.findUs': 'Ramani',

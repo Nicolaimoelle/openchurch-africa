@@ -25,6 +25,7 @@ import {
   sanitizeUrl
 } from './lib/lite-detect';
 import {
+  buildStandaloneChurchHtml,
   renderChurchLiteHtml,
   renderChurchModernHtml,
   renderChurchNoticesHtml,
@@ -995,8 +996,8 @@ export default {
         return jsonResponse({ ok: true, plan });
       }
 
-      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf
-      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf))?$/);
+      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf, /c/:slug/download.html
+      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf|download\.html))?$/);
       if (churchMatch && request.method === 'GET') {
         const [, slug, sub] = churchMatch;
         const church = await getChurch(env, slug);
@@ -1060,6 +1061,31 @@ export default {
         const justLit = url.searchParams.get('lit') === '1';
         const allowPreview = isPreviewUrl(url);
         const locale = resolveLocaleFromUrl(url);
+
+        if (sub === 'download.html') {
+          const rawHtml = renderChurchModernHtml(
+            church,
+            photos,
+            url.origin,
+            candles,
+            false,
+            notices,
+            sermons,
+            testimonies,
+            customBlocks,
+            ourFather,
+            locale,
+            allowPreview
+          );
+          return new Response(buildStandaloneChurchHtml(rawHtml, url.origin), {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Content-Disposition': `attachment; filename="${church.slug}-website.html"`
+            }
+          });
+        }
+
         const html = isLiteRequest(request, url)
           ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks, ourFather, locale, allowPreview)
           : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks, ourFather, locale, allowPreview);

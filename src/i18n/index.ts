@@ -1,8 +1,14 @@
+import { da, DA_MESSAGES } from './da';
+import { de, DE_MESSAGES } from './de';
 import { en, EN_MESSAGES } from './en';
 import { es, ES_MESSAGES } from './es';
 import { fr, FR_MESSAGES } from './fr';
+import { id, ID_MESSAGES } from './id';
+import { it, IT_MESSAGES } from './it';
 import { pt, PT_MESSAGES } from './pt';
+import { ro, RO_MESSAGES } from './ro';
 import { sw, SW_MESSAGES } from './sw';
+import { tl, TL_MESSAGES } from './tl';
 import {
   PREVIEW_NOTICE_TEXT,
   type Catalog,
@@ -16,19 +22,34 @@ import {
   type TextDirection,
   type TranslationVars
 } from './types';
+import { uk, UK_MESSAGES } from './uk';
 
 export {
+  da,
+  DA_MESSAGES,
+  de,
+  DE_MESSAGES,
   en,
   EN_MESSAGES,
   es,
   ES_MESSAGES,
   fr,
   FR_MESSAGES,
+  id,
+  ID_MESSAGES,
+  it,
+  IT_MESSAGES,
   PREVIEW_NOTICE_TEXT,
   pt,
   PT_MESSAGES,
+  ro,
+  RO_MESSAGES,
   sw,
-  SW_MESSAGES
+  SW_MESSAGES,
+  tl,
+  TL_MESSAGES,
+  uk,
+  UK_MESSAGES
 };
 export type {
   Catalog,
@@ -44,6 +65,8 @@ export type {
 };
 
 export const WAVE1_BUNDLES: readonly LocaleBundle[] = [en, fr, pt, es, sw];
+export const WAVE2_BUNDLES: readonly LocaleBundle[] = [da, tl, de, it, ro, uk, id];
+export const ALL_BUNDLES: readonly LocaleBundle[] = [...WAVE1_BUNDLES, ...WAVE2_BUNDLES];
 
 function interpolate(template: string, vars?: TranslationVars): string {
   if (!vars) return template;
@@ -245,11 +268,12 @@ export function createCatalog(bundles: readonly (LocaleBundle | DraftLocaleBundl
 }
 
 /**
- * Production catalog: registers all 5 Wave-1 bundles (`en`, `fr`, `pt`, `es`, `sw`).
+ * Production catalog: registers all 12 Wave-1 + Wave-2 bundles
+ * (`en`, `fr`, `pt`, `es`, `sw`, `da`, `tl`, `de`, `it`, `ro`, `uk`, `id`).
  * Only `'reviewed'` locales (`'en'`) are active in normal traffic; `'needs-review'` drafts
  * unlock exclusively with `{ allowPreview: true }` (`?lang=<code>&preview=1`).
  */
-export const catalog = createCatalog(WAVE1_BUNDLES);
+export const catalog = createCatalog(ALL_BUNDLES);
 
 export const activeLocales = catalog.activeLocales;
 export const availableLocales = catalog.availableLocales;

@@ -284,8 +284,11 @@ export const PT_MESSAGES: Catalog = {
   'connect.watchOnline': 'Assistir Online',
 
   // Footer, Mobile Dock & Lightbox
+  'draft.unclaimedNotice':
+    'Prévia não reivindicada — dados confirmados pela igreja antes da publicação.',
   'footer.tagline': '{location} · Sem anúncios · Site gratuito para a igreja',
   'footer.monthlyNoticeboard': 'Mural do Mês',
+  'footer.downloadHtml': 'Baixar HTML',
   'dock.ariaLabel': 'Ações rápidas',
   'dock.call': 'Ligar',
   'dock.findUs': 'Mapa',
