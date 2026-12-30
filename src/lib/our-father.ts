@@ -142,19 +142,20 @@ export function renderOurFatherModernSection(
   const content = getOurFather(church.country);
   const { prayer } = content;
   const dirAttr = prayer.dir ? ` dir="${prayer.dir}"` : '';
+  const enDir = prayer.dir === 'rtl' ? ' dir="ltr"' : '';
   const globeHref = buildGlobeHref(state.globeUrl, content.a2, church.slug);
   const linesHtml = content.lines
     .map(
       (l) =>
-        `<li><span class="of-text">${escapeHtml(l.text)}</span>${
-          content.isEnglish ? '' : `<span class="of-meaning" lang="en" dir="ltr">${escapeHtml(l.english)}</span>`
+        `<li><span>${escapeHtml(l.text)}</span>${
+          content.isEnglish ? '' : `<em lang="en"${enDir}>${escapeHtml(l.english)}</em>`
         }</li>`
     )
     .join('');
-  return `<section id="our-father" class="section-warm of-band" aria-labelledby="of-title">
-    <div class="container of-grid">
-      <div class="of-intro" data-reveal>
-        <span class="eyebrow">Pray With the Whole World</span>
+  return `<section id="our-father" class="sec-w of-band" aria-labelledby="of-title">
+    <div class="w of-grid">
+      <div class="of-intro" data-r>
+        <span class="ey">Pray With the Whole World</span>
         <h2 id="of-title">Pray the Our Father</h2>
         <p class="of-lead">The prayer Jesus taught, prayed every day by Christians in every nation. Pray it with ${escapeHtml(church.name)} \u2014 then tap Amen.</p>
         <p class="of-lang">${languageNote(content, church.country)}</p>
@@ -164,17 +165,17 @@ export function renderOurFatherModernSection(
             : `<label class="of-toggle"><input type="checkbox" id="of-show-en"> Show English under each line</label>`
         }
       </div>
-      <div class="of-card" data-reveal>
+      <div class="of-card" data-r>
         <ol class="of-lines" lang="${escapeHtml(prayer.lang)}"${dirAttr}>${linesHtml}</ol>
         ${prayer.review === 'reviewed' ? '' : `<p class="of-review">${REVIEW_NOTE}</p>`}
         <div id="of-thanks" class="ok-banner" role="status" style="${state.justPrayed ? 'display:block' : ''}">Amen. Thank you for praying with ${escapeHtml(church.name)}.</div>
         <form id="of-form" class="of-actions" method="POST" action="/c/${escapeHtml(church.slug)}/our-father">
-          <button type="submit" class="btn btn-gold">Amen \u2014 I prayed it</button>
+          <button class="btn bgd">Amen \u2014 I prayed it</button>
           <span id="of-count" class="of-count" aria-live="polite">${escapeHtml(formatPrayedCount(state.total))}</span>
         </form>
         ${
           globeHref
-            ? `<a class="text-link of-globe-link" href="${escapeHtml(globeHref)}" rel="noopener">Pray with the whole world &rarr;</a>`
+            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}" rel="noopener">Pray with the whole world &rarr;</a>`
             : ''
         }
       </div>
@@ -196,7 +197,7 @@ export function renderOurFatherLiteSection(
 ${state.justPrayed ? `<div class="box"><b>Amen. Thank you for praying with ${escapeHtml(church.name)}.</b></div>` : ''}
 <p lang="${escapeHtml(prayer.lang)}"${dirAttr}>${text}</p>
 <p class="foot">${languageNote(content, church.country)}${prayer.review === 'reviewed' ? '' : `<br>${REVIEW_NOTE}`}</p>
-<form method="POST" action="/c/${escapeHtml(church.slug)}/our-father?lite=1"><p><button type="submit" class="btn">Amen - I prayed it</button></p></form>
+<form method="POST" action="/c/${escapeHtml(church.slug)}/our-father?lite=1"><p><button class="btn">Amen - I prayed it</button></p></form>
 <p>${escapeHtml(formatPrayedCount(state.total))}</p>
 ${globeHref ? `<p><a href="${escapeHtml(globeHref)}">Pray with the whole world</a></p>` : ''}`;
 }
@@ -204,45 +205,41 @@ ${globeHref ? `<p><a href="${escapeHtml(globeHref)}">Pray with the whole world</
 /** Styles for the smartphone section; uses the template's own CSS variables. */
 export const OUR_FATHER_CSS = `
 .of-band{scroll-margin-top:96px}
-.of-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
+.of-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
 @media (min-width:861px){.of-intro{position:sticky;top:104px}}
-.of-band h2{margin:0 0 12px;font-family:var(--font-display);font-size:clamp(30px,3.6vw,44px);font-weight:600;line-height:1.08;color:var(--ink)}
-.of-band .eyebrow{color:var(--accent)}
-.of-lead{margin:0 0 14px;font-size:15px;line-height:1.65;color:var(--ink-soft)}
-.of-lang{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--ink-soft)}
-.of-toggle{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-soft);cursor:pointer;min-height:44px}
-.of-toggle input{width:18px;height:18px;accent-color:var(--accent)}
-.of-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:28px 28px 28px 31px;box-shadow:var(--shadow-soft)}
-.of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gold)}
-.of-lines{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px}
-.of-text{display:block;font-family:var(--font-display);font-size:clamp(20px,2.2vw,24px);line-height:1.35;color:var(--ink)}
-.of-meaning{display:none;margin-top:2px;font-size:13px;line-height:1.5;color:var(--muted)}
-.of-band.show-en .of-meaning{display:block}
-.of-review{margin:0 0 14px;font-size:12.5px;font-style:italic;color:var(--muted)}
-.of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0 4px}
-.of-band .btn{min-height:44px}
-.of-globe-link{display:inline-flex;align-items:center;min-height:44px;margin-top:4px}
-.of-count{font-size:13.5px;font-weight:600;color:var(--ink-soft)}
+.of-band h2{margin-bottom:12px;font-size:clamp(30px,3.6vw,44px);line-height:1.08}
+.of-band .ey{color:var(--ac)}
+.of-lead{margin-bottom:14px;font-size:15px;color:var(--is)}
+.of-lang{margin-bottom:16px;font-size:13px;font-weight:600;color:var(--is)}
+.of-toggle{gap:8px;font-size:13.5px;color:var(--is);cursor:pointer;min-height:44px}
+.of-toggle input{width:18px;height:18px;accent-color:var(--ac)}
+.of-card{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:28px 28px 28px 31px;box-shadow:var(--sh)}
+.of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gd)}
+.of-lines{margin-bottom:16px;gap:8px}
+.of-lines span{display:block;font-family:var(--fd);font-size:clamp(20px,2.2vw,24px);line-height:1.35}
+.of-lines em{display:none;margin-top:2px;font-style:normal;font-size:13px;line-height:1.5;color:var(--mu)}
+.of-band.show-en .of-lines em{display:block}
+.of-review{margin-bottom:14px;font-size:12.5px;font-style:italic;color:var(--mu)}
+.of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0}
+.of-globe{min-height:44px;margin-top:4px}
+.of-count{font-size:13.5px;font-weight:600;color:var(--is)}
 .of-band .ok-banner{margin-bottom:12px}
 @media (max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px 22px 22px 25px}}
 `;
 
 /** Tiny progressive enhancement: Amen without a page reload, and the English toggle. */
 export const OUR_FATHER_SCRIPT = `
-(function(){
-  var band=document.getElementById('our-father');if(!band)return;
-  var t=document.getElementById('of-show-en');
-  if(t)t.addEventListener('change',function(){band.classList.toggle('show-en',t.checked);});
-  var f=document.getElementById('of-form');if(!f||!window.fetch)return;
-  f.addEventListener('submit',function(e){
-    e.preventDefault();var b=f.querySelector('button');if(b)b.disabled=true;
-    fetch(f.action,{method:'POST',headers:{'Accept':'application/json'}})
-      .then(function(r){return r.json();})
-      .then(function(d){if(!d||!d.ok){f.submit();return;}
-        var c=document.getElementById('of-count');if(c)c.textContent=d.label;
-        var ok=document.getElementById('of-thanks');if(ok)ok.style.display='block';})
-      .catch(function(){f.submit();})
-      .finally(function(){if(b)b.disabled=false;});
-  });
+(()=>{
+  const q=s=>document.getElementById(s),band=q('our-father');if(!band)return;
+  const t=q('of-show-en');if(t)t.onchange=()=>band.classList.toggle('show-en',t.checked);
+  const f=q('of-form');if(!f||!window.fetch)return;
+  f.onsubmit=e=>{
+    e.preventDefault();const b=f.querySelector('button');if(b)b.disabled=true;
+    fetch(f.action,{method:'POST',headers:{Accept:'application/json'}}).then(r=>r.json()).then(d=>{
+      if(!d||!d.ok){f.submit();return;}
+      const c=q('of-count');if(c)c.textContent=d.label;
+      const ok=q('of-thanks');if(ok)ok.style.display='block';
+    }).catch(()=>f.submit()).finally(()=>{if(b)b.disabled=false;});
+  };
 })();
 `;
