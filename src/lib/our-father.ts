@@ -153,7 +153,7 @@ export function renderOurFatherModernSection(
     .join('');
   return `<section id="our-father" class="section-warm of-band" aria-labelledby="of-title">
     <div class="container of-grid">
-      <div data-reveal>
+      <div class="of-intro" data-reveal>
         <span class="eyebrow">Pray With the Whole World</span>
         <h2 id="of-title">Pray the Our Father</h2>
         <p class="of-lead">The prayer Jesus taught, prayed every day by Christians in every nation. Pray it with ${escapeHtml(church.name)} \u2014 then tap Amen.</p>
@@ -174,7 +174,7 @@ export function renderOurFatherModernSection(
         </form>
         ${
           globeHref
-            ? `<a class="text-link" href="${escapeHtml(globeHref)}" rel="noopener">Pray with the whole world &rarr;</a>`
+            ? `<a class="text-link of-globe-link" href="${escapeHtml(globeHref)}" rel="noopener">Pray with the whole world &rarr;</a>`
             : ''
         }
       </div>
@@ -203,23 +203,28 @@ ${globeHref ? `<p><a href="${escapeHtml(globeHref)}">Pray with the whole world</
 
 /** Styles for the smartphone section; uses the template's own CSS variables. */
 export const OUR_FATHER_CSS = `
+.of-band{scroll-margin-top:96px}
 .of-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
+@media (min-width:861px){.of-intro{position:sticky;top:104px}}
 .of-band h2{margin:0 0 12px;font-family:var(--font-display);font-size:clamp(30px,3.6vw,44px);font-weight:600;line-height:1.08;color:var(--ink)}
 .of-band .eyebrow{color:var(--accent)}
 .of-lead{margin:0 0 14px;font-size:15px;line-height:1.65;color:var(--ink-soft)}
 .of-lang{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--ink-soft)}
 .of-toggle{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-soft);cursor:pointer;min-height:44px}
 .of-toggle input{width:18px;height:18px;accent-color:var(--accent)}
-.of-card{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:var(--radius-xl);padding:28px;box-shadow:var(--shadow-soft)}
+.of-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:28px 28px 28px 31px;box-shadow:var(--shadow-soft)}
+.of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gold)}
 .of-lines{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px}
 .of-text{display:block;font-family:var(--font-display);font-size:clamp(20px,2.2vw,24px);line-height:1.35;color:var(--ink)}
 .of-meaning{display:none;margin-top:2px;font-size:13px;line-height:1.5;color:var(--muted)}
 .of-band.show-en .of-meaning{display:block}
 .of-review{margin:0 0 14px;font-size:12.5px;font-style:italic;color:var(--muted)}
-.of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0 6px}
+.of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0 4px}
+.of-band .btn{min-height:44px}
+.of-globe-link{display:inline-flex;align-items:center;min-height:44px;margin-top:4px}
 .of-count{font-size:13.5px;font-weight:600;color:var(--ink-soft)}
 .of-band .ok-banner{margin-bottom:12px}
-@media (max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px}}
+@media (max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px 22px 22px 25px}}
 `;
 
 /** Tiny progressive enhancement: Amen without a page reload, and the English toggle. */

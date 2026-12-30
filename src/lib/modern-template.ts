@@ -550,19 +550,20 @@ a{color:inherit}
 .brand-name{
   display:block;font-family:var(--font-display);font-size:23px;font-weight:600;
   line-height:1.05;letter-spacing:-.01em;color:var(--ink);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px;
 }
 .brand-sub{
   display:block;font-size:11px;font-weight:600;letter-spacing:.12em;
-  text-transform:uppercase;color:var(--muted);margin-top:2px;
+  text-transform:uppercase;color:var(--muted);margin-top:2px;white-space:nowrap;
 }
-.nav-links{display:flex;align-items:center;gap:22px}
+.nav-links{display:flex;align-items:center;gap:18px}
 .nav-links a{
   font-size:13.5px;font-weight:500;color:var(--ink-soft);text-decoration:none;
   transition:color .2s;white-space:nowrap;
 }
 .nav-links a:hover{color:var(--accent)}
 .header-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+section[id]{scroll-margin-top:96px}
 
 /* Buttons */
 .btn{
@@ -1069,7 +1070,6 @@ ${(() => {
       <a href="#ministries">Ministries</a>
       <a href="#our-father">Our Father</a>
       <a href="#prayer">Prayer Candles</a>
-      <a href="#visit">Plan a Visit</a>
       <a href="#find-us">Find Us</a>
     </nav>
     <div class="header-actions">
