@@ -6,6 +6,7 @@
  * Never type or translate a prayer here: one checked source, used everywhere.
  */
 import shared from '../data/our-father.json';
+import { resolveLocale, t, tp } from '../i18n';
 import { escapeHtml, sanitizeUrl } from './lite-detect';
 
 type SegmentId = string;
@@ -111,11 +112,9 @@ export interface OurFatherViewState {
   globeUrl: string;
 }
 
-export function formatPrayedCount(total: number): string {
+export function formatPrayedCount(total: number, locale = 'en'): string {
   const n = Math.max(0, Math.floor(Number(total) || 0));
-  if (n === 0) return 'Be the first to pray it through this church today.';
-  if (n === 1) return 'Prayed once through this church.';
-  return `Prayed ${n.toLocaleString('en-US')} times through this church.`;
+  return tp(locale, 'ourFather.prayed', n);
 }
 
 export function buildGlobeHref(globeUrl: string, a2: string | undefined, slug: string): string {
@@ -125,25 +124,26 @@ export function buildGlobeHref(globeUrl: string, a2: string | undefined, slug: s
   return `${base}/${query}${a2 ? `#${a2}` : ''}`;
 }
 
-function languageNote(content: OurFatherContent, countryName: string): string {
+function languageNoteHtml(content: OurFatherContent, countryName: string, locale: string): string {
   if (content.usingFallback) {
-    return `We don\u2019t have a checked version in the language of ${escapeHtml(countryName)} yet, so here it is in English.`;
+    return escapeHtml(t(locale, 'ourFather.fallbackNote', { country: countryName }));
   }
   return `${escapeHtml(content.prayer.endonym)} \u00b7 ${escapeHtml(content.prayer.tradition)}`;
 }
 
-const REVIEW_NOTE = 'This text is waiting for a native-speaker check.';
-
 /** Smartphone section. Works without JavaScript; JS only makes "Amen" update in place. */
 export function renderOurFatherModernSection(
   church: { slug: string; name: string; country: string },
-  state: OurFatherViewState
+  state: OurFatherViewState,
+  locale = 'en'
 ): string {
+  const loc = resolveLocale(locale);
   const content = getOurFather(church.country);
   const { prayer } = content;
   const dirAttr = prayer.dir ? ` dir="${prayer.dir}"` : '';
   const enDir = prayer.dir === 'rtl' ? ' dir="ltr"' : '';
   const globeHref = buildGlobeHref(state.globeUrl, content.a2, church.slug);
+  const langQuery = loc !== 'en' ? `?lang=${encodeURIComponent(loc)}` : '';
   const linesHtml = content.lines
     .map(
       (l) =>
@@ -155,27 +155,27 @@ export function renderOurFatherModernSection(
   return `<section id="our-father" class="sec-w of-band" aria-labelledby="of-title">
     <div class="w of-grid">
       <div class="of-intro" data-r>
-        <span class="ey">Pray With the Whole World</span>
-        <h2 id="of-title">Pray the Our Father</h2>
-        <p class="of-lead">The prayer Jesus taught, prayed every day by Christians in every nation. Pray it with ${escapeHtml(church.name)} \u2014 then tap Amen.</p>
-        <p class="of-lang">${languageNote(content, church.country)}</p>
+        <span class="ey">${escapeHtml(t(loc, 'ourFather.eyebrow'))}</span>
+        <h2 id="of-title">${escapeHtml(t(loc, 'ourFather.title'))}</h2>
+        <p class="of-lead">${escapeHtml(t(loc, 'ourFather.lead', { church: church.name }))}</p>
+        <p class="of-lang">${languageNoteHtml(content, church.country, loc)}</p>
         ${
           content.isEnglish
             ? ''
-            : `<label class="of-toggle"><input type="checkbox" id="of-show-en"> Show English under each line</label>`
+            : `<label class="of-toggle"><input type="checkbox" id="of-show-en"> ${escapeHtml(t(loc, 'ourFather.toggleEnglish'))}</label>`
         }
       </div>
       <div class="of-card" data-r>
         <ol class="of-lines" lang="${escapeHtml(prayer.lang)}"${dirAttr}>${linesHtml}</ol>
-        ${prayer.review === 'reviewed' ? '' : `<p class="of-review">${REVIEW_NOTE}</p>`}
-        <div id="of-thanks" class="ok-banner" role="status" style="${state.justPrayed ? 'display:block' : ''}">Amen. Thank you for praying with ${escapeHtml(church.name)}.</div>
-        <form id="of-form" class="of-actions" method="POST" action="/c/${escapeHtml(church.slug)}/our-father">
-          <button class="btn bgd">Amen \u2014 I prayed it</button>
-          <span id="of-count" class="of-count" aria-live="polite">${escapeHtml(formatPrayedCount(state.total))}</span>
+        ${prayer.review === 'reviewed' ? '' : `<p class="of-review">${escapeHtml(t(loc, 'ourFather.reviewNote'))}</p>`}
+        <div id="of-thanks" class="ok-banner" role="status" style="${state.justPrayed ? 'display:block' : ''}">${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }))}</div>
+        <form id="of-form" class="of-actions" method="POST" action="/c/${escapeHtml(church.slug)}/our-father${langQuery}">
+          <button class="btn bgd">${escapeHtml(t(loc, 'ourFather.amenBtn'))}</button>
+          <span id="of-count" class="of-count" aria-live="polite">${escapeHtml(formatPrayedCount(state.total, loc))}</span>
         </form>
         ${
           globeHref
-            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}" rel="noopener">Pray with the whole world &rarr;</a>`
+            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}" rel="noopener">${escapeHtml(t(loc, 'ourFather.globeLink'))}</a>`
             : ''
         }
       </div>
@@ -186,20 +186,23 @@ export function renderOurFatherModernSection(
 /** Old Nokia / Opera Mini section: no JavaScript, no images, a few hundred bytes. */
 export function renderOurFatherLiteSection(
   church: { slug: string; name: string; country: string },
-  state: OurFatherViewState
+  state: OurFatherViewState,
+  locale = 'en'
 ): string {
+  const loc = resolveLocale(locale);
   const content = getOurFather(church.country);
   const { prayer } = content;
   const dirAttr = prayer.dir ? ` dir="${prayer.dir}"` : '';
   const globeHref = buildGlobeHref(state.globeUrl, content.a2, church.slug);
+  const langSuffix = loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : '';
   const text = content.lines.map((l) => escapeHtml(l.text)).join('<br>');
-  return `<hr><h2 id="our-father">PRAY THE OUR FATHER</h2>
-${state.justPrayed ? `<div class="box"><b>Amen. Thank you for praying with ${escapeHtml(church.name)}.</b></div>` : ''}
+  return `<hr><h2 id="our-father">${escapeHtml(t(loc, 'ourFather.liteTitle'))}</h2>
+${state.justPrayed ? `<div class="box"><b>${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }))}</b></div>` : ''}
 <p lang="${escapeHtml(prayer.lang)}"${dirAttr}>${text}</p>
-<p class="foot">${languageNote(content, church.country)}${prayer.review === 'reviewed' ? '' : `<br>${REVIEW_NOTE}`}</p>
-<form method="POST" action="/c/${escapeHtml(church.slug)}/our-father?lite=1"><p><button class="btn">Amen - I prayed it</button></p></form>
-<p>${escapeHtml(formatPrayedCount(state.total))}</p>
-${globeHref ? `<p><a href="${escapeHtml(globeHref)}">Pray with the whole world</a></p>` : ''}`;
+<p class="foot">${languageNoteHtml(content, church.country, loc)}${prayer.review === 'reviewed' ? '' : `<br>${escapeHtml(t(loc, 'ourFather.reviewNote'))}`}</p>
+<form method="POST" action="/c/${escapeHtml(church.slug)}/our-father?lite=1${langSuffix}"><p><button class="btn">${escapeHtml(t(loc, 'ourFather.amenBtnLite'))}</button></p></form>
+<p>${escapeHtml(formatPrayedCount(state.total, loc))}</p>
+${globeHref ? `<p><a href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLinkLite'))}</a></p>` : ''}`;
 }
 
 /** Styles for the smartphone section; uses the template's own CSS variables. */
