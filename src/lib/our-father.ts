@@ -6,7 +6,7 @@
  * Never type or translate a prayer here: one checked source, used everywhere.
  */
 import shared from '../data/our-father.json';
-import { resolveLocale, t, tp } from '../i18n';
+import { resolveLocale, t, tp, type PreviewOptions } from '../i18n';
 import { escapeHtml, sanitizeUrl } from './lite-detect';
 
 type SegmentId = string;
@@ -112,9 +112,9 @@ export interface OurFatherViewState {
   globeUrl: string;
 }
 
-export function formatPrayedCount(total: number, locale = 'en'): string {
+export function formatPrayedCount(total: number, locale = 'en', options?: PreviewOptions): string {
   const n = Math.max(0, Math.floor(Number(total) || 0));
-  return tp(locale, 'ourFather.prayed', n);
+  return tp(locale, 'ourFather.prayed', n, undefined, options);
 }
 
 export function buildGlobeHref(globeUrl: string, a2: string | undefined, slug: string): string {
@@ -124,9 +124,14 @@ export function buildGlobeHref(globeUrl: string, a2: string | undefined, slug: s
   return `${base}/${query}${a2 ? `#${a2}` : ''}`;
 }
 
-function languageNoteHtml(content: OurFatherContent, countryName: string, locale: string): string {
+function languageNoteHtml(
+  content: OurFatherContent,
+  countryName: string,
+  locale: string,
+  options?: PreviewOptions
+): string {
   if (content.usingFallback) {
-    return escapeHtml(t(locale, 'ourFather.fallbackNote', { country: countryName }));
+    return escapeHtml(t(locale, 'ourFather.fallbackNote', { country: countryName }, options));
   }
   return `${escapeHtml(content.prayer.endonym)} \u00b7 ${escapeHtml(content.prayer.tradition)}`;
 }
@@ -135,15 +140,21 @@ function languageNoteHtml(content: OurFatherContent, countryName: string, locale
 export function renderOurFatherModernSection(
   church: { slug: string; name: string; country: string },
   state: OurFatherViewState,
-  locale = 'en'
+  locale = 'en',
+  preview?: boolean | PreviewOptions
 ): string {
-  const loc = resolveLocale(locale);
+  const allowPreview = typeof preview === 'boolean' ? preview : Boolean(preview?.allowPreview);
+  const opts = allowPreview ? { allowPreview: true } : undefined;
+  const loc = resolveLocale(locale, opts);
   const content = getOurFather(church.country);
   const { prayer } = content;
   const dirAttr = prayer.dir ? ` dir="${prayer.dir}"` : '';
   const enDir = prayer.dir === 'rtl' ? ' dir="ltr"' : '';
   const globeHref = buildGlobeHref(state.globeUrl, content.a2, church.slug);
-  const langQuery = loc !== 'en' ? `?lang=${encodeURIComponent(loc)}` : '';
+  const qs: string[] = [];
+  if (loc !== 'en') qs.push(`lang=${encodeURIComponent(loc)}`);
+  if (allowPreview && loc !== 'en') qs.push('preview=1');
+  const langQuery = qs.length > 0 ? `?${qs.join('&')}` : '';
   const linesHtml = content.lines
     .map(
       (l) =>
@@ -155,27 +166,27 @@ export function renderOurFatherModernSection(
   return `<section id="our-father" class="sec-w of-band" aria-labelledby="of-title">
     <div class="w of-grid">
       <div class="of-intro" data-r>
-        <span class="ey">${escapeHtml(t(loc, 'ourFather.eyebrow'))}</span>
-        <h2 id="of-title">${escapeHtml(t(loc, 'ourFather.title'))}</h2>
-        <p class="of-lead">${escapeHtml(t(loc, 'ourFather.lead', { church: church.name }))}</p>
-        <p class="of-lang">${languageNoteHtml(content, church.country, loc)}</p>
+        <span class="ey">${escapeHtml(t(loc, 'ourFather.eyebrow', undefined, opts))}</span>
+        <h2 id="of-title">${escapeHtml(t(loc, 'ourFather.title', undefined, opts))}</h2>
+        <p class="of-lead">${escapeHtml(t(loc, 'ourFather.lead', { church: church.name }, opts))}</p>
+        <p class="of-lang">${languageNoteHtml(content, church.country, loc, opts)}</p>
         ${
           content.isEnglish
             ? ''
-            : `<label class="of-toggle"><input type="checkbox" id="of-show-en"> ${escapeHtml(t(loc, 'ourFather.toggleEnglish'))}</label>`
+            : `<label class="of-toggle"><input type="checkbox" id="of-show-en"> ${escapeHtml(t(loc, 'ourFather.toggleEnglish', undefined, opts))}</label>`
         }
       </div>
       <div class="of-card" data-r>
         <ol class="of-lines" lang="${escapeHtml(prayer.lang)}"${dirAttr}>${linesHtml}</ol>
-        ${prayer.review === 'reviewed' ? '' : `<p class="of-review">${escapeHtml(t(loc, 'ourFather.reviewNote'))}</p>`}
-        <div id="of-thanks" class="ok-banner" role="status" style="${state.justPrayed ? 'display:block' : ''}">${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }))}</div>
-        <form id="of-form" class="of-actions" method="POST" action="/c/${escapeHtml(church.slug)}/our-father${langQuery}">
-          <button class="btn bgd">${escapeHtml(t(loc, 'ourFather.amenBtn'))}</button>
-          <span id="of-count" class="of-count" aria-live="polite">${escapeHtml(formatPrayedCount(state.total, loc))}</span>
+        ${prayer.review === 'reviewed' ? '' : `<p class="of-review">${escapeHtml(t(loc, 'ourFather.reviewNote', undefined, opts))}</p>`}
+        <div id="of-thanks" class="ok-banner" role="status" style="${state.justPrayed ? 'display:block' : ''}">${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }, opts))}</div>
+        <form id="of-form" class="of-actions" method="POST" action="/c/${escapeHtml(church.slug)}/our-father${escapeHtml(langQuery)}">
+          <button class="btn bgd">${escapeHtml(t(loc, 'ourFather.amenBtn', undefined, opts))}</button>
+          <span id="of-count" class="of-count" aria-live="polite">${escapeHtml(formatPrayedCount(state.total, loc, opts))}</span>
         </form>
         ${
           globeHref
-            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}" rel="noopener">${escapeHtml(t(loc, 'ourFather.globeLink'))}</a>`
+            ? `<a class="tlink of-globe" href="${escapeHtml(globeHref)}" rel="noopener">${escapeHtml(t(loc, 'ourFather.globeLink', undefined, opts))}</a>`
             : ''
         }
       </div>
@@ -187,47 +198,49 @@ export function renderOurFatherModernSection(
 export function renderOurFatherLiteSection(
   church: { slug: string; name: string; country: string },
   state: OurFatherViewState,
-  locale = 'en'
+  locale = 'en',
+  preview?: boolean | PreviewOptions
 ): string {
-  const loc = resolveLocale(locale);
+  const allowPreview = typeof preview === 'boolean' ? preview : Boolean(preview?.allowPreview);
+  const opts = allowPreview ? { allowPreview: true } : undefined;
+  const loc = resolveLocale(locale, opts);
   const content = getOurFather(church.country);
   const { prayer } = content;
   const dirAttr = prayer.dir ? ` dir="${prayer.dir}"` : '';
   const globeHref = buildGlobeHref(state.globeUrl, content.a2, church.slug);
-  const langSuffix = loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : '';
+  const langSuffix = `${loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : ''}${allowPreview && loc !== 'en' ? '&preview=1' : ''}`;
   const text = content.lines.map((l) => escapeHtml(l.text)).join('<br>');
-  return `<hr><h2 id="our-father">${escapeHtml(t(loc, 'ourFather.liteTitle'))}</h2>
-${state.justPrayed ? `<div class="box"><b>${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }))}</b></div>` : ''}
+  return `<hr><h2 id="our-father">${escapeHtml(t(loc, 'ourFather.liteTitle', undefined, opts))}</h2>
+${state.justPrayed ? `<div class="box"><b>${escapeHtml(t(loc, 'ourFather.thanks', { church: church.name }, opts))}</b></div>` : ''}
 <p lang="${escapeHtml(prayer.lang)}"${dirAttr}>${text}</p>
-<p class="foot">${languageNoteHtml(content, church.country, loc)}${prayer.review === 'reviewed' ? '' : `<br>${escapeHtml(t(loc, 'ourFather.reviewNote'))}`}</p>
-<form method="POST" action="/c/${escapeHtml(church.slug)}/our-father?lite=1${langSuffix}"><p><button class="btn">${escapeHtml(t(loc, 'ourFather.amenBtnLite'))}</button></p></form>
-<p>${escapeHtml(formatPrayedCount(state.total, loc))}</p>
-${globeHref ? `<p><a href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLinkLite'))}</a></p>` : ''}`;
+<p class="foot">${languageNoteHtml(content, church.country, loc, opts)}${prayer.review === 'reviewed' ? '' : `<br>${escapeHtml(t(loc, 'ourFather.reviewNote', undefined, opts))}`}</p>
+<form method="POST" action="/c/${escapeHtml(church.slug)}/our-father?lite=1${escapeHtml(langSuffix)}"><p><button class="btn">${escapeHtml(t(loc, 'ourFather.amenBtnLite', undefined, opts))}</button></p></form>
+<p>${escapeHtml(formatPrayedCount(state.total, loc, opts))}</p>
+${globeHref ? `<p><a href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLinkLite', undefined, opts))}</a></p>` : ''}`;
 }
 
 /** Styles for the smartphone section; uses the template's own CSS variables. */
 export const OUR_FATHER_CSS = `
-.of-band{scroll-margin-top:96px}
 .of-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
-@media (min-width:861px){.of-intro{position:sticky;top:104px}}
-.of-band h2{margin-bottom:12px;font-size:clamp(30px,3.6vw,44px);line-height:1.08}
+@media(min-width:861px){.of-intro{position:sticky;top:104px}}
+.of-band h2{margin:0 0 12px;font-size:clamp(30px,3.6vw,44px);line-height:1.08}
 .of-band .ey{color:var(--ac)}
-.of-lead{margin-bottom:14px;font-size:15px;color:var(--is)}
-.of-lang{margin-bottom:16px;font-size:13px;font-weight:600;color:var(--is)}
-.of-toggle{gap:8px;font-size:13.5px;color:var(--is);cursor:pointer;min-height:44px}
+.of-lead{margin:0 0 14px;font-size:15px;color:var(--is)}
+.of-lang{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--is)}
+.of-toggle{gap:8px;cursor:pointer;min-height:44px}
 .of-toggle input{width:18px;height:18px;accent-color:var(--ac)}
 .of-card{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:28px 28px 28px 31px;box-shadow:var(--sh)}
 .of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gd)}
-.of-lines{margin-bottom:16px;gap:8px}
+.of-lines{margin:0 0 16px;gap:8px}
 .of-lines span{display:block;font-family:var(--fd);font-size:clamp(20px,2.2vw,24px);line-height:1.35}
 .of-lines em{display:none;margin-top:2px;font-style:normal;font-size:13px;line-height:1.5;color:var(--mu)}
 .of-band.show-en .of-lines em{display:block}
-.of-review{margin-bottom:14px;font-size:12.5px;font-style:italic;color:var(--mu)}
+.of-review{margin:0 0 14px;font-size:12.5px;font-style:italic;color:var(--mu)}
 .of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0}
 .of-globe{min-height:44px;margin-top:4px}
-.of-count{font-size:13.5px;font-weight:600;color:var(--is)}
-.of-band .ok-banner{margin-bottom:12px}
-@media (max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px 22px 22px 25px}}
+.of-count{color:var(--is)}
+.of-band .ok-banner{margin:0 0 12px}
+@media(max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px 22px 22px 25px}}
 `;
 
 /** Tiny progressive enhancement: Amen without a page reload, and the English toggle. */

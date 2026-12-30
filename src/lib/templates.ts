@@ -6,11 +6,13 @@ import type {
 } from '../types';
 import {
   getLocaleBundle,
+  PREVIEW_NOTICE_TEXT,
   resolveLocale,
   t,
   tp,
   type MessageKey,
   type PluralBaseKey,
+  type PreviewOptions,
   type TranslationVars
 } from '../i18n';
 import {
@@ -22,6 +24,7 @@ import {
 } from './lite-detect';
 import { compactHtml, minifyCss } from './minify';
 import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
+import { isProtectedLocationHidden } from './safety';
 
 export { renderChurchModernHtml } from './modern-template';
 
@@ -29,17 +32,17 @@ const DISPLAY_FONT = "'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiq
 const SANS_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 const LITE_CSS = minifyCss(`
-body{font:15px/1.45 sans-serif;background:#fff;color:#000;margin:10px}
+body{font:15px/1.4 sans-serif;margin:8px}
 h1{font-size:19px;margin:0 0 4px}
-h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}
+h2{font-size:14px;margin:10px 0 4px}
 p,ul{margin:4px 0 8px}
 ul{padding-left:18px}
 input{width:95%}
 .in{display:inline}
-.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}
-.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700;margin:4px 4px 4px 0}
-.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}
-hr{border:0;border-top:1px solid #888;margin:12px 0}
+.box{border:1px solid #000;background:#fff8dc;padding:7px;margin:8px 0}
+.btn{display:inline-block;padding:5px 9px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700;margin:3px 3px 3px 0}
+.sm{font-size:12px;padding:1px 5px;border:1px solid #444;background:#f5f5f5}
+hr{border:0;border-top:1px solid #888;margin:10px 0}
 .foot{font-size:12px;color:#444}
 `);
 
@@ -107,23 +110,28 @@ export function renderChurchLiteHtml(
   notices: ChurchNotice[] = [],
   customBlocks: Array<{ title: string; badge?: string; body: string }> = [],
   ourFather?: OurFatherViewState,
-  locale = 'en'
+  locale = 'en',
+  preview?: boolean | PreviewOptions
 ): string {
-  const loc = resolveLocale(locale);
-  const bundle = getLocaleBundle(loc);
-  const th = (key: MessageKey, vars?: TranslationVars) => escapeHtml(t(loc, key, vars));
+  const allowPreview = typeof preview === 'boolean' ? preview : Boolean(preview?.allowPreview);
+  const opts = allowPreview ? { allowPreview: true } : undefined;
+  const loc = resolveLocale(locale, opts);
+  const bundle = getLocaleBundle(loc, opts);
+  const th = (key: MessageKey, vars?: TranslationVars) => escapeHtml(t(loc, key, vars, opts));
   const tph = (base: PluralBaseKey, count: number, vars?: TranslationVars) =>
-    escapeHtml(tp(loc, base, count, vars));
-  const langSuffix = loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : '';
+    escapeHtml(tp(loc, base, count, vars, opts));
+  const langSuffix = `${loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : ''}${allowPreview && loc !== 'en' ? '&preview=1' : ''}`;
+  const hideLocation = isProtectedLocationHidden(church);
 
   const services = parseServices(church.services_json);
-  const telHref = cleanTelHref(church.phone);
+  const telHref = hideLocation ? '' : cleanTelHref(church.phone);
   const liveUrl = sanitizeUrl(church.livestream_url);
   const updatedText = formatLastUpdated(church.updated_at);
   const ourFatherHtml = renderOurFatherLiteSection(
     church,
     ourFather || { total: 0, justPrayed: false, globeUrl: '' },
-    loc
+    loc,
+    opts
   );
 
   const servicesHtml =
@@ -142,7 +150,7 @@ export function renderChurchLiteHtml(
           .join('')}</ul><p><a href="/c/${escapeHtml(church.slug)}/notices?lite=1${escapeHtml(langSuffix)}">${th('lite.viewAllNotices')}</a></p>`
       : '';
 
-  const mobileMoneyLabel = (church.mobile_money_label || t(loc, 'lite.mobileMoneyDefault')).toUpperCase();
+  const mobileMoneyLabel = (church.mobile_money_label || t(loc, 'lite.mobileMoneyDefault', undefined, opts)).toUpperCase();
   const currencyCode = church.currency_code || 'KES';
   const projectTitle = (church.project_title || '').trim();
   const projectGoal = Number(church.project_goal || 0);
@@ -173,10 +181,10 @@ export function renderChurchLiteHtml(
     ? `<hr><h2>${th('lite.candleHeading')}</h2>
 ${candleJustLit ? `<div class="box"><b>${th('lite.candleLitBanner')}</b></div>` : ''}
 <p>${tph('lite.candlesBurning', candles.length, { church: church.name })}</p>
-<form method="POST" action="/c/${escapeHtml(church.slug)}/candle?lite=1${escapeHtml(langSuffix)}">
-<p>${th('lite.firstNameLabel')}<br><input name="first_name" maxlength="40"></p>
-<p>${th('lite.shortPrayerLabel')}<br><input name="intention" maxlength="120"></p>
-<p><button class="btn">${th('lite.lightCandleBtn')}</button></p>
+<form method="POST" action="/c/${escapeHtml(church.slug)}/candle?lite=1">
+<p>${th('lite.firstNameLabel')}<br><input name="first_name" maxlength="40"><br>
+${th('lite.shortPrayerLabel')}<br><input name="intention" maxlength="120"><br>
+<button class="btn">${th('lite.lightCandleBtn')}</button></p>
 </form>
 ${
   candles.length > 0
@@ -184,7 +192,7 @@ ${
         .slice(0, 4)
         .map(
           (c) =>
-            `<li><b>${escapeHtml(c.first_name || t(loc, 'common.anonymous'))}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ` ${th('lite.litACandle')}`} <form class="in" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1${escapeHtml(langSuffix)}"><button class="sm">${th('lite.amenCount', { n: c.amen_count || 0 })}</button></form></li>`
+            `<li><b>${escapeHtml(c.first_name || t(loc, 'common.anonymous', undefined, opts))}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ` ${th('lite.litACandle')}`} <form class="in" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1"><button class="sm">${th('lite.amenCount', { n: c.amen_count || 0 })}</button></form></li>`
         )
         .join('')}</ul>`
     : ''
@@ -192,6 +200,13 @@ ${
     : '';
 
   const dirAttr = bundle.dir === 'rtl' ? ' dir="rtl"' : '';
+  const previewHtml =
+    bundle.review === 'needs-review'
+      ? `<p class="foot"><i>${escapeHtml(PREVIEW_NOTICE_TEXT)}</i></p>`
+      : '';
+  const locationText = hideLocation
+    ? `${church.city}, ${church.country}`
+    : church.directions || church.area || `${church.city}, ${church.country}`;
 
   return compactHtml(`<!DOCTYPE html>
 <html lang="${escapeHtml(bundle.code)}"${dirAttr}>
@@ -203,6 +218,7 @@ ${robotsMeta(church)}
 <style>${LITE_CSS}</style>
 </head>
 <body>
+${previewHtml}
 ${church.church_season && church.church_season !== 'normal' ? `<div class="box"><b>${th('lite.seasonBanner', { season: church.church_season.toUpperCase() })}</b></div>` : ''}
 ${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` : ''}
 <h1>${escapeHtml(church.name)}</h1>
@@ -213,7 +229,7 @@ ${customBlocks.length > 0 ? customBlocks.slice(0, 4).map((b) => `<hr><h2>${escap
 <h2>${th('lite.servicesHeading')}</h2>
 <ul>${servicesHtml}</ul>
 <h2>${th('lite.findUsHeading')}</h2>
-<p>${escapeHtml(church.directions || church.area || `${church.city}, ${church.country}`)}</p>
+<p>${escapeHtml(locationText)}</p>
 ${telHref ? `<h2>${th('lite.callHeading')}</h2><p><a class="btn" href="tel:${escapeHtml(telHref)}">${th('lite.callBtn', { phone: church.phone })}</a></p>` : ''}
 ${ourFatherHtml}
 ${candlesHtml}
@@ -221,7 +237,7 @@ ${givingHtml}
 ${liveHtml}
 <hr>
 <p class="foot">${th('lite.imagesSkipped')}<br>
-<a href="${escapeHtml(canonicalUrl)}?lite=0${escapeHtml(langSuffix)}">${th('lite.fullView')}</a> | <a href="/c/${escapeHtml(church.slug)}/resources">${th('common.hymnsLessons')}</a> | <a href="/c/${escapeHtml(church.slug)}/poster">${th('common.printPoster')}</a> | <a href="/manage/${escapeHtml(church.slug)}">${th('common.pastorLogin')}</a></p>
+<a href="?lite=0${escapeHtml(langSuffix)}">${th('lite.fullView')}</a> | <a href="/c/${escapeHtml(church.slug)}/resources">${th('common.hymnsLessons')}</a> | <a href="/c/${escapeHtml(church.slug)}/poster">${th('common.printPoster')}</a> | <a href="/manage/${escapeHtml(church.slug)}">${th('common.pastorLogin')}</a></p>
 </body>
 </html>`);
 }
