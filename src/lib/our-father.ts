@@ -227,7 +227,7 @@ export const OUR_FATHER_CSS = `
 .of-band .ey{color:var(--ac)}
 .of-lead{margin:0 0 14px;font-size:15px;color:var(--is)}
 .of-lang{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--is)}
-.of-toggle{gap:8px;cursor:pointer;min-height:44px}
+.of-toggle{gap:8px;color:var(--is);cursor:pointer;min-height:44px}
 .of-toggle input{width:18px;height:18px;accent-color:var(--ac)}
 .of-card{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:28px 28px 28px 31px;box-shadow:var(--sh)}
 .of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gd)}
@@ -238,7 +238,7 @@ export const OUR_FATHER_CSS = `
 .of-review{margin:0 0 14px;font-size:12.5px;font-style:italic;color:var(--mu)}
 .of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0}
 .of-globe{min-height:44px;margin-top:4px}
-.of-count{color:var(--is)}
+.of-count{font-weight:600;color:var(--is)}
 .of-band .ok-banner{margin:0 0 12px}
 @media(max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px 22px 22px 25px}}
 `;

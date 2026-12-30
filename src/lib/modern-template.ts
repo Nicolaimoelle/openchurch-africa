@@ -32,6 +32,7 @@ import {
   parseServices,
   sanitizeUrl
 } from './lite-detect';
+import { formatGivingAmount, resolveChurchGiving } from './giving';
 import { ICON_SPRITE, spriteIcons as icons } from './icons';
 import { compactHtml, minifyCss, minifyJs } from './minify';
 import {
@@ -183,8 +184,8 @@ button{cursor:pointer}
 .btn,.fv,.sc1,.sm,.fd>span,.ok-banner,.md a{font-weight:600}
 .b-nm,.bs,.fl1,.fv,.sf1 strong,.sf1 span,.eys,.ft,.slb,.cst strong,.cst span,.fd,.fd>span,.str,.ml{display:block}
 .ui,.hi,.st,.sf1,.nh,.cl li,.tfoot,.phd,.mr,.ls,.fg{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.ul,.ur,.nl,.ha,.br,.al,.cst,.abr,.flk{display:flex}
-.ul,.ur,.nl,.ha,.br,.al{align-items:center}
+.ul,.ur,.nl,.ha,.br,.al,.cst,.abr,.flk,.gqr{display:flex}
+.ul,.ur,.nl,.ha,.br,.al,.gqr{align-items:center}
 .ui,.ul,.ur,.br,.fg,.flk{flex-wrap:wrap}
 .bk,.btn,.ey,.sb1,.tlink,.ab,.pb,.flk a,.of-toggle,.of-globe{display:inline-flex;align-items:center}
 .hg,.hf,.shd,.sg,.svg,.cs,.bg2,.fg4,.sng,.pg,.g3,.frw,.of-grid{display:grid}
@@ -196,12 +197,12 @@ button{cursor:pointer}
 .eys,.ft,.slb,.sref,.snm,.cn,.sm{color:var(--gi)}
 .ey,.stm,.tag,.tlink,.pb,.nl a:hover,.flk a:hover,.bo:hover,.cbtn:hover{color:var(--ac)}
 .pnl,.spanel,.sc,.fc,.pc,.rp{background:var(--sf);box-shadow:var(--sh)}
-.pnl,.spanel,.sc,.fc,.pc,.rp,.abx,.pbx,.cst,.mr{border:1px solid var(--ln)}
+.pnl,.spanel,.sc,.fc,.pc,.rp,.abx,.pbx,.cst,.mr,.gqr{border:1px solid var(--ln)}
 .hd,.sec,.sec-w,.nr,.sr,.ti{border-bottom:1px solid var(--ln)}
 .cs,.fsp,.ls{border-top:1px solid var(--ln)}
-.sec-w,.abx,.pbx,.cst,.pb,.pm,.mr{background:var(--sw)}
+.sec-w,.abx,.pbx,.cst,.pb,.pm,.mr,.gqr{background:var(--sw)}
 .gp,.sp1,.sb1,.btn,.tag,.ab,.pb,.ptk,.pfl,.cbtn,.md,.md a{border-radius:999px}
-.abx,.pbx,.sc,.cst,.fc,.abr,.pc,.ps{border-radius:16px}
+.abx,.pbx,.sc,.cst,.fc,.abr,.pc,.ps,.gqr{border-radius:16px}
 .cl li,.inp,.ta,.ok-banner,.mr,.lb img{border-radius:12px}
 .pnl,.spanel,.rp,.pf,.spn{border-radius:22px}
 .hr,.hg,.pf,.sa,.st,.sf1{position:relative}
@@ -228,13 +229,14 @@ button{cursor:pointer}
 .nl{gap:18px}
 .nl a{font-weight:500}
 .ha{gap:10px;flex-shrink:0}
-section[id]{scroll-margin-top:96px}
+section[id],#giving{scroll-margin-top:96px}
 
 .btn{justify-content:center;gap:8px;min-height:44px;padding:11px 22px;font-family:var(--fs);border:1px solid #0000;transition:transform .2s var(--ez),background .2s}
 .btn:hover{transform:translateY(-1px)}
 .bp{background:var(--ac);color:var(--oa);box-shadow:0 8px 20px #0002}
 .bp:hover{background:var(--ad)}
-.bo{background:var(--sf);color:var(--ink);border-color:var(--ls)}
+.bo,.cbtn{background:var(--sf);color:var(--ink)}
+.bo{border-color:var(--ls)}
 .bo:hover,.cbtn:hover{border-color:var(--ac)}
 .bg{background:#0000;border-color:var(--ln);padding:10px 16px;font-size:13px}
 .bg:hover{border-color:var(--ls);color:var(--ink)}
@@ -342,7 +344,7 @@ section[id]{scroll-margin-top:96px}
 .pg,.g3{grid-template-columns:repeat(3,1fr);gap:22px}
 .pm{aspect-ratio:4/3}
 .pc figcaption{padding:14px 16px}
-.ps{border:1.5px dashed var(--ls);padding:28px 24px;background:var(--sf);justify-content:center;min-height:210px}
+.ps{border:1.5px dashed var(--ls);background:var(--sf);justify-content:center;min-height:210px;padding:28px 24px}
 
 .fst{gap:12px}
 .fsp{margin-top:18px;padding-top:18px}
@@ -367,8 +369,12 @@ section[id]{scroll-margin-top:96px}
 .pmt{font-size:12.5px}
 .mb{gap:10px;margin-top:16px}
 .mr{padding:14px 16px}
-.mr strong{font-size:17px}
-.cbtn{min-height:36px;padding:7px 15px;border:1px solid var(--ls);background:var(--sf);color:var(--ink);font-size:12px}
+.mr strong{font-size:17px;word-break:break-all}
+.cbtn{min-height:36px;padding:7px 15px;border:1px solid var(--ls);font-size:12px}
+.gqr{gap:14px;margin-top:14px;padding:12px}
+.gqr img{width:132px;height:132px;border-radius:10px;background:#fff;flex-shrink:0}
+.gqr strong{display:block;font-size:14px}
+.gqr p{font-size:12.5px;color:var(--mu);margin:3px 0 8px;line-height:1.45}
 .ls{margin-top:18px;padding-top:16px}
 
 .ftr{padding:48px 0 64px}
@@ -445,8 +451,8 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
   const oft=q('of-show-en'),ofb=q('our-father');
   if(oft&&ofb)oft.onchange=()=>ofb.classList.toggle('show-en',oft.checked);
   qa('.cbtn').forEach(b=>b.onclick=()=>{
-    const v=b.dataset.copy||'';
-    if(navigator.clipboard&&v)navigator.clipboard.writeText(v).then(()=>{const o=b.textContent;b.textContent=I.cp||'Copied';setTimeout(()=>b.textContent=o,1600);});
+    const v=b.dataset.copy||'',N=navigator.clipboard;
+    if(N&&v)N.writeText(v).then(()=>{const o=b.textContent;b.textContent=I.cp||'Copied';setTimeout(()=>b.textContent=o,1600);});
   });
   const lb=q('lightbox'),li=q('lb-i');
   if(lb&&li){
@@ -456,12 +462,12 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
   const M={'c-fm':'c-ok','v-fm':'v-ok','p-fm':'p-ok','t-fm':'t-ok','of-form':'of-thanks'};
   d.addEventListener('submit',e=>{
     const f=e.target;if(!window.fetch||!f||f.tagName!=='FORM')return;
-    const id=f.id,A=f.classList.contains('amen-form'),P=f.classList.contains('praise-form');
+    const id=f.id,A=f.matches('.amen-form'),P=f.matches('.praise-form');
     if(!M[id]&&!A&&!P)return;
     e.preventDefault();
     const b=f.querySelector('button');
     if(A||P){
-      if(b&&b.classList.contains('done'))return;
+      if(b&&b.matches('.done'))return;
       fetch(f.action,{method:'POST',headers:J}).then(r=>r.json()).then(x=>{
         if(x&&x.ok&&b){b.classList.add('done');const n=b.querySelector('span');if(n)n.textContent=String(x[A?'amen_count':'praise_count']);}
       }).catch(()=>{});
@@ -497,7 +503,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     const g=c.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#141311');g.addColorStop(1,'#241d17');
     c.fillStyle=g;c.fillRect(0,0,1080,1080);c.strokeStyle='#d4a853';c.lineWidth=4;c.strokeRect(48,48,984,984);
     c.textAlign='center';
-    const sf=getComputedStyle(d.body).fontFamily,df=getComputedStyle(d.querySelector('h1')||d.body).fontFamily;
+    const cs=getComputedStyle(d.body),sf=cs.getPropertyValue('--fs'),df=cs.getPropertyValue('--fd');
     const T=s=>(d.querySelector(s)||{}).textContent||'',F=(col,fnt,txt,y)=>{c.fillStyle=col;c.font=fnt;c.fillText(txt,540,y);};
     F('#d4a853','700 24px '+sf,T('.spanel .eys').toUpperCase()||'SCRIPTURE OF THE WEEK',150);
     c.fillStyle='#fff';c.font='500 50px '+df;
@@ -507,7 +513,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     F('#e3b98a','600 32px '+sf,T('.sref'),y+86);
     F('#ffffffe0','600 30px '+df,T('.b-nm'),910);
     F('#ffffff9e','500 22px '+sf,vb.dataset.city||'',952);
-    const a=E('a');a.download='verse-of-the-week.png';a.href=cv.toDataURL('image/png');a.click();
+    const a=E('a');a.download='verse-of-the-week.png';a.href=cv.toDataURL();a.click();
   };
 })();
 `);
@@ -600,13 +606,13 @@ export function renderChurchModernHtml(
     : `<div class="sa">
         <svg class="ss" viewBox="0 0 400 300" fill="none" aria-hidden="true">
           <defs>
-            <linearGradient id="gArch" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f0c497" stop-opacity=".48"/>
-              <stop offset="100%" stop-color="#b8834a" stop-opacity=".08"/>
+            <linearGradient id="gA" y2="1">
+              <stop offset="0" stop-color="#f0c497" stop-opacity=".48"/>
+              <stop offset="1" stop-color="#b8834a" stop-opacity=".08"/>
             </linearGradient>
           </defs>
-          <path d="M110 290V145c0-61 40-103 90-103s90 42 90 103v145" stroke="url(#gArch)" stroke-width="1.4"/>
-          <path d="M138 290V152c0-46 28-80 62-80s62 34 62 80v138" stroke="url(#gArch)" stroke-dasharray="3 5"/>
+          <path d="M110 290V145c0-61 40-103 90-103s90 42 90 103v145" stroke="url(#gA)" stroke-width="1.4"/>
+          <path d="M138 290V152c0-46 28-80 62-80s62 34 62 80v138" stroke="url(#gA)" stroke-dasharray="3 5"/>
           <path d="M200 108v84m-32-52h64" stroke="#f0c497" stroke-width="2.2" stroke-linecap="round"/>
           <circle cx="200" cy="140" r="56" stroke="#f0c497" stroke-opacity=".16"/>
         </svg>
@@ -794,19 +800,12 @@ export function renderChurchModernHtml(
   const verseText = church.verse_text || 'The Lord bless you and keep you; the Lord make his face shine upon you and give you peace.';
   const verseRef = church.verse_ref || 'Numbers 6:24–26';
 
-  const mobileMoneyLabel = church.mobile_money_label || 'M-Pesa';
-  const currencyCode = church.currency_code || 'KES';
+  const giving = resolveChurchGiving(church, loc, opts);
   const projectTitle = (church.project_title || '').trim();
   const projectGoal = Number(church.project_goal || 0);
   const projectRaised = Number(church.project_raised || 0);
   const projectPct = projectGoal > 0 ? Math.min(100, Math.round((projectRaised / projectGoal) * 100)) : 0;
-  const fmtNum = (n: number) => {
-    try {
-      return n.toLocaleString(loc);
-    } catch {
-      return n.toLocaleString('en-US');
-    }
-  };
+  const fmtAmt = (n: number) => formatGivingAmount(n, giving.currencyCode, loc, giving.countryAlpha2);
   const projectBarHtml = projectTitle
     ? `<div class="pbx">
         <div class="phd">
@@ -816,38 +815,51 @@ export function renderChurchModernHtml(
         ${
           projectGoal > 0
             ? `<div class="ptk"><div class="pfl" style="width:${projectPct}%"></div></div>
-               <div class="pmt">${th('giving.projectProgress', { currency: currencyCode, raised: fmtNum(projectRaised), goal: fmtNum(projectGoal) })}</div>`
+               <div class="pmt">${th('giving.projectProgress', { raised: fmtAmt(projectRaised), goal: fmtAmt(projectGoal) })}</div>`
             : ''
         }
         ${church.project_note ? `<p class="pmt">${escapeHtml(church.project_note)}</p>` : ''}
       </div>`
     : '';
 
+  const qrBlockHtml =
+    church.mpesa_paybill || church.mpesa_account
+      ? `<div class="gqr">
+          <img src="/c/${escapeHtml(church.slug)}/giving-qr.svg" alt="${th('giving.qrAlt', { method: giving.methodLabel, church: church.name })}" width="132" height="132" loading="lazy">
+          <div>
+            <strong>${th(giving.qrTitleKey, { method: giving.methodLabel })}</strong>
+            <p>${th(giving.qrHintKey, { method: giving.methodLabel })}</p>
+            ${giving.upiUri ? `<a class="btn bp" href="${escapeHtml(giving.upiUri)}">${th('giving.openUpiApp')}</a>` : ''}
+          </div>
+        </div>`
+      : '';
+
   const givingPanelHtml =
     church.show_giving && (church.mpesa_paybill || church.mpesa_account || projectTitle)
-      ? `<div class="pnl" data-r>
+      ? `<div id="giving" class="pnl" data-r>
           <span class="eys">${th('giving.eyebrow')}</span>
-          <h3 class="pt">${th('giving.title', { method: mobileMoneyLabel })}</h3>
-          <p class="pl">${th('giving.lead', { method: mobileMoneyLabel })}</p>
+          <h3 class="pt">${th('giving.title', { method: giving.methodLabel })}</h3>
+          <p class="pl">${th('giving.lead', { method: giving.methodLabel })}</p>
           ${projectBarHtml}
           <div class="mb">
             ${
               church.mpesa_paybill
                 ? `<div class="mr">
-                    <div><span class="ml">${th('giving.paybillLabel', { method: mobileMoneyLabel })}</span><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>
-                    <button class="cbtn" data-copy="${escapeHtml(church.mpesa_paybill)}">${th('common.copy')}</button>
+                    <div><span class="ml">${escapeHtml(giving.primaryLabel)}</span><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>
+                    <button type="button" class="cbtn" data-copy="${escapeHtml(church.mpesa_paybill)}">${th('common.copy')}</button>
                   </div>`
                 : ''
             }
             ${
               church.mpesa_account
                 ? `<div class="mr">
-                    <div><span class="ml">${th('giving.accountLabel')}</span><strong>${escapeHtml(church.mpesa_account)}</strong></div>
-                    <button class="cbtn" data-copy="${escapeHtml(church.mpesa_account)}">${th('common.copy')}</button>
+                    <div><span class="ml">${escapeHtml(giving.accountLabel)}</span><strong>${escapeHtml(church.mpesa_account)}</strong></div>
+                    <button type="button" class="cbtn" data-copy="${escapeHtml(church.mpesa_account)}">${th('common.copy')}</button>
                   </div>`
                 : ''
             }
           </div>
+          ${qrBlockHtml}
           ${
             church.show_livestream && liveUrl
               ? `<div class="ls"><span>${th('giving.unableInPerson')}</span><a class="tlink" href="${escapeHtml(liveUrl)}" target="_blank">${th('giving.openLivestreamArrow')}</a></div>`

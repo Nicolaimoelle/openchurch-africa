@@ -39,8 +39,10 @@ import { renderPartnerPortalHtml } from './lib/partner-portal';
 import { renderMinistryLibraryHtml } from './lib/ministry-library';
 import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
 import { applyDreamPlan, generateDreamPlan, sanitizeDreamPlan } from './lib/dream-builder';
+import { buildGivingQrPayload, resolveChurchGiving } from './lib/giving';
 import { formatPrayedCount, type OurFatherViewState } from './lib/our-father';
 import { isPreviewUrl, resolveLocaleFromUrl } from './i18n';
+import { renderQrSvg } from './lib/qr-svg';
 import { isProtectedLocationHidden, resolveSafeImportStatus } from './lib/safety';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
@@ -298,8 +300,10 @@ function serializeChurchForClient(church: ChurchRecord) {
     project_goal: Number(church.project_goal || 0),
     project_raised: Number(church.project_raised || 0),
     project_note: church.project_note || '',
-    currency_code: church.currency_code || 'KES',
-    mobile_money_label: church.mobile_money_label || 'M-Pesa',
+    ...(() => {
+      const g = resolveChurchGiving(church);
+      return { currency_code: g.currencyCode, mobile_money_label: g.methodLabel };
+    })(),
     church_season: church.church_season || 'normal',
     status: church.status,
     custom_domain: church.custom_domain
@@ -435,13 +439,22 @@ export default {
         const magicToken = generateMagicToken();
         const servicesJson = JSON.stringify([{ day: 'Sunday Service', time: sundayTime }]);
         const welcomeText = `Welcome to ${name} in ${city}, ${country}. You and your family are warmly invited to worship with us.`;
+        const claimGiving = resolveChurchGiving({
+          slug,
+          name,
+          city,
+          country,
+          mpesa_paybill: '',
+          mpesa_account: ''
+        });
 
         await env.DB.prepare(
           `INSERT INTO churches (
             slug, name, denomination, country, city, area, directions, phone, whatsapp,
-            template, welcome_text, services_json, show_giving, show_livestream, show_candles,
+            template, welcome_text, services_json, currency_code, mobile_money_label,
+            show_giving, show_livestream, show_candles,
             local_greeting, status, pastor_pin, magic_token, short_code, outreach_stage, source_note
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, ?, 'live', ?, ?, ?, 'claimed', 'self-serve /new')`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, ?, 'live', ?, ?, ?, 'claimed', 'self-serve /new')`
         )
           .bind(
             slug,
@@ -456,6 +469,8 @@ export default {
             template,
             welcomeText,
             servicesJson,
+            claimGiving.currencyCode,
+            claimGiving.methodLabel,
             localGreeting,
             pastorPin,
             magicToken,
@@ -542,12 +557,23 @@ export default {
           status, pastor_pin, magic_token, short_code, outreach_stage, source_note
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-        const batch = slice.map((c) =>
-          env.DB.prepare(stmtSql).bind(
+        const batch = slice.map((c) => {
+          const itemCountry = String(c.country || 'Kenya').slice(0, 40);
+          const itemGiving = resolveChurchGiving({
+            slug: String(c.slug || '').slice(0, 60),
+            name: String(c.name || '').slice(0, 100),
+            city: String(c.city || '').slice(0, 50),
+            country: itemCountry,
+            currency_code: c.currency_code ? String(c.currency_code) : undefined,
+            mobile_money_label: c.mobile_money_label ? String(c.mobile_money_label) : undefined,
+            mpesa_paybill: '',
+            mpesa_account: ''
+          });
+          return env.DB.prepare(stmtSql).bind(
             String(c.slug || '').slice(0, 60),
             String(c.name || '').slice(0, 100),
             String(c.denomination || 'Community Church').slice(0, 60),
-            String(c.country || 'Kenya').slice(0, 40),
+            itemCountry,
             String(c.city || '').slice(0, 50),
             String(c.area || '').slice(0, 120),
             String(c.directions || '').slice(0, 300),
@@ -559,8 +585,8 @@ export default {
             String(c.services_json || '[]'),
             String(c.ministries_json || '[]'),
             String(c.local_greeting || '').slice(0, 40),
-            String(c.currency_code || 'KES').slice(0, 8),
-            String(c.mobile_money_label || 'M-Pesa').slice(0, 32),
+            itemGiving.currencyCode.slice(0, 8),
+            itemGiving.methodLabel.slice(0, 32),
             String(c.verse_text || '').slice(0, 320),
             String(c.verse_ref || '').slice(0, 60),
             String(c.google_review_url || '').slice(0, 300),
@@ -570,8 +596,8 @@ export default {
             Number(c.short_code || 0),
             String(c.outreach_stage || 'ready'),
             String(c.source_note || '').slice(0, 120)
-          )
-        );
+          );
+        });
 
         if (batch.length > 0) {
           await env.DB.batch(batch);
@@ -608,24 +634,36 @@ export default {
         const pastorPin = generatePin();
         const magicToken = generateMagicToken();
         const servicesJson = JSON.stringify([{ day: 'Sunday Service', time: '9:30 AM' }]);
-        const welcomeText = `Welcome to ${ref.church_name} in ${ref.city}, ${ref.country}. You and your family are warmly invited to worship with us.`;
+        const refCountry = ref.country || 'Kenya';
+        const welcomeText = `Welcome to ${ref.church_name} in ${ref.city}, ${refCountry}. You and your family are warmly invited to worship with us.`;
+        const refGiving = resolveChurchGiving({
+          slug,
+          name: ref.church_name,
+          city: ref.city,
+          country: refCountry,
+          mpesa_paybill: '',
+          mpesa_account: ''
+        });
 
         await env.DB.prepare(
           `INSERT INTO churches (
             slug, name, country, city, phone, whatsapp, template, welcome_text, services_json,
+            currency_code, mobile_money_label,
             show_giving, show_livestream, show_candles, status, pastor_pin, magic_token,
             short_code, outreach_stage, outreach_notes, source_note
-          ) VALUES (?, ?, ?, ?, ?, ?, 'warm-community', ?, ?, 1, 0, 1, 'draft', ?, ?, ?, 'ready', ?, ?)`
+          ) VALUES (?, ?, ?, ?, ?, ?, 'warm-community', ?, ?, ?, ?, 1, 0, 1, 'draft', ?, ?, ?, 'ready', ?, ?)`
         )
           .bind(
             slug,
             ref.church_name,
-            ref.country || 'Kenya',
+            refCountry,
             ref.city,
             ref.pastor_phone,
             ref.pastor_phone,
             welcomeText,
             servicesJson,
+            refGiving.currencyCode,
+            refGiving.methodLabel,
             pastorPin,
             magicToken,
             shortCode,
@@ -996,12 +1034,35 @@ export default {
         return jsonResponse({ ok: true, plan });
       }
 
-      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf, /c/:slug/download.html
-      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf|download\.html))?$/);
+      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf, /c/:slug/download.html, /c/:slug/qr.svg, /c/:slug/giving-qr.svg
+      const churchMatch = path.match(
+        /^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf|download\.html|qr\.svg|giving-qr\.svg))?$/
+      );
       if (churchMatch && request.method === 'GET') {
         const [, slug, sub] = churchMatch;
         const church = await getChurch(env, slug);
         if (!church) return new Response('Church not found', { status: 404 });
+
+        if (sub === 'qr.svg') {
+          const shareTarget = church.custom_domain
+            ? `https://${church.custom_domain}`
+            : `${url.origin}/c/${church.slug}`;
+          return new Response(renderQrSvg(shareTarget), {
+            headers: {
+              'Content-Type': 'image/svg+xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=3600'
+            }
+          });
+        }
+
+        if (sub === 'giving-qr.svg') {
+          return new Response(renderQrSvg(buildGivingQrPayload(church, url.origin)), {
+            headers: {
+              'Content-Type': 'image/svg+xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=3600'
+            }
+          });
+        }
 
         if (sub === 'resources') {
           const hymnsRes = await env.DB.prepare('SELECT title, language, lyrics FROM church_hymns WHERE church_slug = ? ORDER BY title ASC LIMIT 50')
@@ -1441,14 +1502,15 @@ export default {
               : Number(church.project_raised || 0);
           const projectNote =
             typeof body.project_note === 'string' ? body.project_note.trim().slice(0, 220) : church.project_note || '';
+          const currentGiving = resolveChurchGiving(church);
           const currencyCode =
             typeof body.currency_code === 'string' && /^[A-Z]{3}$/.test(body.currency_code.trim().toUpperCase())
               ? body.currency_code.trim().toUpperCase()
-              : church.currency_code || 'KES';
+              : currentGiving.currencyCode;
           const mobileMoneyLabel =
             typeof body.mobile_money_label === 'string' && body.mobile_money_label.trim()
               ? body.mobile_money_label.trim().slice(0, 32)
-              : church.mobile_money_label || 'M-Pesa';
+              : currentGiving.methodLabel;
           const churchSeason =
             typeof body.church_season === 'string' && VALID_SEASONS.has(body.church_season.trim())
               ? body.church_season.trim()

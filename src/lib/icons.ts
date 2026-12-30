@@ -16,7 +16,7 @@ const PATHS = {
   a: '<path d="M12 20.5 4.8 13.5a5 5 0 0 1 7.2-7 5 5 0 0 1 7.2 7z"/>'
 } as const;
 
-export const ICON_SPRITE = `<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><defs>${Object.entries(
+export const ICON_SPRITE = `<svg style="display:none" aria-hidden="true"><defs>${Object.entries(
   PATHS
 )
   .map(([id, body]) => `<symbol id="i-${id}" viewBox="0 0 24 24">${body}</symbol>`)
