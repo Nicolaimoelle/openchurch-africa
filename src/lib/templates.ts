@@ -5,6 +5,15 @@ import type {
   TemplateId
 } from '../types';
 import {
+  getLocaleBundle,
+  resolveLocale,
+  t,
+  tp,
+  type MessageKey,
+  type PluralBaseKey,
+  type TranslationVars
+} from '../i18n';
+import {
   cleanTelHref,
   escapeHtml,
   formatLastUpdated,
@@ -97,58 +106,77 @@ export function renderChurchLiteHtml(
   candleJustLit = false,
   notices: ChurchNotice[] = [],
   customBlocks: Array<{ title: string; badge?: string; body: string }> = [],
-  ourFather?: OurFatherViewState
+  ourFather?: OurFatherViewState,
+  locale = 'en'
 ): string {
+  const loc = resolveLocale(locale);
+  const bundle = getLocaleBundle(loc);
+  const th = (key: MessageKey, vars?: TranslationVars) => escapeHtml(t(loc, key, vars));
+  const tph = (base: PluralBaseKey, count: number, vars?: TranslationVars) =>
+    escapeHtml(tp(loc, base, count, vars));
+  const langSuffix = loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : '';
+
   const services = parseServices(church.services_json);
   const telHref = cleanTelHref(church.phone);
   const liveUrl = sanitizeUrl(church.livestream_url);
   const updatedText = formatLastUpdated(church.updated_at);
-  const ourFatherHtml = renderOurFatherLiteSection(church, ourFather || { total: 0, justPrayed: false, globeUrl: '' });
+  const ourFatherHtml = renderOurFatherLiteSection(
+    church,
+    ourFather || { total: 0, justPrayed: false, globeUrl: '' },
+    loc
+  );
 
   const servicesHtml =
     services.length > 0
       ? services.map((s) => `<li><b>${escapeHtml(s.day)}:</b> ${escapeHtml(s.time)}</li>`).join('')
-      : '<li>Service times will be confirmed by the pastor soon.</li>';
+      : `<li>${th('lite.servicesPending')}</li>`;
 
   const noticesHtml =
     notices.length > 0
-      ? `<hr><h2>MONTHLY VILLAGE NOTICEBOARD</h2><ul>${notices
+      ? `<hr><h2>${th('lite.noticesHeading')}</h2><ul>${notices
           .slice(0, 4)
           .map(
             (n) =>
               `<li><b>${escapeHtml(n.title)}</b>${n.event_date ? ` (${escapeHtml(n.event_date)})` : ''}${n.body ? `<br>${escapeHtml(n.body)}` : ''}</li>`
           )
-          .join('')}</ul><p><a href="/c/${escapeHtml(church.slug)}/notices?lite=1">View All Monthly Notices</a></p>`
+          .join('')}</ul><p><a href="/c/${escapeHtml(church.slug)}/notices?lite=1${escapeHtml(langSuffix)}">${th('lite.viewAllNotices')}</a></p>`
       : '';
 
-  const mobileMoneyLabel = (church.mobile_money_label || 'Mobile Money').toUpperCase();
+  const mobileMoneyLabel = (church.mobile_money_label || t(loc, 'lite.mobileMoneyDefault')).toUpperCase();
   const currencyCode = church.currency_code || 'KES';
   const projectTitle = (church.project_title || '').trim();
   const projectGoal = Number(church.project_goal || 0);
   const projectRaised = Number(church.project_raised || 0);
   const projectPct = projectGoal > 0 ? Math.min(100, Math.round((projectRaised / projectGoal) * 100)) : 0;
+  const fmtNum = (n: number) => {
+    try {
+      return n.toLocaleString(loc);
+    } catch {
+      return n.toLocaleString('en-US');
+    }
+  };
   const projectLine = projectTitle
-    ? `<p><b>PROJECT:</b> ${escapeHtml(projectTitle)}${projectGoal > 0 ? ` (${projectPct}% — ${escapeHtml(currencyCode)} ${projectRaised.toLocaleString('en-US')} / ${projectGoal.toLocaleString('en-US')})` : ''}${church.project_note ? `<br>${escapeHtml(church.project_note)}` : ''}</p>`
+    ? `<p><b>${th('lite.projectLabel')}</b> ${escapeHtml(projectTitle)}${projectGoal > 0 ? ` (${projectPct}% — ${escapeHtml(currencyCode)} ${escapeHtml(fmtNum(projectRaised))} / ${escapeHtml(fmtNum(projectGoal))})` : ''}${church.project_note ? `<br>${escapeHtml(church.project_note)}` : ''}</p>`
     : '';
 
   const givingHtml =
     church.show_giving && (church.mpesa_paybill || church.mpesa_account || projectTitle)
-      ? `<hr><h2>GIVING (${escapeHtml(mobileMoneyLabel)})</h2>${projectLine}${church.mpesa_paybill || church.mpesa_account ? `<p>Paybill/Number: <b>${escapeHtml(church.mpesa_paybill || '-')}</b><br>Account: <b>${escapeHtml(church.mpesa_account || '-')}</b></p>` : ''}`
+      ? `<hr><h2>${th('lite.givingHeading', { method: mobileMoneyLabel })}</h2>${projectLine}${church.mpesa_paybill || church.mpesa_account ? `<p>${th('lite.paybillLabel')} <b>${escapeHtml(church.mpesa_paybill || '-')}</b><br>${th('lite.accountLabel')} <b>${escapeHtml(church.mpesa_account || '-')}</b></p>` : ''}`
       : '';
 
   const liveHtml =
     church.show_livestream && liveUrl
-      ? `<hr><h2>WATCH ONLINE</h2><p><a href="${escapeHtml(liveUrl)}">Open Church Livestream</a></p>`
+      ? `<hr><h2>${th('lite.watchHeading')}</h2><p><a href="${escapeHtml(liveUrl)}">${th('lite.openLivestream')}</a></p>`
       : '';
 
   const candlesHtml = church.show_candles
-    ? `<hr><h2>LIGHT A FREE PRAYER CANDLE</h2>
-${candleJustLit ? '<div class="box"><b>Your prayer candle is now lit. May peace be with you.</b></div>' : ''}
-<p>${candles.length} candle(s) burning in prayer at ${escapeHtml(church.name)}.</p>
-<form method="POST" action="/c/${escapeHtml(church.slug)}/candle?lite=1">
-<p>First Name (optional):<br><input name="first_name" maxlength="40"></p>
-<p>Short Prayer (optional):<br><input name="intention" maxlength="120"></p>
-<p><button class="btn">Light a Free Candle</button></p>
+    ? `<hr><h2>${th('lite.candleHeading')}</h2>
+${candleJustLit ? `<div class="box"><b>${th('lite.candleLitBanner')}</b></div>` : ''}
+<p>${tph('lite.candlesBurning', candles.length, { church: church.name })}</p>
+<form method="POST" action="/c/${escapeHtml(church.slug)}/candle?lite=1${escapeHtml(langSuffix)}">
+<p>${th('lite.firstNameLabel')}<br><input name="first_name" maxlength="40"></p>
+<p>${th('lite.shortPrayerLabel')}<br><input name="intention" maxlength="120"></p>
+<p><button class="btn">${th('lite.lightCandleBtn')}</button></p>
 </form>
 ${
   candles.length > 0
@@ -156,15 +184,17 @@ ${
         .slice(0, 4)
         .map(
           (c) =>
-            `<li><b>${escapeHtml(c.first_name || 'Anonymous')}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ' lit a candle'} <form class="in" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1"><button class="sm">Amen (${c.amen_count || 0})</button></form></li>`
+            `<li><b>${escapeHtml(c.first_name || t(loc, 'common.anonymous'))}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ` ${th('lite.litACandle')}`} <form class="in" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1${escapeHtml(langSuffix)}"><button class="sm">${th('lite.amenCount', { n: c.amen_count || 0 })}</button></form></li>`
         )
         .join('')}</ul>`
     : ''
 }`
     : '';
 
+  const dirAttr = bundle.dir === 'rtl' ? ' dir="rtl"' : '';
+
   return compactHtml(`<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(bundle.code)}"${dirAttr}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -173,25 +203,25 @@ ${robotsMeta(church)}
 <style>${LITE_CSS}</style>
 </head>
 <body>
-${church.church_season && church.church_season !== 'normal' ? `<div class="box"><b>SEASON: ${escapeHtml(church.church_season.toUpperCase())}</b></div>` : ''}
+${church.church_season && church.church_season !== 'normal' ? `<div class="box"><b>${th('lite.seasonBanner', { season: church.church_season.toUpperCase() })}</b></div>` : ''}
 ${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` : ''}
 <h1>${escapeHtml(church.name)}</h1>
-<p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (Lite View · Updated ${escapeHtml(updatedText)})</p>
-${church.announcement ? `<div class="box"><b>THIS WEEK:</b><br>${escapeHtml(church.announcement)}</div>` : ''}
+<p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (${th('lite.metaStamp', { date: updatedText })})</p>
+${church.announcement ? `<div class="box"><b>${th('lite.thisWeek')}</b><br>${escapeHtml(church.announcement)}</div>` : ''}
 ${noticesHtml}
 ${customBlocks.length > 0 ? customBlocks.slice(0, 4).map((b) => `<hr><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.body)}</p>`).join('') : ''}
-<h2>SERVICE TIMES</h2>
+<h2>${th('lite.servicesHeading')}</h2>
 <ul>${servicesHtml}</ul>
-<h2>HOW TO FIND US</h2>
+<h2>${th('lite.findUsHeading')}</h2>
 <p>${escapeHtml(church.directions || church.area || `${church.city}, ${church.country}`)}</p>
-${telHref ? `<h2>CALL CHURCH</h2><p><a class="btn" href="tel:${escapeHtml(telHref)}">Call ${escapeHtml(church.phone)}</a></p>` : ''}
+${telHref ? `<h2>${th('lite.callHeading')}</h2><p><a class="btn" href="tel:${escapeHtml(telHref)}">${th('lite.callBtn', { phone: church.phone })}</a></p>` : ''}
 ${ourFatherHtml}
 ${candlesHtml}
 ${givingHtml}
 ${liveHtml}
 <hr>
-<p class="foot">Images skipped to save mobile data.<br>
-<a href="${escapeHtml(canonicalUrl)}?lite=0">Full Smartphone View</a> | <a href="/c/${escapeHtml(church.slug)}/resources">Hymns &amp; Lessons</a> | <a href="/c/${escapeHtml(church.slug)}/poster">Print A4 Poster</a> | <a href="/manage/${escapeHtml(church.slug)}">Pastor Login</a></p>
+<p class="foot">${th('lite.imagesSkipped')}<br>
+<a href="${escapeHtml(canonicalUrl)}?lite=0${escapeHtml(langSuffix)}">${th('lite.fullView')}</a> | <a href="/c/${escapeHtml(church.slug)}/resources">${th('common.hymnsLessons')}</a> | <a href="/c/${escapeHtml(church.slug)}/poster">${th('common.printPoster')}</a> | <a href="/manage/${escapeHtml(church.slug)}">${th('common.pastorLogin')}</a></p>
 </body>
 </html>`);
 }

@@ -39,6 +39,7 @@ import { renderMinistryLibraryHtml } from './lib/ministry-library';
 import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
 import { applyDreamPlan, generateDreamPlan, sanitizeDreamPlan } from './lib/dream-builder';
 import { formatPrayedCount, type OurFatherViewState } from './lib/our-father';
+import { resolveLocaleFromUrl } from './i18n';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
 const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
@@ -364,9 +365,10 @@ export default {
             getOurFatherState(env, byDomain.slug, url)
           ]);
           const justLit = url.searchParams.get('lit') === '1';
+          const locale = resolveLocaleFromUrl(url);
           const html = isLiteRequest(request, url)
-            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices, [], ourFather)
-            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices, [], [], [], ourFather);
+            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices, [], ourFather, locale)
+            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices, [], [], [], ourFather, locale);
           return htmlResponse(html);
         }
       }
@@ -383,7 +385,11 @@ export default {
         const code = Number(shortMatch[1]);
         const church = await getChurchByShortCode(env, code);
         if (!church) return new Response('Church code not found', { status: 404 });
-        const suffix = url.searchParams.get('lite') === '1' ? '?lite=1' : '';
+        const qs = new URLSearchParams();
+        if (url.searchParams.get('lite') === '1') qs.set('lite', '1');
+        const locale = resolveLocaleFromUrl(url);
+        if (locale !== 'en') qs.set('lang', locale);
+        const suffix = qs.size > 0 ? `?${qs.toString()}` : '';
         return Response.redirect(`${url.origin}/c/${church.slug}${suffix}`, 302);
       }
 
@@ -632,7 +638,8 @@ export default {
       if (ourFatherMatch && request.method === 'POST') {
         const slug = ourFatherMatch[1];
         const wantsJson = (request.headers.get('accept') || '').includes('application/json');
-        const liteSuffix = url.searchParams.get('lite') === '1' ? '&lite=1' : '';
+        const locale = resolveLocaleFromUrl(url);
+        const liteSuffix = `${url.searchParams.get('lite') === '1' ? '&lite=1' : ''}${locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : ''}`;
         if (isRateLimited(`ourfather:${slug}:${clientIp}`, 10, 60_000)) {
           if (!wantsJson) return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
           return jsonResponse({ error: 'Thank you. Please wait a moment before saying Amen again.' }, 429);
@@ -646,7 +653,7 @@ export default {
           .run();
         if (wantsJson) {
           const total = await getOurFatherTotal(env, slug);
-          return jsonResponse({ ok: true, total, label: formatPrayedCount(total) });
+          return jsonResponse({ ok: true, total, label: formatPrayedCount(total, locale) });
         }
         return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
       }
@@ -1033,9 +1040,10 @@ export default {
         ]);
         const customBlocks = blocksRes.results || [];
         const justLit = url.searchParams.get('lit') === '1';
+        const locale = resolveLocaleFromUrl(url);
         const html = isLiteRequest(request, url)
-          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks, ourFather)
-          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks, ourFather);
+          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks, ourFather, locale)
+          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks, ourFather, locale);
         return htmlResponse(html);
       }
 
