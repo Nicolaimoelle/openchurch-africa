@@ -39,7 +39,8 @@ import { renderMinistryLibraryHtml } from './lib/ministry-library';
 import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
 import { applyDreamPlan, generateDreamPlan, sanitizeDreamPlan } from './lib/dream-builder';
 import { formatPrayedCount, type OurFatherViewState } from './lib/our-father';
-import { resolveLocaleFromUrl } from './i18n';
+import { isPreviewUrl, resolveLocaleFromUrl } from './i18n';
+import { isProtectedLocationHidden, resolveSafeImportStatus } from './lib/safety';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
 const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
@@ -365,10 +366,11 @@ export default {
             getOurFatherState(env, byDomain.slug, url)
           ]);
           const justLit = url.searchParams.get('lit') === '1';
+          const allowPreview = isPreviewUrl(url);
           const locale = resolveLocaleFromUrl(url);
           const html = isLiteRequest(request, url)
-            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices, [], ourFather, locale)
-            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices, [], [], [], ourFather, locale);
+            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices, [], ourFather, locale, allowPreview)
+            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices, [], [], [], ourFather, locale, allowPreview);
           return htmlResponse(html);
         }
       }
@@ -387,8 +389,10 @@ export default {
         if (!church) return new Response('Church code not found', { status: 404 });
         const qs = new URLSearchParams();
         if (url.searchParams.get('lite') === '1') qs.set('lite', '1');
+        const allowPreview = isPreviewUrl(url);
         const locale = resolveLocaleFromUrl(url);
         if (locale !== 'en') qs.set('lang', locale);
+        if (allowPreview && locale !== 'en') qs.set('preview', '1');
         const suffix = qs.size > 0 ? `?${qs.toString()}` : '';
         return Response.redirect(`${url.origin}/c/${church.slug}${suffix}`, 302);
       }
@@ -559,7 +563,7 @@ export default {
             String(c.verse_text || '').slice(0, 320),
             String(c.verse_ref || '').slice(0, 60),
             String(c.google_review_url || '').slice(0, 300),
-            String(c.status || 'live'),
+            resolveSafeImportStatus(String(c.country || 'Kenya'), c.status === 'live' ? 'live' : 'draft'),
             String(c.pastor_pin || '4821').slice(0, 8),
             String(c.magic_token || '').slice(0, 32),
             Number(c.short_code || 0),
@@ -638,8 +642,9 @@ export default {
       if (ourFatherMatch && request.method === 'POST') {
         const slug = ourFatherMatch[1];
         const wantsJson = (request.headers.get('accept') || '').includes('application/json');
+        const allowPreview = isPreviewUrl(url);
         const locale = resolveLocaleFromUrl(url);
-        const liteSuffix = `${url.searchParams.get('lite') === '1' ? '&lite=1' : ''}${locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : ''}`;
+        const liteSuffix = `${url.searchParams.get('lite') === '1' ? '&lite=1' : ''}${locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : ''}${allowPreview && locale !== 'en' ? '&preview=1' : ''}`;
         if (isRateLimited(`ourfather:${slug}:${clientIp}`, 10, 60_000)) {
           if (!wantsJson) return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
           return jsonResponse({ error: 'Thank you. Please wait a moment before saying Amen again.' }, 429);
@@ -653,7 +658,11 @@ export default {
           .run();
         if (wantsJson) {
           const total = await getOurFatherTotal(env, slug);
-          return jsonResponse({ ok: true, total, label: formatPrayedCount(total, locale) });
+          return jsonResponse({
+            ok: true,
+            total,
+            label: formatPrayedCount(total, locale, allowPreview ? { allowPreview: true } : undefined)
+          });
         }
         return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
       }
@@ -1006,11 +1015,17 @@ export default {
         }
         if (sub === 'poster') {
           const notices = await getChurchNotices(env, slug);
-          return htmlResponse(renderChurchPosterHtml(church, `${url.origin}/c/${church.slug}`, notices));
+          const safeChurch = isProtectedLocationHidden(church)
+            ? { ...church, area: '', directions: '', phone: '', whatsapp: '' }
+            : church;
+          return htmlResponse(renderChurchPosterHtml(safeChurch, `${url.origin}/c/${church.slug}`, notices));
         }
         if (sub === 'calendar.ics') {
           const notices = await getChurchNotices(env, slug);
-          return new Response(buildSundayIcs(church, notices), {
+          const safeChurch = isProtectedLocationHidden(church)
+            ? { ...church, area: '', directions: '', phone: '', whatsapp: '' }
+            : church;
+          return new Response(buildSundayIcs(safeChurch, notices), {
             headers: {
               'Content-Type': 'text/calendar; charset=utf-8',
               'Content-Disposition': `attachment; filename="${church.slug}-calendar.ics"`
@@ -1018,6 +1033,9 @@ export default {
           });
         }
         if (sub === 'contact.vcf') {
+          if (isProtectedLocationHidden(church)) {
+            return new Response('Not found', { status: 404 });
+          }
           return new Response(buildChurchVCard(church, url.origin), {
             headers: {
               'Content-Type': 'text/vcard; charset=utf-8',
@@ -1040,10 +1058,11 @@ export default {
         ]);
         const customBlocks = blocksRes.results || [];
         const justLit = url.searchParams.get('lit') === '1';
+        const allowPreview = isPreviewUrl(url);
         const locale = resolveLocaleFromUrl(url);
         const html = isLiteRequest(request, url)
-          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks, ourFather, locale)
-          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks, ourFather, locale);
+          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks, ourFather, locale, allowPreview)
+          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks, ourFather, locale, allowPreview);
         return htmlResponse(html);
       }
 

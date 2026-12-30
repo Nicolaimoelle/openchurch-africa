@@ -9,11 +9,13 @@ import type {
 } from '../types';
 import {
   getLocaleBundle,
+  PREVIEW_NOTICE_TEXT,
   resolveLocale,
   t,
   tp,
   type MessageKey,
   type PluralBaseKey,
+  type PreviewOptions,
   type TranslationVars
 } from '../i18n';
 import {
@@ -34,6 +36,7 @@ import {
   renderOurFatherModernSection,
   type OurFatherViewState
 } from './our-father';
+import { isProtectedLocationHidden } from './safety';
 
 interface ArchitecturalPalette {
   bg: string;
@@ -138,9 +141,9 @@ function robotsMeta(church: ChurchRecord): string {
 function renderAltarSvg(count: number): string {
   const w = count * 32 - 6;
   const items = Array.from({ length: count }, (_, i) => {
-    const delay = ((i % 5) * 0.35).toFixed(2);
+    const delay = +((i % 5) * 0.35).toFixed(2);
     const h = 22 + (i % 3) * 5;
-    return `<g transform="translate(${i * 32},0)"><use class="fl" style="animation-delay:${delay}s" href="#i-fl" width="26" height="20"/><rect x="7" y="${44 - h}" width="12" height="${h}" rx="3" fill="#fffbeb" opacity=".95"/></g>`;
+    return `<g transform="translate(${i * 32},0)"><use class="fl" style="animation-delay:${delay}s" href="#i-fl" width="26" height="20"/><rect x="7" y="${44 - h}" width="12" height="${h}" rx="3"/></g>`;
   }).join('');
   return `<svg class="ac-svg" width="${w}" height="46" viewBox="0 0 ${w} 46" aria-hidden="true">${items}</svg>`;
 }
@@ -201,6 +204,7 @@ button{cursor:pointer}
 .b-nm,.hero,.pframe,.abar,.pc,.pm,.ptrack{overflow:hidden}
 .b-nm,.b-sb,.nlinks a,.btn,.sa-btn,.tag,.amen-btn,.praise-btn{white-space:nowrap}
 
+.pvw{background:#292524;color:#fde68a;text-align:center;font-size:12px;padding:5px 12px}
 .ubar{background:var(--ub);color:#fffd;font-size:12px}
 .ub-in{padding:6px 0}
 .ub-l,.ub-r{gap:12px}
@@ -316,6 +320,7 @@ section[id]{scroll-margin-top:96px}
 .sanc h2{margin:0 0 12px;font-size:clamp(32px,3.8vw,46px);line-height:1.08;color:#fff}
 .slead{margin:0 0 24px;color:#f5f2ebd1;font-size:15px}
 .abar{justify-content:center;padding:18px 16px 10px;background:#ffffff0a;border:1px solid #d4a85338;margin:0 0 18px}
+.ac-svg rect{fill:#fffbeb;opacity:.95}
 .ac-svg .fl{transform-origin:13px 15px;animation:flk 2.6s ease-in-out infinite}
 @keyframes flk{0%,100%{transform:scale(1) rotate(-1deg);opacity:.95}50%{transform:scale(1.06,1.12) rotate(1.5deg);opacity:1}}
 .cstat{display:inline-flex;align-items:baseline;gap:8px;margin:0 0 18px;font-size:28px;color:#f6d38b}
@@ -375,12 +380,12 @@ section[id]{scroll-margin-top:96px}
 .js-r [data-r]{opacity:0;transform:translateY(16px);transition:opacity .65s var(--ez),transform .65s var(--ez)}
 .js-r [data-r].in{opacity:1;transform:none}
 
-@media (max-width:980px){
+@media(max-width:980px){
   .nlinks{display:none}
   .hgrid,.shd,.sgrid,.sanc-g,.bgrid{grid-template-columns:1fr;gap:28px}
   .svc-g,.csteps,.pgrid,.grid-3,.fgrid4{grid-template-columns:1fr 1fr}
 }
-@media (max-width:680px){
+@media(max-width:680px){
   body{padding-bottom:84px}
   .w{width:calc(100% - 28px)}
   .hero{padding:36px 0 48px}
@@ -393,7 +398,7 @@ section[id]{scroll-margin-top:96px}
   .mdock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:8px 4px;color:#fff;font-size:11px}
   .mdock a.dp{background:var(--ac);color:var(--oa)}
 }
-@media (prefers-reduced-motion:reduce){
+@media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .js-r [data-r]{opacity:1;transform:none;transition:none}
   .ac-svg .fl{animation:none}
@@ -412,7 +417,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     }),{threshold:.01,rootMargin:'120px 0px'});
     qa('[data-r]').forEach(el=>io.observe(el));
   }else qa('[data-r]').forEach(el=>el.classList.add('in'));
-  const cd=q('sunday-countdown');
+  const cd=q('s-cd');
   if(cd){
     const w=(7-new Date(Date.now()+(+(cd.dataset.tz||3))*36e5).getUTCDay())%7;
     cd.textContent=w===0?(I.cd0||'Sunday Worship Today · Welcome!'):w===1?(I.cd1||'Next Sunday Worship: Tomorrow'):(I.cdN||'Next Sunday Worship in {n} days').replace('{n}',w);
@@ -423,12 +428,12 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     const v=b.dataset.copy||'';
     if(navigator.clipboard&&v)navigator.clipboard.writeText(v).then(()=>{const o=b.textContent;b.textContent=I.cp||'Copied';setTimeout(()=>b.textContent=o,1600);});
   });
-  const lb=q('lightbox'),li=q('lightbox-img');
+  const lb=q('lightbox'),li=q('lb-i');
   if(lb&&li){
     qa('.zimg').forEach(im=>im.onclick=()=>{li.src=im.src;li.alt=im.alt;lb.classList.add('open');});
     lb.onclick=e=>{if(e.target===lb||e.target.id==='lb-x')lb.classList.remove('open');};
   }
-  const M={'candle-form':'candle-lit-banner','visit-form':'visit-ok','care-form':'care-ok','testimony-form':'testimony-ok','of-form':'of-thanks'};
+  const M={'c-fm':'c-ok','v-fm':'v-ok','p-fm':'p-ok','t-fm':'t-ok','of-form':'of-thanks'};
   d.addEventListener('submit',e=>{
     const f=e.target;if(!window.fetch||!f||f.tagName!=='FORM')return;
     const id=f.id,A=f.classList.contains('amen-form'),P=f.classList.contains('praise-form');
@@ -448,16 +453,16 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
       if(id!=='of-form')f.reset();
       const ok=q(M[id]);if(ok)ok.style.display='block';
       if(id==='of-form'){const c=q('of-count');if(c)c.textContent=x.label;}
-      else if(id==='candle-form'){
-        const n=q('candle-count-num'),l=q('candle-count-lbl'),eh=q('candle-empty-hint'),ul=q('candle-list');
+      else if(id==='c-fm'){
+        const n=q('c-num'),l=q('c-lbl'),eh=q('c-eh'),ul=q('c-ls');
         if(n)n.textContent=String(x.total||1);if(l)l.textContent=x.total===1?(I.c1||'Candle Lit'):(I.cN||'Candles Lit');if(eh)eh.style.display='none';
         if(ul&&x.candle){
           ul.style.display='flex';const it=E('li'),sp=E('span'),st=E('strong');
           st.textContent=x.candle.first_name||I.an||'Anonymous';
           sp.append(st,x.candle.intention?' — '+x.candle.intention:' '+(I.lp||'lit a candle in prayer'));it.append(sp);ul.prepend(it);
         }
-      }else if(id==='testimony-form'&&x.testimony){
-        const em=q('testimony-empty'),ls=q('testimony-list');if(em)em.style.display='none';
+      }else if(id==='t-fm'&&x.testimony){
+        const em=q('t-em'),ls=q('t-ls');if(em)em.style.display='none';
         if(ls){
           const a=E('article'),p=E('p'),ft=E('div'),st=E('strong');
           a.className='ti';p.textContent='“'+x.testimony.body+'”';ft.className='tfoot';st.textContent='— '+(x.testimony.author_name||I.cm||'Church Member');
@@ -466,7 +471,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
       }
     }).catch(()=>f.submit()).finally(()=>{if(b)b.disabled=false;});
   });
-  const vb=q('dl-verse-card-btn');
+  const vb=q('v-dl');
   if(vb)vb.onclick=()=>{
     const cv=E('canvas');cv.width=cv.height=1080;const c=cv.getContext('2d');if(!c)return;
     const g=c.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#141311');g.addColorStop(1,'#241d17');
@@ -474,7 +479,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     c.textAlign='center';
     const sf='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',df='"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif';
     const T=s=>(d.querySelector(s)||{}).textContent||'',F=(col,fnt,txt,y)=>{c.fillStyle=col;c.font=fnt;c.fillText(txt,540,y);};
-    F('#d4a853','700 24px '+sf,I.sw||'SCRIPTURE OF THE WEEK',150);
+    F('#d4a853','700 24px '+sf,T('.spanel .eys').toUpperCase()||'SCRIPTURE OF THE WEEK',150);
     c.fillStyle='#fff';c.font='500 50px '+df;
     let ln='',y=330;
     T('.sq').trim().split(/\\s+/).forEach(w=>{const t=ln?ln+' '+w:w;if(c.measureText(t).width>820&&ln){c.fillText(ln,540,y);ln=w;y+=68;}else ln=t;});
@@ -501,31 +506,41 @@ export function renderChurchModernHtml(
   testimonies: ChurchTestimony[] = [],
   customBlocks: Array<{ title: string; badge?: string; body: string }> = [],
   ourFather?: OurFatherViewState,
-  locale = 'en'
+  locale = 'en',
+  preview?: boolean | PreviewOptions
 ): string {
-  const loc = resolveLocale(locale);
-  const bundle = getLocaleBundle(loc);
-  const th = (key: MessageKey, vars?: TranslationVars) => escapeHtml(t(loc, key, vars));
+  const allowPreview = typeof preview === 'boolean' ? preview : Boolean(preview?.allowPreview);
+  const opts = allowPreview ? { allowPreview: true } : undefined;
+  const loc = resolveLocale(locale, opts);
+  const bundle = getLocaleBundle(loc, opts);
+  const th = (key: MessageKey, vars?: TranslationVars) => escapeHtml(t(loc, key, vars, opts));
   const tph = (base: PluralBaseKey, count: number, vars?: TranslationVars) =>
-    escapeHtml(tp(loc, base, count, vars));
-  const langAmp = loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : '';
+    escapeHtml(tp(loc, base, count, vars, opts));
+  const langAmp = `${loc !== 'en' ? `&lang=${encodeURIComponent(loc)}` : ''}${allowPreview && loc !== 'en' ? '&preview=1' : ''}`;
+  const hideLocation = isProtectedLocationHidden(church);
 
   const p = getArchPalette(church);
   const services = parseServices(church.services_json);
   const ministries = parseMinistries(church.ministries_json);
-  const telHref = cleanTelHref(church.phone);
-  const waHref = cleanWhatsAppHref(church.whatsapp || church.phone, church.name);
+  const telHref = hideLocation ? '' : cleanTelHref(church.phone);
+  const waHref = hideLocation ? '' : cleanWhatsAppHref(church.whatsapp || church.phone, church.name);
   const liveUrl = sanitizeUrl(church.livestream_url);
   const mapsQuery = encodeURIComponent(`${church.name}, ${church.area || church.city}, ${church.country}`);
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
-  const googleReviewHref = buildGoogleReviewUrl(church);
+  const mapsHref = hideLocation ? '' : `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+  const googleReviewHref = hideLocation ? '' : buildGoogleReviewUrl(church);
   const updatedText = formatLastUpdated(church.updated_at);
   const tzOffset = getCountryUtcOffsetHours(church.country);
   const shareUrl = church.short_code > 0 ? `${origin}/${church.short_code}` : `${origin}/c/${church.slug}`;
   const waShareChurchHref = `https://wa.me/?text=${encodeURIComponent(
-    t(loc, 'share.whatsappInvite', { church: church.name, city: church.city, url: shareUrl })
+    t(loc, 'share.whatsappInvite', { church: church.name, city: church.city, url: shareUrl }, opts)
   )}`;
   const heroPos = church.hero_focus === 'top' ? 'top' : church.hero_focus === 'bottom' ? 'bottom' : 'center';
+  const publicNeighbourhood = hideLocation
+    ? `${church.city}, ${church.country}`
+    : church.area || `${church.city}, ${church.country}`;
+  const publicDirections = hideLocation
+    ? `${church.city}, ${church.country}`
+    : church.directions || church.area || `${church.city}, ${church.country}`;
 
   const heroImgHtml = church.hero_photo_key
     ? `<img src="/media/${escapeHtml(church.hero_photo_key)}" alt="${escapeHtml(church.name)}" style="object-position:${heroPos}" class="zimg" loading="eager">`
@@ -543,13 +558,13 @@ export function renderChurchModernHtml(
           <circle cx="200" cy="140" r="56" stroke="#f0c497" stroke-opacity=".16"/>
         </svg>
         <div class="sa-tp">
-          <span class="sa-pl">${escapeHtml(church.local_greeting || t(loc, 'common.welcomeHome'))}</span>
+          <span class="sa-pl">${escapeHtml(church.local_greeting || t(loc, 'common.welcomeHome', undefined, opts))}</span>
           <span class="sa-ct">${escapeHtml(church.city)}, ${escapeHtml(church.country)}</span>
         </div>
         <div class="sa-ft">
           <div>
             <strong>${escapeHtml(church.name)}</strong>
-            <span>${escapeHtml(church.denomination || t(loc, 'common.christianFellowship'))}</span>
+            <span>${escapeHtml(church.denomination || t(loc, 'common.christianFellowship', undefined, opts))}</span>
           </div>
           <a class="sa-btn" href="#visit">${th('nav.planVisitArrow')}</a>
         </div>
@@ -561,7 +576,7 @@ export function renderChurchModernHtml(
 
   const primaryService = services[0]
     ? `${services[0].day} · ${services[0].time}`
-    : t(loc, 'hero.primaryServiceFallback');
+    : t(loc, 'hero.primaryServiceFallback', undefined, opts);
 
   const servicesCardsHtml =
     services.length > 0
@@ -626,9 +641,9 @@ export function renderChurchModernHtml(
           .map(
             (m) => `
           <article class="fc" data-r>
-            <span class="ftag">${escapeHtml(m.schedule || t(loc, 'common.fellowship'))}</span>
+            <span class="ftag">${escapeHtml(m.schedule || t(loc, 'common.fellowship', undefined, opts))}</span>
             <h3>${escapeHtml(m.name)}</h3>
-            <p>${escapeHtml(m.description || t(loc, 'ministries.openToAll'))}</p>
+            <p>${escapeHtml(m.description || t(loc, 'ministries.openToAll', undefined, opts))}</p>
           </article>`
           )
           .join('')
@@ -678,7 +693,7 @@ export function renderChurchModernHtml(
             <h3>${th(tKey)}</h3>
             <p>${th(dKey)}</p>
           </div>`
-          )
+        )
           .join('');
 
   const altarCandlesCount = Math.min(Math.max(candles.length, 3), 10);
@@ -689,7 +704,7 @@ export function renderChurchModernHtml(
     .map(
       (c) => `
       <li>
-        <span><strong>${escapeHtml(c.first_name || t(loc, 'common.anonymous'))}</strong>${c.intention ? ` — ${escapeHtml(c.intention)}` : ` ${th('prayer.litInPrayer')}`}</span>
+        <span><strong>${escapeHtml(c.first_name || t(loc, 'common.anonymous', undefined, opts))}</strong>${c.intention ? ` — ${escapeHtml(c.intention)}` : ` ${th('prayer.litInPrayer')}`}</span>
         <form class="amen-form" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen">
           <button class="amen-btn">${icons.amen(13)} ${th('common.amen')} <span class="amen-num">${c.amen_count || 0}</span></button>
         </form>
@@ -706,7 +721,7 @@ export function renderChurchModernHtml(
           <article class="ti">
             <p>&ldquo;${escapeHtml(tItem.body)}&rdquo;</p>
             <div class="tfoot">
-              <strong>&mdash; ${escapeHtml(tItem.author_name || t(loc, 'common.churchMember'))}</strong>
+              <strong>&mdash; ${escapeHtml(tItem.author_name || t(loc, 'common.churchMember', undefined, opts))}</strong>
               <form class="praise-form" method="POST" action="/c/${escapeHtml(church.slug)}/testimony/${escapeHtml(tItem.id)}/praise">
                 <button class="praise-btn">${icons.amen(13)} ${th('testimonies.praiseBtn')} <span>${tItem.praise_count || 0}</span></button>
               </form>
@@ -714,11 +729,11 @@ export function renderChurchModernHtml(
           </article>`
           )
           .join('')
-      : `<p id="testimony-empty" class="enote">${th('testimonies.empty')}</p>`;
+      : `<p id="t-em" class="enote">${th('testimonies.empty')}</p>`;
 
   const audioHtml = church.audio_mime
     ? `<div class="abox">
-        <div class="albl">${icons.mic(15)} <span>${escapeHtml(church.audio_title || t(loc, 'spotlight.audioFallbackTitle'))}</span></div>
+        <div class="albl">${icons.mic(15)} <span>${escapeHtml(church.audio_title || t(loc, 'spotlight.audioFallbackTitle', undefined, opts))}</span></div>
         <audio controls class="ael" preload="none" src="/audio/${escapeHtml(church.slug)}"></audio>
       </div>`
     : '';
@@ -767,7 +782,7 @@ export function renderChurchModernHtml(
               church.mpesa_paybill
                 ? `<div class="mrow">
                     <div><span class="mlbl">${th('giving.paybillLabel', { method: mobileMoneyLabel })}</span><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>
-                    <button type="button" class="cbtn" data-copy="${escapeHtml(church.mpesa_paybill)}">${th('common.copy')}</button>
+                    <button class="cbtn" data-copy="${escapeHtml(church.mpesa_paybill)}">${th('common.copy')}</button>
                   </div>`
                 : ''
             }
@@ -775,14 +790,14 @@ export function renderChurchModernHtml(
               church.mpesa_account
                 ? `<div class="mrow">
                     <div><span class="mlbl">${th('giving.accountLabel')}</span><strong>${escapeHtml(church.mpesa_account)}</strong></div>
-                    <button type="button" class="cbtn" data-copy="${escapeHtml(church.mpesa_account)}">${th('common.copy')}</button>
+                    <button class="cbtn" data-copy="${escapeHtml(church.mpesa_account)}">${th('common.copy')}</button>
                   </div>`
                 : ''
             }
           </div>
           ${
             church.show_livestream && liveUrl
-              ? `<div class="lstrip"><span>${th('giving.unableInPerson')}</span><a class="tlink" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener">${th('giving.openLivestreamArrow')}</a></div>`
+              ? `<div class="lstrip"><span>${th('giving.unableInPerson')}</span><a class="tlink" href="${escapeHtml(liveUrl)}" target="_blank">${th('giving.openLivestreamArrow')}</a></div>`
               : ''
           }
         </div>`
@@ -791,13 +806,13 @@ export function renderChurchModernHtml(
           <h3 class="pt">${th('connect.title')}</h3>
           <p class="pl">${th('connect.lead')}</p>
           <div class="br mt">
-            <a class="btn bp" href="/c/${escapeHtml(church.slug)}/contact.vcf">${icons.phone(15)} ${th('findUs.saveContactBtn')}</a>
+            ${hideLocation ? '' : `<a class="btn bp" href="/c/${escapeHtml(church.slug)}/contact.vcf">${icons.phone(15)} ${th('findUs.saveContactBtn')}</a>`}
             <a class="btn bo" href="/c/${escapeHtml(church.slug)}/calendar.ics">${icons.calendar(15)} ${th('connect.addSundayBtn')}</a>
-            <a class="btn bo" href="${escapeHtml(waShareChurchHref)}" target="_blank" rel="noopener">${icons.whatsapp(15)} ${th('connect.shareWhatsappBtn')}</a>
+            <a class="btn bo" href="${escapeHtml(waShareChurchHref)}" target="_blank">${icons.whatsapp(15)} ${th('connect.shareWhatsappBtn')}</a>
           </div>
           ${
             church.show_livestream && liveUrl
-              ? `<div class="lstrip"><span>${th('connect.watchOnline')}</span><a class="tlink" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener">${th('giving.openLivestreamArrow')}</a></div>`
+              ? `<div class="lstrip"><span>${th('connect.watchOnline')}</span><a class="tlink" href="${escapeHtml(liveUrl)}" target="_blank">${th('giving.openLivestreamArrow')}</a></div>`
               : ''
           }
         </div>`;
@@ -808,11 +823,11 @@ export function renderChurchModernHtml(
     name: church.name,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: church.area || church.directions || church.city,
+      streetAddress: hideLocation ? undefined : church.area || church.directions || church.city,
       addressLocality: church.city,
       addressCountry: church.country
     },
-    telephone: church.phone || undefined,
+    telephone: hideLocation ? undefined : church.phone || undefined,
     url: `${origin}/c/${church.slug}`
   }).replace(/</g, '\\u003c');
 
@@ -842,25 +857,37 @@ export function renderChurchModernHtml(
   const seasonBannerHtml = seasonInfo
     ? `<div class="sbar" style="background:${seasonInfo.bg}"><strong>${th(seasonInfo.label)}</strong> &nbsp;&middot;&nbsp; <span>${th(seasonInfo.sub)}</span></div>`
     : '';
+  const previewBannerHtml =
+    bundle.review === 'needs-review'
+      ? `<div class="pvw" role="status">${escapeHtml(PREVIEW_NOTICE_TEXT)}</div>`
+      : '';
 
   const dirAttr = bundle.dir === 'rtl' ? ' dir="rtl"' : '';
   const bodyI18nAttr =
     loc === 'en'
       ? ''
-      : ` data-i="${escapeHtml(
-          JSON.stringify({
-            cd0: t(loc, 'countdown.today'),
-            cd1: t(loc, 'countdown.tomorrow'),
-            cdN: t(loc, 'countdown.inDays.other'),
-            cp: t(loc, 'common.copied'),
-            c1: t(loc, 'prayer.candleLitLabel.one'),
-            cN: t(loc, 'prayer.candleLitLabel.other'),
-            an: t(loc, 'common.anonymous'),
-            lp: t(loc, 'prayer.litInPrayer'),
-            cm: t(loc, 'common.churchMember'),
-            sw: t(loc, 'spotlight.scriptureCanvasHeading')
-          })
-        )}"`;
+      : ` data-i='${JSON.stringify({
+          cd0: t(loc, 'countdown.today', undefined, opts),
+          cd1: t(loc, 'countdown.tomorrow', undefined, opts),
+          cdN: t(loc, 'countdown.inDays.other', undefined, opts),
+          cp: t(loc, 'common.copied', undefined, opts),
+          c1: t(loc, 'prayer.candleLitLabel.one', undefined, opts),
+          cN: t(loc, 'prayer.candleLitLabel.other', undefined, opts),
+          an: t(loc, 'common.anonymous', undefined, opts),
+          lp: t(loc, 'prayer.litInPrayer', undefined, opts),
+          cm: t(loc, 'common.churchMember', undefined, opts)
+        })
+          .replace(/&/g, '&amp;')
+          .replace(/'/g, '&#39;')
+          .replace(/</g, '&lt;')}'`;
+
+  const findUsActionsHtml = hideLocation
+    ? ''
+    : `<div class="br mt">
+          <a class="btn bp" href="${escapeHtml(mapsHref)}" target="_blank">${icons.mapPin(15)} ${th('findUs.openMapsBtn')}</a>
+          ${telHref ? `<a class="btn bo" href="tel:${escapeHtml(telHref)}">${icons.phone(15)} ${escapeHtml(church.phone)}</a>` : ''}
+          <a class="btn bo" href="/c/${escapeHtml(church.slug)}/contact.vcf">${th('findUs.saveContactBtn')}</a>
+        </div>`;
 
   return compactHtml(`<!DOCTYPE html>
 <html lang="${escapeHtml(bundle.code)}"${dirAttr}>
@@ -872,20 +899,21 @@ export function renderChurchModernHtml(
 <link rel="manifest" href="/c/${escapeHtml(church.slug)}/manifest.webmanifest">
 ${robotsMeta(church)}
 <title>${escapeHtml(church.name)} — ${escapeHtml(church.city)}, ${escapeHtml(church.country)}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6'/%3E%3C/svg%3E">
 <meta name="description" content="${escapeHtml(
-    church.welcome_text || t(loc, 'meta.descriptionFallback', { church: church.name, city: church.city, country: church.country })
+    church.welcome_text || t(loc, 'meta.descriptionFallback', { church: church.name, city: church.city, country: church.country }, opts)
   )}">
 <script type="application/ld+json">${jsonLd}</script>
 <style>${rootVarsCss}${STATIC_MODERN_CSS}</style>
 </head>
 <body${bodyI18nAttr}>
 ${ICON_SPRITE}
+${previewBannerHtml}
 <div class="ubar">
   <div class="w ub-in">
     <div class="ub-l">
       <span class="ldot" aria-hidden="true"></span>
-      <span id="sunday-countdown" data-tz="${tzOffset}">${th('utility.sundayLocation', { city: church.city, country: church.country })}</span>
+      <span id="s-cd" data-tz="${tzOffset}">${th('utility.sundayLocation', { city: church.city, country: church.country })}</span>
       <span>· ${th('common.updated', { date: updatedText })}</span>
     </div>
     <div class="ub-r">
@@ -902,7 +930,7 @@ ${seasonBannerHtml}
       ${logoHtml}
       <div class="b-txt">
         <span class="b-nm">${escapeHtml(church.name)}</span>
-        <span class="b-sb">${escapeHtml(church.denomination || t(loc, 'common.communityChurch'))} · ${escapeHtml(church.city)}</span>
+        <span class="b-sb">${escapeHtml(church.denomination || t(loc, 'common.communityChurch', undefined, opts))} · ${escapeHtml(church.city)}</span>
       </div>
     </a>
     <nav class="nlinks" aria-label="${th('nav.ariaLabel')}">
@@ -914,7 +942,7 @@ ${seasonBannerHtml}
       <a href="#find-us">${th('nav.findUs')}</a>
     </nav>
     <div class="hact">
-      ${waHref ? `<a class="btn bo" href="${escapeHtml(waHref)}" target="_blank" rel="noopener">${icons.whatsapp(15)} ${th('common.whatsapp')}</a>` : ''}
+      ${waHref ? `<a class="btn bo" href="${escapeHtml(waHref)}" target="_blank">${icons.whatsapp(15)} ${th('common.whatsapp')}</a>` : ''}
       <a class="btn bp" href="#visit">${th('nav.planVisit')}</a>
     </div>
   </div>
@@ -929,11 +957,11 @@ ${seasonBannerHtml}
         </div>
         <h1>${splitHeroHeadline(church.name)}</h1>
         <p class="hlead">${escapeHtml(
-          church.welcome_text || t(loc, 'hero.welcomeFallback', { church: church.name, city: church.city })
+          church.welcome_text || t(loc, 'hero.welcomeFallback', { church: church.name, city: church.city }, opts)
         )}</p>
         <div class="br">
           <a class="btn bp" href="#visit">${th('hero.planFirstVisit')}</a>
-          ${waHref ? `<a class="btn bo" href="${escapeHtml(waHref)}" target="_blank" rel="noopener">${icons.whatsapp(15)} ${th('hero.whatsappChurch')}</a>` : telHref ? `<a class="btn bo" href="tel:${escapeHtml(telHref)}">${icons.phone(15)} ${th('hero.callChurch')}</a>` : ''}
+          ${waHref ? `<a class="btn bo" href="${escapeHtml(waHref)}" target="_blank">${icons.whatsapp(15)} ${th('hero.whatsappChurch')}</a>` : telHref ? `<a class="btn bo" href="tel:${escapeHtml(telHref)}">${icons.phone(15)} ${th('hero.callChurch')}</a>` : ''}
           <a class="btn bg" href="/c/${escapeHtml(church.slug)}/calendar.ics">${icons.calendar(15)} ${th('hero.saveSunday')}</a>
         </div>
         <div class="hfacts">
@@ -943,7 +971,7 @@ ${seasonBannerHtml}
           </div>
           <div>
             <span class="flbl">${th('hero.factNeighbourhood')}</span>
-            <span class="fval">${escapeHtml(church.area || `${church.city}, ${church.country}`)}</span>
+            <span class="fval">${escapeHtml(publicNeighbourhood)}</span>
           </div>
           <div>
             <span class="flbl">${th('hero.factPrayerWall')}</span>
@@ -961,14 +989,14 @@ ${seasonBannerHtml}
       <div class="pnl" data-r>
         <span class="eys">${th('spotlight.pastorEyebrow')}</span>
         <h2 class="pt">${th('spotlight.thisWeekAt', { church: church.name })}</h2>
-        <p class="atext">${escapeHtml(church.announcement || t(loc, 'spotlight.announcementFallback'))}</p>
+        <p class="atext">${escapeHtml(church.announcement || t(loc, 'spotlight.announcementFallback', undefined, opts))}</p>
         ${audioHtml}
       </div>
       <aside class="spanel" data-r>
         <span class="eys">${th('spotlight.scriptureEyebrow')}</span>
         <blockquote class="sq">&ldquo;${escapeHtml(verseText)}&rdquo;</blockquote>
         <div class="sref">— ${escapeHtml(verseRef)}</div>
-        <button type="button" id="dl-verse-card-btn" class="btn bo vbtn" data-city="${escapeHtml(`${church.city}, ${church.country}`)}">${th('spotlight.downloadVerseCard')}</button>
+        <button id="v-dl" class="btn bo vbtn" data-city="${escapeHtml(`${church.city}, ${church.country}`)}">${th('spotlight.downloadVerseCard')}</button>
       </aside>
     </div>
   </section>
@@ -1038,7 +1066,7 @@ ${seasonBannerHtml}
       </div>
     </div>
   </section>
-  ${renderOurFatherModernSection(church, ourFather || { total: 0, justPrayed: false, globeUrl: '' }, loc)}
+  ${renderOurFatherModernSection(church, ourFather || { total: 0, justPrayed: false, globeUrl: '' }, loc, opts)}
   ${
     church.show_candles
       ? `<section id="prayer" class="sanc">
@@ -1049,19 +1077,19 @@ ${seasonBannerHtml}
               <p class="slead">${th('prayer.lead', { city: church.city })}</p>
               <div class="abar" aria-hidden="true">${altarSvgHtml}</div>
               <div class="cstat">
-                <span id="candle-count-num">${candles.length}</span>
-                <span id="candle-count-lbl">${tph('prayer.candleLitLabel', candles.length)}</span>
+                <span id="c-num">${candles.length}</span>
+                <span id="c-lbl">${tph('prayer.candleLitLabel', candles.length)}</span>
               </div>
-              <p id="candle-empty-hint" class="chint" style="${candles.length > 0 ? 'display:none' : ''}">${th('prayer.emptyHint')}</p>
-              <ul id="candle-list" class="clist" style="${candles.length > 0 ? '' : 'display:none'}">
+              <p id="c-eh" class="chint" style="${candles.length > 0 ? 'display:none' : ''}">${th('prayer.emptyHint')}</p>
+              <ul id="c-ls" class="clist" style="${candles.length > 0 ? '' : 'display:none'}">
                 ${candleItemsHtml}
               </ul>
             </div>
             <div class="spnl" data-r>
               <span class="eys">${th('prayer.formEyebrow')}</span>
               <h3 class="pt">${th('prayer.formTitle')}</h3>
-              <div id="candle-lit-banner" class="ok-banner" style="${candleJustLit ? 'display:block' : ''}">${th('prayer.litBanner')}</div>
-              <form id="candle-form" class="fstack" method="POST" action="/c/${escapeHtml(church.slug)}/candle">
+              <div id="c-ok" class="ok-banner" style="${candleJustLit ? 'display:block' : ''}">${th('prayer.litBanner')}</div>
+              <form id="c-fm" class="fstack" method="POST" action="/c/${escapeHtml(church.slug)}/candle">
                 <label class="fld">
                   <span>${th('prayer.firstNameLabel')}</span>
                   <input class="inp" name="first_name" maxlength="40" placeholder="${th('prayer.firstNamePlaceholder')}">
@@ -1093,7 +1121,7 @@ ${seasonBannerHtml}
           .slice(0, 6)
           .map(
             (b) => `<article class="sc" data-r>
-          <span class="eys">${escapeHtml(b.badge || t(loc, 'customBlocks.defaultBadge'))}</span>
+          <span class="eys">${escapeHtml(b.badge || t(loc, 'customBlocks.defaultBadge', undefined, opts))}</span>
           <h3>${escapeHtml(b.title)}</h3>
           <p class="snote">${escapeHtml(b.body)}</p>
         </article>`
@@ -1132,8 +1160,8 @@ ${seasonBannerHtml}
           <span class="eys">${th('visit.guestsEyebrow')}</span>
           <h3 class="pt">${th('visit.title')}</h3>
           <p class="pl">${th('visit.lead')}</p>
-          <div id="visit-ok" class="ok-banner">${th('visit.okBanner')}</div>
-          <form id="visit-form" class="fstack" method="POST" action="/c/${escapeHtml(church.slug)}/visit">
+          <div id="v-ok" class="ok-banner">${th('visit.okBanner')}</div>
+          <form id="v-fm" class="fstack" method="POST" action="/c/${escapeHtml(church.slug)}/visit">
             <div class="frow">
               <label class="fld">
                 <span>${th('visit.nameLabel')}</span>
@@ -1165,8 +1193,8 @@ ${seasonBannerHtml}
           <span class="eys">${th('care.eyebrow')}</span>
           <h3 class="pt">${th('care.title')}</h3>
           <p class="pl">${th('care.lead')}</p>
-          <div id="care-ok" class="ok-banner">${th('care.okBanner')}</div>
-          <form id="care-form" class="fstack" method="POST" action="/c/${escapeHtml(church.slug)}/care">
+          <div id="p-ok" class="ok-banner">${th('care.okBanner')}</div>
+          <form id="p-fm" class="fstack" method="POST" action="/c/${escapeHtml(church.slug)}/care">
             <div class="frow">
               <label class="fld">
                 <span>${th('visit.nameLabel')}</span>
@@ -1180,13 +1208,13 @@ ${seasonBannerHtml}
             <label class="fld">
               <span>${th('care.topicLabel')}</span>
               <select class="inp" name="topic">
-                <option value="Prayer & Counseling">${th('care.topic1')}</option>
-                <option value="Wedding & Premarital Blessing">${th('care.topic2')}</option>
-                <option value="Baptism / Child Dedication">${th('care.topic3')}</option>
-                <option value="Funeral & Bereavement Support">${th('care.topic4')}</option>
-                <option value="Hospital or Home Visit">${th('care.topic5')}</option>
-                <option value="House Blessing / Thanksgiving">${th('care.topic6')}</option>
-                <option value="Joining a Ministry / New Member">${th('care.topic7')}</option>
+                <option>${th('care.topic1')}</option>
+                <option>${th('care.topic2')}</option>
+                <option>${th('care.topic3')}</option>
+                <option>${th('care.topic4')}</option>
+                <option>${th('care.topic5')}</option>
+                <option>${th('care.topic6')}</option>
+                <option>${th('care.topic7')}</option>
               </select>
             </label>
             <label class="fld">
@@ -1204,9 +1232,9 @@ ${seasonBannerHtml}
       <div class="pnl" data-r>
         <span class="eys">${th('testimonies.eyebrow')}</span>
         <h3 class="pt">${th('testimonies.title')}</h3>
-        <div id="testimony-list">${testimoniesHtml}</div>
-        <div id="testimony-ok" class="ok-banner">${th('testimonies.okBanner')}</div>
-        <form id="testimony-form" class="fstack fsep" method="POST" action="/c/${escapeHtml(church.slug)}/testimony">
+        <div id="t-ls">${testimoniesHtml}</div>
+        <div id="t-ok" class="ok-banner">${th('testimonies.okBanner')}</div>
+        <form id="t-fm" class="fstack fsep" method="POST" action="/c/${escapeHtml(church.slug)}/testimony">
           <label class="fld">
             <span>${th('testimonies.firstNameLabel')}</span>
             <input class="inp" name="author_name" maxlength="50" placeholder="${th('testimonies.firstNamePlaceholder')}">
@@ -1220,12 +1248,12 @@ ${seasonBannerHtml}
       </div>
       <div class="rpanel" data-r>
         <span class="eys">${th('review.eyebrow')}</span>
-        ${renderFiveStarsSvg(t(loc, 'review.starsAria'))}
+        ${renderFiveStarsSvg(t(loc, 'review.starsAria', undefined, opts))}
         <h3 class="pt">${th('review.title', { church: church.name })}</h3>
         <p class="pl">${th('review.lead', { city: church.city })}</p>
         <div class="br mt">
-          <a class="btn bp" href="${escapeHtml(googleReviewHref)}" target="_blank" rel="noopener">${th('review.leaveReviewBtn')}</a>
-          <a class="btn bo" href="${escapeHtml(waShareChurchHref)}" target="_blank" rel="noopener">${icons.whatsapp(15)} ${th('review.inviteFriendBtn')}</a>
+          ${googleReviewHref ? `<a class="btn bp" href="${escapeHtml(googleReviewHref)}" target="_blank">${th('review.leaveReviewBtn')}</a>` : ''}
+          <a class="btn bo" href="${escapeHtml(waShareChurchHref)}" target="_blank">${icons.whatsapp(15)} ${th('review.inviteFriendBtn')}</a>
         </div>
       </div>
     </div>
@@ -1235,12 +1263,8 @@ ${seasonBannerHtml}
       <div class="pnl" data-r>
         <span class="eys">${th('findUs.eyebrow')}</span>
         <h3 class="pt">${th('findUs.title')}</h3>
-        <p class="pl">${escapeHtml(church.directions || church.area || `${church.city}, ${church.country}`)}</p>
-        <div class="br mt">
-          <a class="btn bp" href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener">${icons.mapPin(15)} ${th('findUs.openMapsBtn')}</a>
-          ${telHref ? `<a class="btn bo" href="tel:${escapeHtml(telHref)}">${icons.phone(15)} ${escapeHtml(church.phone)}</a>` : ''}
-          <a class="btn bo" href="/c/${escapeHtml(church.slug)}/contact.vcf">${th('findUs.saveContactBtn')}</a>
-        </div>
+        <p class="pl">${escapeHtml(publicDirections)}</p>
+        ${findUsActionsHtml}
       </div>
       ${givingPanelHtml}
     </div>
@@ -1250,7 +1274,7 @@ ${seasonBannerHtml}
   <div class="w fgrid">
     <div>
       <div class="f-br">${escapeHtml(church.name)}</div>
-      <div>${th('footer.tagline', { location: church.area || `${church.city}, ${church.country}` })}</div>
+      <div>${th('footer.tagline', { location: publicNeighbourhood })}</div>
     </div>
     <div class="flinks">
       <a href="/c/${escapeHtml(church.slug)}?lite=1${escapeHtml(langAmp)}">${th('common.oldNokiaLiteView')}</a>
@@ -1262,13 +1286,13 @@ ${seasonBannerHtml}
 </footer>
 <nav class="mdock" aria-label="${th('dock.ariaLabel')}">
   ${telHref ? `<a href="tel:${escapeHtml(telHref)}">${icons.phone(16)}<span>${th('dock.call')}</span></a>` : `<a href="#find-us">${icons.mapPin(16)}<span>${th('dock.findUs')}</span></a>`}
-  ${waHref ? `<a href="${escapeHtml(waHref)}" target="_blank" rel="noopener">${icons.whatsapp(16)}<span>${th('common.whatsapp')}</span></a>` : `<a href="#notices">${icons.megaphone(16)}<span>${th('dock.notices')}</span></a>`}
+  ${waHref ? `<a href="${escapeHtml(waHref)}" target="_blank">${icons.whatsapp(16)}<span>${th('common.whatsapp')}</span></a>` : `<a href="#notices">${icons.megaphone(16)}<span>${th('dock.notices')}</span></a>`}
   <a href="#prayer">${icons.candle(16)}<span>${th('dock.prayer')}</span></a>
   <a class="dp" href="#visit">${icons.calendar(16)}<span>${th('dock.visit')}</span></a>
 </nav>
 <div id="lightbox" class="lbox" role="dialog" aria-modal="true" aria-label="${th('lightbox.ariaLabel')}">
-  <button id="lb-x" class="lb-x" type="button" aria-label="${th('lightbox.closeAria')}">&times;</button>
-  <img id="lightbox-img" src="" alt="">
+  <button id="lb-x" class="lb-x" aria-label="${th('lightbox.closeAria')}">&times;</button>
+  <img id="lb-i" src="" alt="">
 </div>
 <script>${MODERN_CLIENT_SCRIPT}</script>
 </body>
