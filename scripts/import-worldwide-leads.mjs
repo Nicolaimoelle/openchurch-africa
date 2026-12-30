@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import module from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import zlib from 'node:zlib';
 
 // Register lightweight synchronous Node 22 hooks so we import `../src/lib/lead-import.ts` directly
 // with zero duplicate logic and zero external bundler dependencies.
@@ -54,10 +55,10 @@ const { importWorldwideLeads, parseLeadRecords } = await import('../src/lib/lead
 
 function printHelp() {
   console.log(`Usage:
-  node scripts/import-worldwide-leads.mjs <file1.csv|json|ndjson|jsonl> [file2 ...] [options]
+  node scripts/import-worldwide-leads.mjs <file1.csv|json|ndjson|jsonl|jsonl.gz> [file2 ...] [options]
 
 Options:
-  --input <file>            Input lead file (may be repeated or passed positionally)
+  --input <file>            Input lead file, plain or .gz (may be repeated or passed positionally)
   --out-dir <dir>           Output directory for summary.json & batch-*.sql (default: data/worldwide-import)
   --batch-size <n>          Statements per D1 SQL batch file (default: 250)
   --short-code-base <n>     Optional starting Nokia short_code (default: 0)
@@ -68,7 +69,8 @@ Options:
 }
 
 function detectFormatFromPath(filePath) {
-  const ext = path.extname(filePath).toLowerCase();
+  const clean = filePath.toLowerCase().endsWith('.gz') ? filePath.slice(0, -3) : filePath;
+  const ext = path.extname(clean).toLowerCase();
   if (ext === '.csv') return 'csv';
   if (ext === '.ndjson' || ext === '.jsonl') return 'ndjson';
   if (ext === '.json' || ext === '.geojson') return 'json';
@@ -130,11 +132,19 @@ function main() {
     process.exit(0);
   }
   if (opts.inputs.length === 0 && opts.dryRun) {
+    const worldDir = path.resolve('data/world-leads');
     const dataDir = path.resolve('data');
-    if (fs.existsSync(dataDir)) {
+    if (fs.existsSync(worldDir)) {
+      const worldFiles = fs
+        .readdirSync(worldDir)
+        .filter((f) => /\.(jsonl|ndjson|csv)(\.gz)?$/i.test(f))
+        .sort()
+        .map((f) => path.join('data/world-leads', f));
+      opts.inputs.push(...worldFiles);
+    } else if (fs.existsSync(dataDir)) {
       const autoFiles = fs
         .readdirSync(dataDir)
-        .filter((f) => /^nation-.*-leads\.csv$/i.test(f))
+        .filter((f) => /^nation-.*-leads\.csv(\.gz)?$/i.test(f))
         .sort()
         .map((f) => path.join('data', f));
       opts.inputs.push(...autoFiles);
@@ -151,7 +161,10 @@ function main() {
     if (!fs.existsSync(absPath)) {
       throw new Error(`Input file not found: ${absPath}`);
     }
-    const content = fs.readFileSync(absPath, 'utf8');
+    const rawBuf = fs.readFileSync(absPath);
+    const content = absPath.toLowerCase().endsWith('.gz')
+      ? zlib.gunzipSync(rawBuf).toString('utf8')
+      : rawBuf.toString('utf8');
     const format = detectFormatFromPath(absPath);
     const parsed = parseLeadRecords(content, format);
     allRawRecords.push(...parsed);
