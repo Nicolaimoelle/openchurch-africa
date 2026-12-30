@@ -13,7 +13,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply openchurch-db --remote",
     "sync:our-father": "node scripts/sync-our-father.mjs",
     "leads:import": "node scripts/import-worldwide-leads.mjs",
-    "import:worldwide": "node scripts/import-worldwide-leads.mjs"
+    "import:worldwide": "node scripts/import-worldwide-leads.mjs",
+    "build:timezones": "node scripts/build-timezones.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

@@ -24,8 +24,11 @@ import {
   cleanWhatsAppHref,
   escapeHtml,
   formatLastUpdated,
+  formatServiceTime12h,
+  getCountryTimeZone,
   getCountryUtcOffsetHours,
   parseMinistries,
+  parseServiceSchedule,
   parseServices,
   sanitizeUrl
 } from './lite-detect';
@@ -426,9 +429,17 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     }),{threshold:.01,rootMargin:'120px 0px'});
     qa('[data-r]').forEach(el=>io.observe(el));
   }else qa('[data-r]').forEach(el=>el.classList.add('in'));
-  const cd=q('s-cd');
+  const cd=q('sunday-countdown');
   if(cd){
-    const w=(7-new Date(Date.now()+(+(cd.dataset.tz||3))*36e5).getUTCDay())%7;
+    let wd=-1;
+    if(cd.dataset.iana&&window.Intl&&Intl.DateTimeFormat){
+      try{
+        const p=new Intl.DateTimeFormat('en-US',{timeZone:cd.dataset.iana,weekday:'short'}).format(new Date());
+        wd=Math.max(0,'SuMoTuWeThFrSa'.indexOf(p.slice(0,2))/2);
+      }catch{}
+    }
+    if(wd<0)wd=new Date(Date.now()+(+(cd.dataset.tz||3))*36e5).getUTCDay();
+    const w=(+(cd.dataset.day||0)-wd+7)%7;
     cd.textContent=w===0?(I.cd0||'Sunday Worship Today · Welcome!'):w===1?(I.cd1||'Next Sunday Worship: Tomorrow'):(I.cdN||'Next Sunday Worship in {n} days').replace('{n}',w);
   }
   const oft=q('of-show-en'),ofb=q('our-father');
@@ -549,7 +560,29 @@ export function renderChurchModernHtml(
   const mapsHref = hideLocation ? '' : `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
   const googleReviewHref = hideLocation ? '' : buildGoogleReviewUrl(church);
   const updatedText = formatLastUpdated(church.updated_at);
+  const ianaTz = getCountryTimeZone(church.country);
   const tzOffset = getCountryUtcOffsetHours(church.country);
+  const isSdaChurch = /\b(adventist|sda)\b/i.test(`${church.denomination || ''} ${church.name || ''}`);
+  const hasRealServiceTime = services.some((s) => /\d|\b(?:noon|midnight)\b/i.test(`${s.time} ${s.day}`));
+  const parsedSchedule = hasRealServiceTime
+    ? parseServiceSchedule(services, {
+        isSda: isSdaChurch,
+        denomination: church.denomination,
+        churchName: church.name
+      })
+    : [];
+  const countdownSlotsAttr = parsedSchedule
+    .map((o) => {
+      const title =
+        o.weekday === 0
+          ? 'Sunday Worship'
+          : o.weekday === 6 && isSdaChurch
+            ? 'Sabbath Worship'
+            : o.label || 'Service';
+      return `${o.weekday},${o.hour * 60 + o.minute},${o.durationMinutes},${title.replace(/[|,]/g, ' ')},${formatServiceTime12h(o.hour, o.minute)}`;
+    })
+    .join('|');
+  const defaultBannerLabel = isSdaChurch ? 'Sabbath Worship' : 'Sunday Worship';
   const shareUrl = church.short_code > 0 ? `${origin}/${church.short_code}` : `${origin}/c/${church.slug}`;
   const waShareChurchHref = `https://wa.me/?text=${encodeURIComponent(
     t(loc, 'share.whatsappInvite', { church: church.name, city: church.city, url: shareUrl }, opts)
@@ -939,7 +972,7 @@ ${previewBannerHtml}
   <div class="w ui">
     <div class="ul">
       <span class="ld" aria-hidden="true"></span>
-      <span id="s-cd" data-tz="${tzOffset}">${th('utility.sundayLocation', { city: church.city, country: church.country })}</span>
+      <span id="sunday-countdown" data-iana="${escapeHtml(ianaTz)}" data-tz="${tzOffset}" data-day="${isSdaChurch ? 6 : 0}"${countdownSlotsAttr ? ` data-slots="${escapeHtml(countdownSlotsAttr)}"` : ''}>${th('utility.sundayLocation', { city: church.city, country: church.country })}</span>
       <span>· ${th('common.updated', { date: updatedText })}</span>
     </div>
     <div class="ur">
