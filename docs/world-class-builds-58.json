@@ -1,0 +1,129 @@
+{
+  "version": "2026-12-30",
+  "project": "paternoster-and-openchurch-worldwide",
+  "quality_gate": "Porsche / Bang & Olufsen >= 8.5/10 at 390x780 and 1440x900 (no dimension < 8.0)",
+  "rulebook": "docs/UX_85_RULEBOOK_AND_PLAYBOOK.md",
+  "roadmap": "docs/WORLD_CLASS_BUILDS_ROADMAP.md",
+  "total_segments": 10,
+  "total_builds": 58,
+  "segments": [
+    {
+      "segment_number": 1,
+      "title": "Sacred First Impression, Navigation & Mobile Sanctuary (390x780 Core UX)",
+      "builds": [
+        { "number": 1, "code": "1.1", "wave": "A", "repo": "Pater-noster-app", "title": "Solid Single-Row 56px Sanctuary Header (Zero Wrap, Zero Text Bleed)" },
+        { "number": 2, "code": "1.2", "wave": "A", "repo": "Pater-noster-app", "title": "Harmonic 390x780 First-Screen Fold Budget (Globe + Legend + Search Unclipped)" },
+        { "number": 3, "code": "1.3", "wave": "A", "repo": "Pater-noster-app", "title": "Focused Mobile Nation Sanctuary View & Scroll Reset Across Nations" },
+        { "number": 4, "code": "1.4", "wave": "A", "repo": "Pater-noster-app", "title": "Complete Single-Intent Separation (Dedicated For Churches Modal Sheet)" },
+        { "number": 5, "code": "1.5", "wave": "B", "repo": "Pater-noster-app", "title": "30-Second Gentle Beginner Onboarding ('Never Prayed Before?' — PN-32)" },
+        { "number": 6, "code": "1.6", "wave": "B", "repo": "Pater-noster-app", "title": "Candlelight Night / Warm Parchment Day Theme & 200% Large-Print Toggle (PN-34)" }
+      ]
+    },
+    {
+      "segment_number": 2,
+      "title": "The Living Prayer Globe (Tactile Geography, Light & World Discovery)",
+      "builds": [
+        { "number": 7, "code": "2.1", "wave": "B", "repo": "Pater-noster-app", "title": "Real-Time Day / Night Solar Terminator on the 2D Canvas Globe" },
+        { "number": 8, "code": "2.2", "wave": "B", "repo": "Pater-noster-app", "title": "Small-Island & Microstate PinBeacons / Tap Loupe" },
+        { "number": 9, "code": "2.3", "wave": "C", "repo": "Pater-noster-app", "title": "Language-Family & Sacred Roots Lenses" },
+        { "number": 10, "code": "2.4", "wave": "C", "repo": "Pater-noster-app", "title": "Personal 'Golden Constellations' & Shareable 1080x1080 Prayer Card" },
+        { "number": 11, "code": "2.5", "wave": "B", "repo": "Pater-noster-app", "title": "Full Screen-Reader & Single-Tap Keyboard Globe Equivalence (PN-34)" }
+      ]
+    },
+    {
+      "segment_number": 3,
+      "title": "Liturgical Text Accuracy, Tradition Variants & Deep Meaning (PN-01..PN-24)",
+      "builds": [
+        { "number": 12, "code": "3.1", "wave": "B", "repo": "Pater-noster-app", "title": "Dual-Wording Selector Within Countries That Use Two Versions (PN-01, PN-02, PN-06)" },
+        { "number": 13, "code": "3.2", "wave": "B", "repo": "Pater-noster-app", "title": "Tradition-Aware Doxology & Liturgical Context Note (PN-06)" },
+        { "number": 14, "code": "3.3", "wave": "C", "repo": "Pater-noster-app", "title": "Complete the Remaining 12 European & Uncovered World Languages (PN-01)" },
+        { "number": 15, "code": "3.4", "wave": "C", "repo": "Pater-noster-app", "title": "Two-Layer Phrase Meaning Drawer (Plain Beginner + Matthew/Luke & 4 Greek Words — PN-22..24)" },
+        { "number": 16, "code": "3.5", "wave": "A", "repo": "Pater-noster-app", "title": "Inline Reading Aids Toolbar Directly Above Line 1 + 1-Row Language Scroll Rail" },
+        { "number": 17, "code": "3.6", "wave": "B", "repo": "Pater-noster-app", "title": "Rights & Attribution Ledger + 1-Tap Native-Speaker Wording Feedback (PN-03)" }
+      ]
+    },
+    {
+      "segment_number": 4,
+      "title": "Contemplative Voice, Choir & Human Congregation Audio (PN-31, PN-34)",
+      "builds": [
+        { "number": 18, "code": "4.1", "wave": "B", "repo": "Pater-noster-app", "title": "Tap-to-Seek Interactive Transcript & Smooth Petition Progress Bar" },
+        { "number": 19, "code": "4.2", "wave": "B", "repo": "both", "title": "Real Human Parish & Choir Voice Collection Pipeline (-16 LUFS)" },
+        { "number": 20, "code": "4.3", "wave": "C", "repo": "Pater-noster-app", "title": "'Pray Along' Breath-Pause Mode & Contemplative Pacing" },
+        { "number": 21, "code": "4.4", "wave": "A", "repo": "Pater-noster-app", "title": "Collapsed 1-Line 'Contribute Your Human Voice' Studio" },
+        { "number": 22, "code": "4.5", "wave": "C", "repo": "Pater-noster-app", "title": "1-Tap Offline Audio Caching for Favorite Languages (PN-30, PN-32)" },
+        { "number": 23, "code": "4.6", "wave": "B", "repo": "Pater-noster-app", "title": "Lock-Screen Media Session Metadata & Controls" }
+      ]
+    },
+    {
+      "segment_number": 5,
+      "title": "Learn & Speak Prayer Coach & Multi-Language Mastery (Scribe v3)",
+      "builds": [
+        { "number": 24, "code": "5.1", "wave": "A", "repo": "Pater-noster-app", "title": "Single-Row '1 · Echo | 2 · Recall | 3 · Speak' Tab Strip" },
+        { "number": 25, "code": "5.2", "wave": "B", "repo": "Pater-noster-app", "title": "Syllable-Rhythm Phonetic Guides Across Non-Latin & Unfamiliar Scripts" },
+        { "number": 26, "code": "5.3", "wave": "B", "repo": "Pater-noster-app", "title": "Hands-Free 'Call & Response' Auto-Echo Teacher" },
+        { "number": 27, "code": "5.4", "wave": "B", "repo": "Pater-noster-app", "title": "Progressive 3-Depth Memory Veil (Gentle -> Half -> By Heart)" },
+        { "number": 28, "code": "5.5", "wave": "B", "repo": "Pater-noster-app", "title": "Gentle Missed-Line Replay in ElevenLabs Scribe v3 Say/Sing Verifier (PN-32)" },
+        { "number": 29, "code": "5.6", "wave": "A", "repo": "Pater-noster-app", "title": "Collapsible, Uniform-Height Multi-Language Pathways" }
+      ]
+    },
+    {
+      "segment_number": 6,
+      "title": "Gentle Daily Prayer Rhythm Without Streaks or Guilt (PN-31, PN-33)",
+      "builds": [
+        { "number": 30, "code": "6.1", "wave": "B", "repo": "Pater-noster-app", "title": "'Pray With a Nation Today' Daily Intention Card" },
+        { "number": 31, "code": "6.2", "wave": "C", "repo": "Pater-noster-app", "title": "Zero-Account .ics Calendar Habit & Consent-First Passive Reminders (PN-33)" },
+        { "number": 32, "code": "6.3", "wave": "C", "repo": "Pater-noster-app", "title": "Private On-Device 'Who I Am Praying For' Intention Line (PN-11)" },
+        { "number": 33, "code": "6.4", "wave": "C", "repo": "Pater-noster-app", "title": "Family & Small-Group 'Table Prayer' Fullscreen View" }
+      ]
+    },
+    {
+      "segment_number": 7,
+      "title": "Purified Verified-Church Directory & 15-Second Free Website Claim Flow",
+      "builds": [
+        { "number": 34, "code": "7.1", "wave": "A", "repo": "Pater-noster-app", "title": "100% Purified, Deduplicated 441,673-Church Edge Shards" },
+        { "number": 35, "code": "7.2", "wave": "A", "repo": "openchurch-africa", "title": "Single-Row 60px Solid OpenChurch Header, Clean Hero & Scrollable Country Rail (/)" },
+        { "number": 36, "code": "7.3", "wave": "A", "repo": "openchurch-africa", "title": "Smart Pre-Filled 15-Second /new Claim Page" },
+        { "number": 37, "code": "7.4", "wave": "B", "repo": "both", "title": "Instant Browser-Locale Country Auto-Detection in Both Finders" },
+        { "number": 38, "code": "7.5", "wave": "C", "repo": "openchurch-africa", "title": "Bishop, Diocese & National Council Bulk Onboarding Portal (/partners)" }
+      ]
+    },
+    {
+      "segment_number": 8,
+      "title": "World-Class Dual-Phone Public Church Websites (/c/:slug: <=45KB Modern + <=4KB 2G Lite)",
+      "builds": [
+        { "number": 39, "code": "8.1", "wave": "A", "repo": "openchurch-africa", "title": "Responsive CSS Cascade & Solid Opaque Header / Dock Fix (0px #prayer Overflow)" },
+        { "number": 40, "code": "8.2", "wave": "A", "repo": "openchurch-africa", "title": "Zero Dashed Placeholders, Zero Blank Scroll-Hiding & Smart Empty-State Omission" },
+        { "number": 41, "code": "8.3", "wave": "A", "repo": "openchurch-africa", "title": "De-Duplicated Hero with Live Local-Timezone Service Pulse & .ics Alarms" },
+        { "number": 42, "code": "8.4", "wave": "B", "repo": "openchurch-africa", "title": "3-Tap 'New Here?' Guided Visitor Advisor + .vcf Contact & Landmark Directions" },
+        { "number": 43, "code": "8.5", "wave": "A", "repo": "openchurch-africa", "title": "Interactive Bilingual 'Pray the Our Father' Church Section with Direct Voice Link" },
+        { "number": 44, "code": "8.6", "wave": "B", "repo": "openchurch-africa", "title": "Dark Obsidian Digital Prayer Candle Sanctuary (Smartphone + 0-JS Nokia Lite)" },
+        { "number": 45, "code": "8.7", "wave": "B", "repo": "openchurch-africa", "title": "Country-Native Zero-Fee Giving, Vector SVG QR & Building Project Progress Bar" },
+        { "number": 46, "code": "8.8", "wave": "B", "repo": "openchurch-africa", "title": "Native-Reviewed 12-Language Church UI, 1-Click Zero-Lock-In .html Download & B&W A4 Poster" }
+      ]
+    },
+    {
+      "segment_number": 9,
+      "title": "20-Second Phone-First Pastor Studio & Church OS (/manage/:slug)",
+      "builds": [
+        { "number": 47, "code": "9.1", "wave": "B", "repo": "openchurch-africa", "title": "Living Voice Orb ('Speak One Sentence to Update Your Website')" },
+        { "number": 48, "code": "9.2", "wave": "B", "repo": "openchurch-africa", "title": "20-Second 80KB On-Device Photo Compressor, Focal Framing & Logo Cutout" },
+        { "number": 49, "code": "9.3", "wave": "B", "repo": "openchurch-africa", "title": "1-Tap 1080x1080 WhatsApp Sunday Flyer, Verse PNG & 160-Char Nokia SMS Splitter" },
+        { "number": 50, "code": "9.4", "wave": "B", "repo": "openchurch-africa", "title": "1-Minute Pastor Weekly Voice Blessing Recorder (<650KB)" },
+        { "number": 51, "code": "9.5", "wave": "C", "repo": "openchurch-africa", "title": "Confidential Pastor-Only Care Inbox, Hospital Rounds & Monday Visitor Welcome" },
+        { "number": 52, "code": "9.6", "wave": "B", "repo": "openchurch-africa", "title": "Revocable Church Secretary & Youth Media Helper Link" },
+        { "number": 53, "code": "9.7", "wave": "C", "repo": "openchurch-africa", "title": "1-Tap Printable A4 Church Certificates & Blackout-Safe Offline Draft Autosave" },
+        { "number": 54, "code": "9.8", "wave": "B", "repo": "openchurch-africa", "title": "Honest 1-Tap Google Maps 5-Star Review Booster & Brother-Pastor Gift Loop" }
+      ]
+    },
+    {
+      "segment_number": 10,
+      "title": "Installable PWA, GDPR Art. 9 Privacy Fortress & Automated 8.5+ Quality Gates",
+      "builds": [
+        { "number": 55, "code": "10.1", "wave": "B", "repo": "Pater-noster-app", "title": "Installable Offline-First Pater Noster PWA" },
+        { "number": 56, "code": "10.2", "wave": "B", "repo": "Pater-noster-app", "title": "GDPR Article 9 Special-Category Privacy Sheet & Anonymous Counter Architecture (PN-11)" },
+        { "number": 57, "code": "10.3", "wave": "A", "repo": "both", "title": "Persecution-Risk Congregation Safety Shield" },
+        { "number": 58, "code": "10.4", "wave": "A", "repo": "both", "title": "Automated 8.5+ Porsche CI & Live Browser Ship Gate" }
+      ]
+    }
+  ]
+}
