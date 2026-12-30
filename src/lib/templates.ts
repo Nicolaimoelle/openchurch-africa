@@ -11,9 +11,28 @@ import {
   parseServices,
   sanitizeUrl
 } from './lite-detect';
+import { compactHtml, minifyCss } from './minify';
 import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
 
 export { renderChurchModernHtml } from './modern-template';
+
+const DISPLAY_FONT = "'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif";
+const SANS_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+
+const LITE_CSS = minifyCss(`
+body{font:15px/1.45 sans-serif;background:#fff;color:#000;margin:10px}
+h1{font-size:19px;margin:0 0 4px}
+h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}
+p,ul{margin:4px 0 8px}
+ul{padding-left:18px}
+input{width:95%}
+.in{display:inline}
+.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}
+.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700;margin:4px 4px 4px 0}
+.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}
+hr{border:0;border-top:1px solid #888;margin:12px 0}
+.foot{font-size:12px;color:#444}
+`);
 
 interface ThemePalette {
   pageBg: string;
@@ -33,7 +52,7 @@ const TEMPLATES: Record<TemplateId, ThemePalette> = {
     accent: '#8c4427',
     accentSoft: '#f9ede6',
     ink: '#171513',
-    muted: '#6c655d'
+    muted: '#655e57'
   },
   'classic-sanctuary': {
     pageBg: '#f8f7f3',
@@ -42,7 +61,7 @@ const TEMPLATES: Record<TemplateId, ThemePalette> = {
     accent: '#1b365d',
     accentSoft: '#eaf0f7',
     ink: '#121620',
-    muted: '#5d6574'
+    muted: '#565e6d'
   },
   'modern-worship': {
     pageBg: '#0b1210',
@@ -68,8 +87,8 @@ function robotsMeta(church: ChurchRecord): string {
 }
 
 /**
- * ULTRA-LITE OLD NOKIA / OPERA MINI VIEW (~4 KB, 0 KB JS, 0 images).
- * Includes Monthly Village Noticeboard, Last Updated stamp, and 0-JS Prayer Candle + Amen forms.
+ * ULTRA-LITE OLD NOKIA / OPERA MINI VIEW (<= 4 KB, 0 KB JS, 0 images, 0 external fonts).
+ * Includes Monthly Village Noticeboard, Last Updated stamp, Our Father, and 0-JS Prayer Candle + Amen forms.
  */
 export function renderChurchLiteHtml(
   church: ChurchRecord,
@@ -94,7 +113,7 @@ export function renderChurchLiteHtml(
   const noticesHtml =
     notices.length > 0
       ? `<hr><h2>MONTHLY VILLAGE NOTICEBOARD</h2><ul>${notices
-          .slice(0, 6)
+          .slice(0, 4)
           .map(
             (n) =>
               `<li><b>${escapeHtml(n.title)}</b>${n.event_date ? ` (${escapeHtml(n.event_date)})` : ''}${n.body ? `<br>${escapeHtml(n.body)}` : ''}</li>`
@@ -127,32 +146,31 @@ export function renderChurchLiteHtml(
 ${candleJustLit ? '<div class="box"><b>Your prayer candle is now lit. May peace be with you.</b></div>' : ''}
 <p>${candles.length} candle(s) burning in prayer at ${escapeHtml(church.name)}.</p>
 <form method="POST" action="/c/${escapeHtml(church.slug)}/candle?lite=1">
-<p>First Name (optional):<br><input name="first_name" maxlength="40" style="width:95%"></p>
-<p>Short Prayer (optional):<br><input name="intention" maxlength="120" style="width:95%"></p>
-<p><button type="submit" class="btn">Light a Free Candle</button></p>
+<p>First Name (optional):<br><input name="first_name" maxlength="40"></p>
+<p>Short Prayer (optional):<br><input name="intention" maxlength="120"></p>
+<p><button class="btn">Light a Free Candle</button></p>
 </form>
 ${
   candles.length > 0
     ? `<ul>${candles
-        .slice(0, 5)
+        .slice(0, 4)
         .map(
           (c) =>
-            `<li><b>${escapeHtml(c.first_name || 'Anonymous')}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ' lit a candle'} <form method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1" style="display:inline"><button type="submit" class="sm">Amen (${c.amen_count || 0})</button></form></li>`
+            `<li><b>${escapeHtml(c.first_name || 'Anonymous')}</b>${c.intention ? `: ${escapeHtml(c.intention)}` : ' lit a candle'} <form class="in" method="POST" action="/c/${escapeHtml(church.slug)}/candle/${escapeHtml(c.id)}/amen?lite=1"><button class="sm">Amen (${c.amen_count || 0})</button></form></li>`
         )
         .join('')}</ul>`
     : ''
 }`
     : '';
 
-  return `<!DOCTYPE html>
+  return compactHtml(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${robotsMeta(church)}
 <title>${escapeHtml(church.name)} - ${escapeHtml(church.city)}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141311'/%3E%3Cpath d='M16 6v20M10 12h12' stroke='%23d4a853' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
-<style>body{font-family:sans-serif;background:#fff;color:#000;margin:10px;line-height:1.45;font-size:15px}h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}p,ul{margin:4px 0 8px}ul{padding-left:18px}.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:bold;margin:4px 4px 4px 0}.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}hr{border:0;border-top:1px solid #888;margin:12px 0}.foot{font-size:12px;color:#444}</style>
+<style>${LITE_CSS}</style>
 </head>
 <body>
 ${church.church_season && church.church_season !== 'normal' ? `<div class="box"><b>SEASON: ${escapeHtml(church.church_season.toUpperCase())}</b></div>` : ''}
@@ -161,7 +179,7 @@ ${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` :
 <p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (Lite View · Updated ${escapeHtml(updatedText)})</p>
 ${church.announcement ? `<div class="box"><b>THIS WEEK:</b><br>${escapeHtml(church.announcement)}</div>` : ''}
 ${noticesHtml}
-${customBlocks.length > 0 ? customBlocks.slice(0, 6).map((b) => `<hr><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.body)}</p>`).join('') : ''}
+${customBlocks.length > 0 ? customBlocks.slice(0, 4).map((b) => `<hr><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.body)}</p>`).join('') : ''}
 <h2>SERVICE TIMES</h2>
 <ul>${servicesHtml}</ul>
 <h2>HOW TO FIND US</h2>
@@ -175,7 +193,7 @@ ${liveHtml}
 <p class="foot">Images skipped to save mobile data.<br>
 <a href="${escapeHtml(canonicalUrl)}?lite=0">Full Smartphone View</a> | <a href="/c/${escapeHtml(church.slug)}/resources">Hymns &amp; Lessons</a> | <a href="/c/${escapeHtml(church.slug)}/poster">Print A4 Poster</a> | <a href="/manage/${escapeHtml(church.slug)}">Pastor Login</a></p>
 </body>
-</html>`;
+</html>`);
 }
 
 /**
@@ -203,11 +221,23 @@ export function renderChurchNoticesHtml(
       : '<p>No monthly notices have been posted yet. Check back soon or call the church.</p>';
 
   if (lite) {
-    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${robotsMeta(church)}<title>Monthly Notices - ${escapeHtml(church.name)}</title><style>body{font-family:sans-serif;margin:10px;font-size:15px;line-height:1.45}.item{border-bottom:1px solid #999;padding:8px 0}.dt{font-size:12px;color:#444}</style></head><body><h1>${escapeHtml(church.name)} — Monthly Notices</h1><p><a href="/c/${escapeHtml(church.slug)}?lite=1">&larr; Back to Church Page</a></p>${itemsHtml}</body></html>`;
+    return compactHtml(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${robotsMeta(church)}<title>Monthly Notices - ${escapeHtml(church.name)}</title><style>body{font:15px/1.45 sans-serif;margin:10px}.item{border-bottom:1px solid #999;padding:8px 0}.dt{font-size:12px;color:#444}</style></head><body><h1>${escapeHtml(church.name)} — Monthly Notices</h1><p><a href="/c/${escapeHtml(church.slug)}?lite=1">&larr; Back to Church Page</a></p>${itemsHtml}</body></html>`);
   }
 
   const p = getPalette(church);
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${robotsMeta(church)}<title>Monthly Notices — ${escapeHtml(church.name)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:${p.pageBg};color:${p.ink};line-height:1.6}.wrap{max-width:740px;margin:0 auto;padding:36px 20px 64px}.back{display:inline-block;margin-bottom:18px;font-size:13px;font-weight:700;color:${p.accent};text-decoration:none}h1{margin:0 0 6px;font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:600;line-height:1.08}.sub{margin:0 0 26px;font-size:14px;color:${p.muted}}.item{background:${p.cardBg};border:1px solid ${p.cardBorder};border-radius:16px;padding:20px 22px;margin-bottom:14px}.item-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15.5px}.dt{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:${p.accentSoft};color:${p.accent};white-space:nowrap}.item p{margin:8px 0 0;font-size:14px;color:${p.muted}}</style></head><body><main class="wrap"><a class="back" href="/c/${escapeHtml(church.slug)}">&larr; Back to ${escapeHtml(church.name)}</a><h1>Monthly Village Noticeboard</h1><p class="sub">${escapeHtml(church.city)}, ${escapeHtml(church.country)} · Updated ${escapeHtml(formatLastUpdated(church.updated_at))}</p>${itemsHtml}</main></body></html>`;
+  const css = minifyCss(`
+    *{box-sizing:border-box}
+    body{margin:0;font-family:${SANS_FONT};background:${p.pageBg};color:${p.ink};line-height:1.6}
+    .wrap{max-width:740px;margin:0 auto;padding:36px 20px 64px}
+    .back{display:inline-block;margin-bottom:18px;font-size:13px;font-weight:700;color:${p.accent};text-decoration:none}
+    h1{margin:0 0 6px;font-family:${DISPLAY_FONT};font-size:38px;font-weight:600;line-height:1.08}
+    .sub{margin:0 0 26px;font-size:14px;color:${p.muted}}
+    .item{background:${p.cardBg};border:1px solid ${p.cardBorder};border-radius:16px;padding:20px 22px;margin-bottom:14px}
+    .item-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15.5px}
+    .dt{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:${p.accentSoft};color:${p.accent};white-space:nowrap}
+    .item p{margin:8px 0 0;font-size:14px;color:${p.muted}}
+  `);
+  return compactHtml(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${robotsMeta(church)}<title>Monthly Notices — ${escapeHtml(church.name)}</title><style>${css}</style></head><body><main class="wrap"><a class="back" href="/c/${escapeHtml(church.slug)}">&larr; Back to ${escapeHtml(church.name)}</a><h1>Monthly Village Noticeboard</h1><p class="sub">${escapeHtml(church.city)}, ${escapeHtml(church.country)} · Updated ${escapeHtml(formatLastUpdated(church.updated_at))}</p>${itemsHtml}</main></body></html>`);
 }
 
 /**
@@ -244,7 +274,7 @@ export function renderChurchPosterHtml(
 <title>Printable A4 Poster — ${escapeHtml(church.name)}</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#000}
+body{margin:0;padding:24px;font-family:${SANS_FONT};background:#f3f4f6;color:#000}
 .bar{max-width:720px;margin:0 auto 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .bar button,.bar a{padding:10px 16px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
 .bar button{background:#000;color:#fff;border:0}
@@ -335,22 +365,19 @@ export function renderDirectoryHomeHtml(churches: ChurchRecord[]): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OpenChurch Africa — Free Church Websites for Africa</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#fbfaf7;color:#171513;line-height:1.6}
+body{margin:0;font-family:${SANS_FONT};background:#fbfaf7;color:#171513;line-height:1.6}
 .container{width:min(1160px,calc(100% - 40px));margin:0 auto}
 .site-header{background:rgba(251,250,247,.9);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,21,19,.09);position:sticky;top:0;z-index:20}
 .header-inner{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:#171513}
 .brand-bar{width:3px;height:30px;border-radius:3px;background:linear-gradient(180deg,#b5893e,#8c4427)}
-.brand-title{font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600;letter-spacing:-.01em}
+.brand-title{font-family:${DISPLAY_FONT};font-size:24px;font-weight:600;letter-spacing:-.01em}
 .hero{padding:64px 0 56px;border-bottom:1px solid rgba(23,21,19,.09)}
-.eyebrow{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#b5893e;margin-bottom:14px}
+.eyebrow{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7a5415;margin-bottom:14px}
 .eyebrow::before{content:'';width:26px;height:1px;background:#b5893e}
-.hero h1{margin:0 0 16px;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(38px,5vw,58px);font-weight:600;line-height:1.05;letter-spacing:-.02em;max-width:780px}
+.hero h1{margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:clamp(38px,5vw,58px);font-weight:600;line-height:1.05;letter-spacing:-.02em;max-width:780px}
 .hero h1 em{font-style:italic;color:#8c4427;font-weight:500}
 .hero p{margin:0 0 28px;color:#49433d;font-size:16.5px;max-width:680px;line-height:1.7}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
@@ -359,13 +386,13 @@ body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#f
 .btn-primary{background:#8c4427;color:#fff}
 .btn-outline{background:#fff;color:#171513;border:1px solid rgba(23,21,19,.18)}
 .section{padding:56px 0 80px;background:#f4efe6}
-.sec-label{font-size:11.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#736c64;margin:0 0 22px}
+.sec-label{font-size:11.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#655e57;margin:0 0 22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
 .card{background:#fff;border:1px solid rgba(23,21,19,.09);border-top:3px solid #b5893e;border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 28px rgba(15,15,15,.04)}
 .row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.card-num{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#b5893e;margin-bottom:4px}
-h3{margin:0 0 4px;font-family:'Cormorant Garamond',Georgia,serif;font-size:25px;font-weight:600;line-height:1.12}
-.meta{font-size:13px;color:#6c655d}
+.card-num{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7a5415;margin-bottom:4px}
+h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;line-height:1.12}
+.meta{font-size:13px;color:#655e57}
 .pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f3f1ec;color:#5d574f}
 .pill-live{background:#dcfce7;color:#166534}
 .links{display:flex;flex-wrap:wrap;gap:8px}
