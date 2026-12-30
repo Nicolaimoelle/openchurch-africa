@@ -1,4 +1,21 @@
 import type { ChurchNotice, ChurchRecord, MinistryItem, ServiceSlot } from '../types';
+import {
+  buildChurchCalendarIcs,
+  formatServiceCountdown,
+  formatServiceTime12h,
+  getCountryTimeZone,
+  getCountryUtcOffsetHours as computeCountryUtcOffsetHours,
+  parseServiceSchedule,
+  type ParsedServiceOccurrence
+} from './timezones';
+
+export {
+  formatServiceCountdown,
+  formatServiceTime12h,
+  getCountryTimeZone,
+  parseServiceSchedule,
+  type ParsedServiceOccurrence
+};
 
 const LITE_UA_PATTERN = /nokia|kaios|opera mini|operamini|ucbrowser|ucweb|blackberry|symbian|series40|s40|midp|cldc|wap|netfront|obigo|dorado|maui/i;
 
@@ -103,105 +120,20 @@ export function buildMonthlySmsBroadcast(church: ChurchRecord, notices: ChurchNo
   return chunks.map((c, idx) => (total > 1 ? `(${idx + 1}/${total}) ${c}`.slice(0, 160) : c.slice(0, 160)));
 }
 
-export function getCountryUtcOffsetHours(country: string): number {
-  const c = String(country || '').trim().toLowerCase();
-  if (c.includes('kenya') || c.includes('uganda') || c.includes('tanzania') || c.includes('ethiopia')) return 3;
-  if (c.includes('south africa') || c.includes('zambia') || c.includes('zimbabwe') || c.includes('malawi') || c.includes('rwanda') || c.includes('botswana') || c.includes('namibia')) return 2;
-  if (c.includes('nigeria') || c.includes('cameroon')) return 1;
-  if (c.includes('ghana') || c.includes('sierra leone') || c.includes('liberia') || c.includes('gambia')) return 0;
-  return 3;
+export function getCountryUtcOffsetHours(country: string, at: Date = new Date()): number {
+  return computeCountryUtcOffsetHours(country, at);
 }
 
 /**
- * Generates an RFC 5545 .ics calendar file for the church's next Sunday service
- * using the church's African country timezone offset.
+ * Generates an RFC 5545 .ics calendar file for the church's weekly services
+ * and dated Monthly Village Noticeboard events in the church's real IANA time zone.
  */
-export function buildSundayIcs(church: ChurchRecord, notices: ChurchNotice[] = []): string {
-  const services = parseServices(church.services_json);
-  const isSda = /adventist|sda/i.test(`${church.denomination} ${church.name}`);
-  const targetDayIdx = isSda ? 6 : 0; // Saturday for SDA, Sunday for all other churches
-  const worshipLabel = isSda ? 'Sabbath Worship' : 'Sunday Worship';
-  const summary = `${church.name} — ${worshipLabel}`;
-  const location = church.directions || church.area || `${church.city}, ${church.country}`;
-  const description = [
-    church.announcement,
-    services.length > 0 ? `Services: ${services.map((s) => `${s.day} ${s.time}`).join(', ')}` : '',
-    church.phone ? `Phone: ${church.phone}` : ''
-  ]
-    .filter(Boolean)
-    .join('\\n');
-
-  const utcOffset = getCountryUtcOffsetHours(church.country);
-  const localStartHour = 9;
-  const utcStartHour = Math.max(0, localStartHour - utcOffset);
-
-  const now = new Date();
-  const daysUntil = (targetDayIdx - now.getUTCDay() + 7) % 7 || 7;
-  const nextService = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntil, utcStartHour, 0, 0)
-  );
-  const endService = new Date(nextService.getTime() + 2 * 60 * 60 * 1000);
-  const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const cleanIcs = (s: string) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/([,;])/g, '\\$1');
-
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//OpenChurch Africa//EN',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    `X-WR-CALNAME:${cleanIcs(church.name)}`,
-    'BEGIN:VEVENT',
-    `UID:${church.slug}-weekly-worship@openchurch-africa`,
-    `DTSTAMP:${fmt(now)}`,
-    `DTSTART:${fmt(nextService)}`,
-    `DTEND:${fmt(endService)}`,
-    `RRULE:FREQ=WEEKLY;BYDAY=${isSda ? 'SA' : 'SU'}`,
-    `SUMMARY:${cleanIcs(summary)}`,
-    `LOCATION:${cleanIcs(location)}`,
-    `DESCRIPTION:${description.replace(/[\r\n]+/g, ' ')}`,
-    'BEGIN:VALARM',
-    'TRIGGER:-PT24H',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:Tomorrow: ${cleanIcs(summary)}`,
-    'END:VALARM',
-    'BEGIN:VALARM',
-    'TRIGGER:-PT2H',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:In 2 hours: ${cleanIcs(summary)}`,
-    'END:VALARM',
-    'END:VEVENT'
-  ];
-
-  // Add upcoming Monthly Village Noticeboard events
-  for (let i = 0; i < Math.min(notices.length, 12); i++) {
-    const n = notices[i];
-    const parsed = n.event_date ? new Date(n.event_date) : null;
-    const start =
-      parsed && !isNaN(parsed.getTime())
-        ? new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate(), utcStartHour, 0, 0))
-        : new Date(nextService.getTime() + (i + 1) * 7 * 24 * 60 * 60 * 1000);
-    const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
-    lines.push(
-      'BEGIN:VEVENT',
-      `UID:${church.slug}-notice-${n.id}@openchurch-africa`,
-      `DTSTAMP:${fmt(now)}`,
-      `DTSTART:${fmt(start)}`,
-      `DTEND:${fmt(end)}`,
-      `SUMMARY:${cleanIcs(`${church.name}: ${n.title}`)}`,
-      `LOCATION:${cleanIcs(location)}`,
-      `DESCRIPTION:${cleanIcs(n.body || n.event_date || n.month_label || church.name)}`,
-      'BEGIN:VALARM',
-      'TRIGGER:-PT24H',
-      'ACTION:DISPLAY',
-      `DESCRIPTION:Reminder: ${cleanIcs(n.title)}`,
-      'END:VALARM',
-      'END:VEVENT'
-    );
-  }
-
-  lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+export function buildSundayIcs(
+  church: ChurchRecord,
+  notices: ChurchNotice[] = [],
+  at: Date = new Date()
+): string {
+  return buildChurchCalendarIcs(church, notices, at);
 }
 
 export interface VoiceUpdateResult {

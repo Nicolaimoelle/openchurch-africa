@@ -13,8 +13,11 @@ import {
   cleanWhatsAppHref,
   escapeHtml,
   formatLastUpdated,
+  formatServiceTime12h,
+  getCountryTimeZone,
   getCountryUtcOffsetHours,
   parseMinistries,
+  parseServiceSchedule,
   parseServices,
   sanitizeUrl
 } from './lite-detect';
@@ -167,7 +170,29 @@ export function renderChurchModernHtml(
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
   const googleReviewHref = buildGoogleReviewUrl(church);
   const updatedText = formatLastUpdated(church.updated_at);
+  const ianaTz = getCountryTimeZone(church.country);
   const tzOffset = getCountryUtcOffsetHours(church.country);
+  const isSdaChurch = /\b(adventist|sda)\b/i.test(`${church.denomination || ''} ${church.name || ''}`);
+  const hasRealServiceTime = services.some((s) => /\d|\b(?:noon|midnight)\b/i.test(`${s.time} ${s.day}`));
+  const parsedSchedule = hasRealServiceTime
+    ? parseServiceSchedule(services, {
+        isSda: isSdaChurch,
+        denomination: church.denomination,
+        churchName: church.name
+      })
+    : [];
+  const countdownSlotsAttr = parsedSchedule
+    .map((o) => {
+      const title =
+        o.weekday === 0
+          ? 'Sunday Worship'
+          : o.weekday === 6 && isSdaChurch
+            ? 'Sabbath Worship'
+            : o.label || 'Service';
+      return `${o.weekday},${o.hour * 60 + o.minute},${o.durationMinutes},${title.replace(/[|,]/g, ' ')},${formatServiceTime12h(o.hour, o.minute)}`;
+    })
+    .join('|');
+  const defaultBannerLabel = isSdaChurch ? 'Sabbath Worship' : 'Sunday Worship';
   const shareUrl = church.short_code > 0 ? `${origin}/${church.short_code}` : `${origin}/c/${church.slug}`;
   const waShareChurchHref = `https://wa.me/?text=${encodeURIComponent(`Join us at ${church.name} in ${church.city}! Service times, monthly notices & prayer wall: ${shareUrl}`)}`;
   const heroPos = church.hero_focus === 'top' ? 'top' : church.hero_focus === 'bottom' ? 'bottom' : 'center';
@@ -1031,7 +1056,7 @@ ${OUR_FATHER_CSS}
   <div class="container utility-inner">
     <div class="utility-left">
       <span class="live-dot" aria-hidden="true"></span>
-      <span id="sunday-countdown" data-tz="${tzOffset}">Sunday Worship · ${escapeHtml(church.city)}, ${escapeHtml(church.country)}</span>
+      <span id="sunday-countdown" data-iana="${escapeHtml(ianaTz)}" data-tz="${tzOffset}" data-day="${isSdaChurch ? 6 : 0}"${countdownSlotsAttr ? ` data-slots="${escapeHtml(countdownSlotsAttr)}"` : ''}>${defaultBannerLabel} · ${escapeHtml(church.city)}, ${escapeHtml(church.country)}</span>
       <span>&middot; Updated ${escapeHtml(updatedText)}</span>
     </div>
     <div class="utility-links">
@@ -1472,13 +1497,44 @@ ${(() => {
   }
   var cd=document.getElementById('sunday-countdown');
   if(cd){
-    var tz=parseInt(cd.getAttribute('data-tz')||'3',10);
-    var now=new Date(Date.now()+tz*3600000);
-    var day=now.getUTCDay();
-    var daysUntil=(7-day)%7;
-    if(daysUntil===0){cd.textContent='Sunday Worship Today · Welcome!';}
-    else if(daysUntil===1){cd.textContent='Next Sunday Worship: Tomorrow';}
-    else{cd.textContent='Next Sunday Worship in '+daysUntil+' days';}
+    var iana=cd.getAttribute('data-iana')||'',day=-1,nowMin=0;
+    if(iana&&window.Intl&&Intl.DateTimeFormat){
+      try{
+        var ps=new Intl.DateTimeFormat('en-US',{timeZone:iana,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+        var wm={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6},hh=0,mm=0;
+        ps.forEach(function(p){if(p.type==='weekday'&&wm[p.value]!==undefined)day=wm[p.value];if(p.type==='hour')hh=parseInt(p.value,10)%24;if(p.type==='minute')mm=parseInt(p.value,10);});
+        nowMin=hh*60+mm;
+      }catch(_){}
+    }
+    if(day<0){
+      var tz=parseFloat(cd.getAttribute('data-tz')||'3');
+      var now=new Date(Date.now()+(isNaN(tz)?3:tz)*3600000);
+      day=now.getUTCDay();nowMin=now.getUTCHours()*60+now.getUTCMinutes();
+    }
+    var rawSlots=cd.getAttribute('data-slots')||'',defDay=parseInt(cd.getAttribute('data-day')||'0',10);
+    var defLbl=defDay===6?'Sabbath Worship':'Sunday Worship';
+    if(!rawSlots){
+      var du=(defDay-day+7)%7;
+      cd.textContent=du===0?defLbl+' Today · Welcome!':du===1?'Next '+defLbl+': Tomorrow':'Next '+defLbl+' in '+du+' days';
+    }else{
+      var list=rawSlots.split('|').map(function(s){var a=s.split(',');return{w:+a[0],m:+a[1],d:+a[2],l:a[3],t:a[4]};});
+      var best=list[0],bestRank=1e9,active=null;
+      list.forEach(function(o){
+        var du=(o.w-day+7)%7;
+        if(du===0){
+          if(nowMin<o.m+o.d){if(!active||o.m<active.m)active=o;}
+          else if(list.length>1)du=7;
+        }
+        var rk=du*1440+(o.m-nowMin);
+        if(rk<-o.d&&list.length>1)rk+=10080;
+        if(rk<bestRank){bestRank=rk;best=o;}
+      });
+      if(active){cd.textContent=active.l+' Today · Welcome!';}
+      else{
+        var du2=(best.w-day+7)%7,lbl=(best.w===0||best.w===6&&defDay===6)?best.l:'Service';
+        cd.textContent=du2===0?best.l+' Today · Welcome!':du2===1?'Next '+lbl+': Tomorrow · '+best.t:'Next '+lbl+' in '+du2+' days · '+best.t;
+      }
+    }
   }
   document.querySelectorAll('.copy-btn').forEach(function(btn){
     btn.addEventListener('click',function(){
