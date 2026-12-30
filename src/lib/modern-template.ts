@@ -27,6 +27,7 @@ import {
   parseServices,
   sanitizeUrl
 } from './lite-detect';
+import { formatGivingAmount, resolveChurchGiving } from './giving';
 import { ICON_SPRITE, spriteIcons as icons } from './icons';
 import { compactHtml, minifyCss, minifyJs } from './minify';
 import {
@@ -138,9 +139,9 @@ function robotsMeta(church: ChurchRecord): string {
 function renderAltarSvg(count: number): string {
   const w = count * 32 - 6;
   const items = Array.from({ length: count }, (_, i) => {
-    const delay = ((i % 5) * 0.35).toFixed(2);
+    const x = i * 32;
     const h = 22 + (i % 3) * 5;
-    return `<g transform="translate(${i * 32},0)"><use class="fl" style="animation-delay:${delay}s" href="#i-fl" width="26" height="20"/><rect x="7" y="${44 - h}" width="12" height="${h}" rx="3" fill="#fffbeb" opacity=".95"/></g>`;
+    return `<use x="${x}" class="fl" style="animation-delay:${((i % 5) * 0.35).toFixed(2)}s" href="#i-fl" width="26" height="20"/><rect x="${x + 7}" y="${44 - h}" width="12" height="${h}" rx="3" fill="#fffbeb" opacity=".95"/>`;
   }).join('');
   return `<svg class="ac-svg" width="${w}" height="46" viewBox="0 0 ${w} 46" aria-hidden="true">${items}</svg>`;
 }
@@ -176,8 +177,8 @@ button{cursor:pointer}
 .btn,.fval,.sa-ct,.smeta,.fld>span,.ok-banner,.mdock a{font-weight:600}
 .b-nm,.b-sb,.flbl,.fval,.sa-ft strong,.sa-ft span,.eys,.ftag,.slbl,.cstep strong,.cstep span,.fld,.fld>span,.stars,.mlbl{display:block}
 .ub-in,.hd-in,.sa-tp,.sa-ft,.nhd,.clist li,.tfoot,.phead,.mrow,.lstrip,.fgrid{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.ub-l,.ub-r,.nlinks,.hact,.br,.albl,.cstep,.abar,.flinks{display:flex}
-.ub-l,.ub-r,.nlinks,.hact,.br,.albl{align-items:center}
+.ub-l,.ub-r,.nlinks,.hact,.br,.albl,.cstep,.abar,.flinks,.gqr{display:flex}
+.ub-l,.ub-r,.nlinks,.hact,.br,.albl,.gqr{align-items:center}
 .ub-in,.ub-l,.ub-r,.br,.fgrid,.flinks{flex-wrap:wrap}
 .blink,.btn,.ey,.sa-btn,.tlink,.amen-btn,.praise-btn,.flinks a,.of-toggle,.of-globe{display:inline-flex;align-items:center}
 .hgrid,.hfacts,.shd,.sgrid,.svc-g,.csteps,.bgrid,.fgrid4,.sanc-g,.pgrid,.grid-3,.frow,.of-grid{display:grid}
@@ -189,12 +190,12 @@ button{cursor:pointer}
 .eys,.ftag,.slbl,.sref,.snum,.cnum,.smeta{color:var(--gi)}
 .ey,.stime,.tag,.tlink,.praise-btn,.nlinks a:hover,.flinks a:hover,.bo:hover,.cbtn:hover{color:var(--ac)}
 .pnl,.spanel,.sc,.fc,.pc,.rpanel{background:var(--sf);box-shadow:var(--sh)}
-.pnl,.spanel,.sc,.fc,.pc,.rpanel,.abox,.pbox,.cstep,.mrow{border:1px solid var(--ln)}
+.pnl,.spanel,.sc,.fc,.pc,.rpanel,.abox,.pbox,.cstep,.mrow,.gqr{border:1px solid var(--ln)}
 .shdr,.sec,.sec-w,.nrow,.srow,.ti{border-bottom:1px solid var(--ln)}
 .csteps,.fsep,.lstrip{border-top:1px solid var(--ln)}
-.sec-w,.abox,.pbox,.cstep,.praise-btn,.pm,.mrow{background:var(--sw)}
+.sec-w,.abox,.pbox,.cstep,.praise-btn,.pm,.mrow,.gqr{background:var(--sw)}
 .gp,.sa-pl,.sa-btn,.btn,.tag,.amen-btn,.praise-btn,.ptrack,.pfill,.cbtn,.mdock,.mdock a{border-radius:999px}
-.abox,.pbox,.sc,.cstep,.fc,.abar,.pc,.ps{border-radius:16px}
+.abox,.pbox,.sc,.cstep,.fc,.abar,.pc,.ps,.gqr{border-radius:16px}
 .clist li,.inp,.ta,.ok-banner,.mrow,.lbox img{border-radius:12px}
 .pnl,.spanel,.rpanel,.pframe,.spnl{border-radius:22px}
 .hero,.hgrid,.pframe,.sart,.sa-tp,.sa-ft{position:relative}
@@ -220,13 +221,14 @@ button{cursor:pointer}
 .nlinks{gap:18px}
 .nlinks a{font-weight:500}
 .hact{gap:10px;flex-shrink:0}
-section[id]{scroll-margin-top:96px}
+section[id],#giving{scroll-margin-top:96px}
 
 .btn{justify-content:center;gap:8px;min-height:44px;padding:11px 22px;font-family:var(--fs);border:1px solid #0000;transition:transform .2s var(--ez),background .2s}
 .btn:hover{transform:translateY(-1px)}
 .bp{background:var(--ac);color:var(--oa);box-shadow:0 8px 20px #0002}
 .bp:hover{background:var(--ad)}
-.bo{background:var(--sf);color:var(--ink);border-color:var(--ls)}
+.bo,.cbtn{background:var(--sf);color:var(--ink)}
+.bo{border-color:var(--ls)}
 .bo:hover,.cbtn:hover{border-color:var(--ac)}
 .bg{background:#0000;border-color:var(--ln);padding:10px 16px;font-size:13px}
 .bg:hover{border-color:var(--ls);color:var(--ink)}
@@ -235,7 +237,8 @@ section[id]{scroll-margin-top:96px}
 .br{gap:10px}
 .mt{margin-top:18px}
 
-.hero{padding:74px 0 82px;background:radial-gradient(880px 500px at 84% 12%,#b8834a29,#0000 64%),radial-gradient(640px 440px at 14% 88%,#b8834a1a,#0000 60%),linear-gradient(160deg,#1b1d21,#101113);color:#f5f3ef;border-bottom:1px solid #ffffff14}
+.hero,.sanc{border-bottom:1px solid #ffffff14}
+.hero{padding:74px 0 82px;background:radial-gradient(880px 500px at 84% 12%,#b8834a29,#0000 64%),radial-gradient(640px 440px at 14% 88%,#b8834a1a,#0000 60%),linear-gradient(160deg,#1b1d21,#101113);color:#f5f3ef}
 .hero::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#ffffff08 1px,#0000 1px),linear-gradient(#ffffff08 1px,#0000 1px);background-size:60px 60px}
 .hgrid{z-index:2;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:52px;align-items:center}
 .ey{gap:12px;letter-spacing:.17em;margin:0 0 16px}
@@ -245,10 +248,13 @@ section[id]{scroll-margin-top:96px}
 .hero h1{margin:0 0 18px;font-size:clamp(38px,4.8vw,62px);font-weight:500;line-height:1.05;letter-spacing:-.025em;color:#fff}
 .hero h1 em{font-style:italic;color:#f0c497;font-weight:400}
 .hlead{margin:0 0 28px;font-size:16.5px;line-height:1.68;color:#f5f3efd6;max-width:540px}
-.hero .bo{background:#ffffff12;color:#f5f3ef;border-color:#ffffff38}
-.hero .bg{color:#f5f3efe6;border-color:#ffffff38;background:#ffffff0a}
+.hero .bo,.hero .bg,.sanc .inp{border-color:#ffffff38}
+.hero .bo,.sanc .inp{background:#ffffff12}
+.hero .bo{color:#f5f3ef}
+.hero .bg{color:#f5f3efe6;background:#ffffff0a}
 .hero .bo:hover,.hero .bg:hover{background:#ffffff24;border-color:#f0c4978c;color:#fff}
-.hfacts{grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px;padding-top:24px;border-top:1px solid #fff2}
+.hfacts,.csteps,.pgrid,.grid-3{grid-template-columns:repeat(3,1fr)}
+.hfacts{gap:18px;margin-top:36px;padding-top:24px;border-top:1px solid #fff2}
 .flbl{font-size:10.5px;color:#f5f3efb3;margin:0 0 4px}
 .fval{color:#f5f3ef;line-height:1.38}
 
@@ -286,11 +292,12 @@ section[id]{scroll-margin-top:96px}
 .ael{width:100%;margin-top:10px}
 
 .svc-g{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
-.sc{border-top:3px solid var(--ac);padding:28px 24px}
+.sc,.ps{padding:28px 24px}
+.sc{border-top:3px solid var(--ac)}
 .snum{font-style:italic;font-size:32px;line-height:1;margin:0 0 14px}
 .sc h3{margin:0 0 6px;font-size:25px}
 .stime{margin:0 0 12px;font-size:15px}
-.csteps{grid-template-columns:repeat(3,1fr);gap:18px;margin-top:32px;padding-top:32px}
+.csteps{gap:18px;margin-top:32px;padding-top:32px}
 .cstep{gap:14px;padding:18px 20px}
 .cnum{font-size:24px;line-height:1}
 .cstep strong{font-size:14.5px;margin:0 0 3px}
@@ -311,38 +318,39 @@ section[id]{scroll-margin-top:96px}
 .fc{border-top:3px solid var(--gd);padding:24px 20px}
 .fc h3,.ps h3{margin:0 0 8px;font-size:23px;line-height:1.15}
 
-.sanc{padding:84px 0;background:radial-gradient(60% 80% at 20% 0%,#d4a85324,#0000 65%),#0e1114;color:#f5f2eb;border-bottom:1px solid #ffffff14}
+.sanc{padding:84px 0;background:radial-gradient(60% 80% at 20% 0%,#d4a85324,#0000 65%),#0e1114;color:#f5f2eb}
 .sanc-g{grid-template-columns:.95fr 1.05fr;gap:40px;align-items:start}
 .sanc h2{margin:0 0 12px;font-size:clamp(32px,3.8vw,46px);line-height:1.08;color:#fff}
 .slead{margin:0 0 24px;color:#f5f2ebd1;font-size:15px}
 .abar{justify-content:center;padding:18px 16px 10px;background:#ffffff0a;border:1px solid #d4a85338;margin:0 0 18px}
-.ac-svg .fl{transform-origin:13px 15px;animation:flk 2.6s ease-in-out infinite}
+.ac-svg .fl{transform-box:fill-box;transform-origin:50% 75%;animation:flk 2.6s ease-in-out infinite}
 @keyframes flk{0%,100%{transform:scale(1) rotate(-1deg);opacity:.95}50%{transform:scale(1.06,1.12) rotate(1.5deg);opacity:1}}
 .cstat{display:inline-flex;align-items:baseline;gap:8px;margin:0 0 18px;font-size:28px;color:#f6d38b}
 .cstat span:last-child{font-family:var(--fs);font-size:13px;color:#fffc}
 .chint{color:#f5f2ebc2;font-size:14px}
-.spnl{background:#ffffff0d;border:1px solid #fff2;padding:28px}
-.spnl .pt{color:#fff}
+.spnl,.clist li{background:#ffffff0d}
+.spnl{border:1px solid #fff2;padding:28px}
+.spnl .pt,.sanc .inp{color:#fff}
 .clist{margin-top:20px;gap:10px}
-.clist li{padding:12px 14px;background:#ffffff0d;border:1px solid #ffffff17}
+.clist li{padding:12px 14px;border:1px solid #ffffff17}
 .amen-btn,.praise-btn{gap:6px;min-height:36px;padding:6px 13px;border:1px solid #d4a8536b;background:#d4a8531f;color:#f6d38b;font-size:12px}
 .amen-btn:hover,.amen-btn.done{background:#d4a853;color:#141210}
 .praise-btn{border-color:var(--ls)}
 .praise-btn:hover,.praise-btn.done{background:var(--ac);color:var(--oa);border-color:var(--ac)}
 
-.pgrid,.grid-3{grid-template-columns:repeat(3,1fr);gap:22px}
+.pgrid,.grid-3{gap:22px}
 .pm{aspect-ratio:4/3}
 .pc figcaption{padding:14px 16px}
-.ps{border:1.5px dashed var(--ls);padding:28px 24px;background:var(--sf);justify-content:center;min-height:210px}
+.ps{border:1.5px dashed var(--ls);background:var(--sf);justify-content:center;min-height:210px}
 
 .fstack{gap:12px}
 .fsep{margin-top:18px;padding-top:18px}
 .frow{grid-template-columns:1fr 1fr;gap:12px}
 .fld>span{font-size:12px;margin:0 0 5px}
 .sanc .fld>span{color:#f5f2ebd9}
-.inp,.ta{width:100%;padding:12px 14px;border:1px solid var(--ls);background:var(--bg);color:var(--ink);font:14px var(--fs);outline:0}
+.inp,.ta,.cbtn{border:1px solid var(--ls)}
+.inp,.ta{width:100%;padding:12px 14px;background:var(--bg);color:var(--ink);font:14px var(--fs);outline:0}
 .inp:focus,.ta:focus{border-color:var(--ac)}
-.sanc .inp{background:#ffffff12;border-color:#ffffff38;color:#fff}
 .sanc .inp::placeholder{color:#ffffff94}
 .ta{min-height:84px;resize:vertical}
 .ok-banner{display:none;padding:12px 14px;margin:0 0 14px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
@@ -358,8 +366,12 @@ section[id]{scroll-margin-top:96px}
 .pmeta{font-size:12.5px}
 .mbox{gap:10px;margin-top:16px}
 .mrow{padding:14px 16px}
-.mrow strong{font-size:17px}
-.cbtn{min-height:36px;padding:7px 15px;border:1px solid var(--ls);background:var(--sf);color:var(--ink);font-size:12px}
+.mrow strong{font-size:17px;word-break:break-all}
+.cbtn{min-height:36px;padding:7px 15px;font-size:12px}
+.gqr{gap:14px;margin-top:14px;padding:12px}
+.gqr img{width:132px;height:132px;border-radius:10px;background:#fff;flex-shrink:0}
+.gqr strong{display:block;font-size:14px}
+.gqr p{font-size:12.5px;color:var(--mu);margin:3px 0 8px;line-height:1.45}
 .lstrip{margin-top:18px;padding-top:16px}
 
 .sftr{padding:48px 0 64px}
@@ -420,8 +432,8 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
   const oft=q('of-show-en'),ofb=q('our-father');
   if(oft&&ofb)oft.onchange=()=>ofb.classList.toggle('show-en',oft.checked);
   qa('.cbtn').forEach(b=>b.onclick=()=>{
-    const v=b.dataset.copy||'';
-    if(navigator.clipboard&&v)navigator.clipboard.writeText(v).then(()=>{const o=b.textContent;b.textContent=I.cp||'Copied';setTimeout(()=>b.textContent=o,1600);});
+    const v=b.dataset.copy||'',N=navigator.clipboard;
+    if(N&&v)N.writeText(v).then(()=>{const o=b.textContent;b.textContent=I.cp||'Copied';setTimeout(()=>b.textContent=o,1600);});
   });
   const lb=q('lightbox'),li=q('lightbox-img');
   if(lb&&li){
@@ -431,12 +443,12 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
   const M={'candle-form':'candle-lit-banner','visit-form':'visit-ok','care-form':'care-ok','testimony-form':'testimony-ok','of-form':'of-thanks'};
   d.addEventListener('submit',e=>{
     const f=e.target;if(!window.fetch||!f||f.tagName!=='FORM')return;
-    const id=f.id,A=f.classList.contains('amen-form'),P=f.classList.contains('praise-form');
+    const id=f.id,A=f.matches('.amen-form'),P=f.matches('.praise-form');
     if(!M[id]&&!A&&!P)return;
     e.preventDefault();
     const b=f.querySelector('button');
     if(A||P){
-      if(b&&b.classList.contains('done'))return;
+      if(b&&b.matches('.done'))return;
       fetch(f.action,{method:'POST',headers:J}).then(r=>r.json()).then(x=>{
         if(x&&x.ok&&b){b.classList.add('done');const n=b.querySelector('span');if(n)n.textContent=String(x[A?'amen_count':'praise_count']);}
       }).catch(()=>{});
@@ -472,7 +484,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     const g=c.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#141311');g.addColorStop(1,'#241d17');
     c.fillStyle=g;c.fillRect(0,0,1080,1080);c.strokeStyle='#d4a853';c.lineWidth=4;c.strokeRect(48,48,984,984);
     c.textAlign='center';
-    const sf='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',df='"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif';
+    const cs=getComputedStyle(d.body),sf=cs.getPropertyValue('--fs'),df=cs.getPropertyValue('--fd');
     const T=s=>(d.querySelector(s)||{}).textContent||'',F=(col,fnt,txt,y)=>{c.fillStyle=col;c.font=fnt;c.fillText(txt,540,y);};
     F('#d4a853','700 24px '+sf,I.sw||'SCRIPTURE OF THE WEEK',150);
     c.fillStyle='#fff';c.font='500 50px '+df;
@@ -482,7 +494,7 @@ const MODERN_CLIENT_SCRIPT = minifyJs(`
     F('#e3b98a','600 32px '+sf,T('.sref'),y+86);
     F('#ffffffe0','600 30px '+df,T('.b-nm'),910);
     F('#ffffff9e','500 22px '+sf,vb.dataset.city||'',952);
-    const a=E('a');a.download='verse-of-the-week.png';a.href=cv.toDataURL('image/png');a.click();
+    const a=E('a');a.download='verse-of-the-week.png';a.href=cv.toDataURL();a.click();
   };
 })();
 `);
@@ -532,13 +544,13 @@ export function renderChurchModernHtml(
     : `<div class="sart">
         <svg class="sa-svg" viewBox="0 0 400 300" fill="none" aria-hidden="true">
           <defs>
-            <linearGradient id="gArch" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f0c497" stop-opacity=".48"/>
-              <stop offset="100%" stop-color="#b8834a" stop-opacity=".08"/>
+            <linearGradient id="gA" y2="1">
+              <stop offset="0" stop-color="#f0c497" stop-opacity=".48"/>
+              <stop offset="1" stop-color="#b8834a" stop-opacity=".08"/>
             </linearGradient>
           </defs>
-          <path d="M110 290V145c0-61 40-103 90-103s90 42 90 103v145" stroke="url(#gArch)" stroke-width="1.4"/>
-          <path d="M138 290V152c0-46 28-80 62-80s62 34 62 80v138" stroke="url(#gArch)" stroke-dasharray="3 5"/>
+          <path d="M110 290V145c0-61 40-103 90-103s90 42 90 103v145" stroke="url(#gA)" stroke-width="1.4"/>
+          <path d="M138 290V152c0-46 28-80 62-80s62 34 62 80v138" stroke="url(#gA)" stroke-dasharray="3 5"/>
           <path d="M200 108v84m-32-52h64" stroke="#f0c497" stroke-width="2.2" stroke-linecap="round"/>
           <circle cx="200" cy="140" r="56" stroke="#f0c497" stroke-opacity=".16"/>
         </svg>
@@ -726,19 +738,12 @@ export function renderChurchModernHtml(
   const verseText = church.verse_text || 'The Lord bless you and keep you; the Lord make his face shine upon you and give you peace.';
   const verseRef = church.verse_ref || 'Numbers 6:24–26';
 
-  const mobileMoneyLabel = church.mobile_money_label || 'M-Pesa';
-  const currencyCode = church.currency_code || 'KES';
+  const giving = resolveChurchGiving(church, loc);
   const projectTitle = (church.project_title || '').trim();
   const projectGoal = Number(church.project_goal || 0);
   const projectRaised = Number(church.project_raised || 0);
   const projectPct = projectGoal > 0 ? Math.min(100, Math.round((projectRaised / projectGoal) * 100)) : 0;
-  const fmtNum = (n: number) => {
-    try {
-      return n.toLocaleString(loc);
-    } catch {
-      return n.toLocaleString('en-US');
-    }
-  };
+  const fmtAmt = (n: number) => formatGivingAmount(n, giving.currencyCode, loc, giving.countryAlpha2);
   const projectBarHtml = projectTitle
     ? `<div class="pbox">
         <div class="phead">
@@ -748,25 +753,37 @@ export function renderChurchModernHtml(
         ${
           projectGoal > 0
             ? `<div class="ptrack"><div class="pfill" style="width:${projectPct}%"></div></div>
-               <div class="pmeta">${th('giving.projectProgress', { currency: currencyCode, raised: fmtNum(projectRaised), goal: fmtNum(projectGoal) })}</div>`
+               <div class="pmeta">${th('giving.projectProgress', { raised: fmtAmt(projectRaised), goal: fmtAmt(projectGoal) })}</div>`
             : ''
         }
         ${church.project_note ? `<p class="pmeta">${escapeHtml(church.project_note)}</p>` : ''}
       </div>`
     : '';
 
+  const qrBlockHtml =
+    church.mpesa_paybill || church.mpesa_account
+      ? `<div class="gqr">
+          <img src="/c/${escapeHtml(church.slug)}/giving-qr.svg" alt="${th('giving.qrAlt', { method: giving.methodLabel, church: church.name })}" width="132" height="132" loading="lazy">
+          <div>
+            <strong>${th(giving.qrTitleKey, { method: giving.methodLabel })}</strong>
+            <p>${th(giving.qrHintKey, { method: giving.methodLabel })}</p>
+            ${giving.upiUri ? `<a class="btn bp" href="${escapeHtml(giving.upiUri)}">${th('giving.openUpiApp')}</a>` : ''}
+          </div>
+        </div>`
+      : '';
+
   const givingPanelHtml =
     church.show_giving && (church.mpesa_paybill || church.mpesa_account || projectTitle)
-      ? `<div class="pnl" data-r>
+      ? `<div id="giving" class="pnl" data-r>
           <span class="eys">${th('giving.eyebrow')}</span>
-          <h3 class="pt">${th('giving.title', { method: mobileMoneyLabel })}</h3>
-          <p class="pl">${th('giving.lead', { method: mobileMoneyLabel })}</p>
+          <h3 class="pt">${th('giving.title', { method: giving.methodLabel })}</h3>
+          <p class="pl">${th('giving.lead', { method: giving.methodLabel })}</p>
           ${projectBarHtml}
           <div class="mbox">
             ${
               church.mpesa_paybill
                 ? `<div class="mrow">
-                    <div><span class="mlbl">${th('giving.paybillLabel', { method: mobileMoneyLabel })}</span><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>
+                    <div><span class="mlbl">${escapeHtml(giving.primaryLabel)}</span><strong>${escapeHtml(church.mpesa_paybill)}</strong></div>
                     <button type="button" class="cbtn" data-copy="${escapeHtml(church.mpesa_paybill)}">${th('common.copy')}</button>
                   </div>`
                 : ''
@@ -774,12 +791,13 @@ export function renderChurchModernHtml(
             ${
               church.mpesa_account
                 ? `<div class="mrow">
-                    <div><span class="mlbl">${th('giving.accountLabel')}</span><strong>${escapeHtml(church.mpesa_account)}</strong></div>
+                    <div><span class="mlbl">${escapeHtml(giving.accountLabel)}</span><strong>${escapeHtml(church.mpesa_account)}</strong></div>
                     <button type="button" class="cbtn" data-copy="${escapeHtml(church.mpesa_account)}">${th('common.copy')}</button>
                   </div>`
                 : ''
             }
           </div>
+          ${qrBlockHtml}
           ${
             church.show_livestream && liveUrl
               ? `<div class="lstrip"><span>${th('giving.unableInPerson')}</span><a class="tlink" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener">${th('giving.openLivestreamArrow')}</a></div>`
@@ -1180,13 +1198,24 @@ ${seasonBannerHtml}
             <label class="fld">
               <span>${th('care.topicLabel')}</span>
               <select class="inp" name="topic">
-                <option value="Prayer & Counseling">${th('care.topic1')}</option>
-                <option value="Wedding & Premarital Blessing">${th('care.topic2')}</option>
-                <option value="Baptism / Child Dedication">${th('care.topic3')}</option>
-                <option value="Funeral & Bereavement Support">${th('care.topic4')}</option>
-                <option value="Hospital or Home Visit">${th('care.topic5')}</option>
-                <option value="House Blessing / Thanksgiving">${th('care.topic6')}</option>
-                <option value="Joining a Ministry / New Member">${th('care.topic7')}</option>
+                ${(
+                  [
+                    ['Prayer & Counseling', 'care.topic1'],
+                    ['Wedding & Premarital Blessing', 'care.topic2'],
+                    ['Baptism / Child Dedication', 'care.topic3'],
+                    ['Funeral & Bereavement Support', 'care.topic4'],
+                    ['Hospital or Home Visit', 'care.topic5'],
+                    ['House Blessing / Thanksgiving', 'care.topic6'],
+                    ['Joining a Ministry / New Member', 'care.topic7']
+                  ] as const
+                )
+                  .map(([val, key]) => {
+                    const lbl = t(loc, key);
+                    return val === lbl
+                      ? `<option>${escapeHtml(lbl)}</option>`
+                      : `<option value="${escapeHtml(val)}">${escapeHtml(lbl)}</option>`;
+                  })
+                  .join('')}
               </select>
             </label>
             <label class="fld">

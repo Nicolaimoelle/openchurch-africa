@@ -1,4 +1,5 @@
 import type { ChurchRecord, Env } from '../types';
+import { resolveChurchGiving } from './giving';
 
 export interface CustomBlockRecord {
   id: string;
@@ -210,7 +211,7 @@ export async function generateDreamPlan(env: Env, church: ChurchRecord, dreamTex
         '{"summary":"1 short sentence of what you built","local_greeting":"optional short greeting","welcome_text":"optional warm 2-sentence welcome","announcement":"optional current announcement","church_season":"normal|easter|christmas|harvest|fasting|revival","verse_text":"optional Bible verse","verse_ref":"optional reference","services":[{"day":"Sunday Worship","time":"9:00 AM"}],"ministries":[{"name":"...","schedule":"...","description":"..."}],"notices":[{"title":"...","event_date":"...","body":"..."}],"welfare_drives":[{"title":"...","category":"School Fees|Building & Roof|Medical & Hospital|Widows & Orphans|Community Welfare","goal_amount":50000,"note":"..."}],"custom_blocks":[{"title":"Custom Section Heading","badge":"2-word badge","body":"Clear 2-3 sentence section for both smartphone and old Nokia visitors"}]}. ' +
         'Only include fields grounded in what the pastor asked for. Never invent fake phone numbers or fake prices.';
 
-      const userPrompt = `Church: ${church.name} in ${church.city}, ${church.country} (Currency: ${church.currency_code || 'KES'}).\nPastor's Dream-Case Vision:\n${cleanDream}`;
+      const userPrompt = `Church: ${church.name} in ${church.city}, ${church.country} (Currency: ${resolveChurchGiving(church).currencyCode}).\nPastor's Dream-Case Vision:\n${cleanDream}`;
 
       const aiResp = (await env.AI.run('@cf/meta/llama-3.1-8b-instruct' as Parameters<Ai['run']>[0], {
         messages: [

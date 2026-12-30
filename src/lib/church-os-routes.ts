@@ -1,4 +1,5 @@
 import type { ChurchRecord, Env } from '../types';
+import { resolveChurchGiving } from './giving';
 import { parseServices } from './lite-detect';
 
 function json(data: unknown, status = 200): Response {
@@ -300,7 +301,7 @@ export async function handleUssdWebhook(request: Request, env: Env): Promise<Res
     return reply(`END ${church.announcement || 'Welcome to worship this Sunday!'}`.slice(0, 160));
   }
   if (opt === '3') {
-    const mm = church.mobile_money_label || 'Mobile Money';
+    const mm = resolveChurchGiving(church).methodLabel;
     return reply(`END ${mm}: ${church.mpesa_paybill || 'Ask Pastor'}\nRef: ${church.mpesa_account || church.name}`.slice(0, 160));
   }
   if (opt === '4') {

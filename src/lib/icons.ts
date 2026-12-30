@@ -18,23 +18,34 @@ const PATHS = {
   amen: '<path d="M12 20.5 4.8 13.5a5 5 0 0 1 7.2-7 5 5 0 0 1 7.2 7z"/>'
 } as const;
 
-export const ICON_SPRITE = `<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><defs>${Object.entries(
-  PATHS
+const SYMBOLS = {
+  p: PATHS.phone,
+  w: PATHS.wa,
+  m: PATHS.pin,
+  c: PATHS.cal,
+  k: PATHS.candle,
+  v: PATHS.mic,
+  g: PATHS.mega,
+  a: PATHS.amen
+} as const;
+
+export const ICON_SPRITE = `<svg style="display:none" aria-hidden="true"><defs>${Object.entries(
+  SYMBOLS
 )
   .map(([id, body]) => `<symbol id="i-${id}" viewBox="0 0 24 24">${body}</symbol>`)
   .join('')}<symbol id="i-fl" viewBox="0 0 26 20"><circle cx="13" cy="11" r="9" fill="#fbbf24" opacity=".24" stroke="none"/><path d="M13 3c3 4.5 3.5 9 0 12.5-3.5-3.5-3-8 0-12.5Z" fill="#f59e0b" stroke="none"/><path d="M13 7.5c1.5 2.5 1.5 5 0 7-1.5-2-1.5-4.5 0-7Z" fill="#fef3c7" stroke="none"/><rect x="12.3" y="15.5" width="1.4" height="3" fill="#78716c" stroke="none"/></symbol></defs></svg>`;
 
-const ref = (id: keyof typeof PATHS) => `<svg class="ic" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const ref = (id: keyof typeof SYMBOLS) => `<svg class="ic" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
 export const spriteIcons = {
-  phone: (_s?: number) => ref('phone'),
-  whatsapp: (_s?: number) => ref('wa'),
-  mapPin: (_s?: number) => ref('pin'),
-  calendar: (_s?: number) => ref('cal'),
-  candle: (_s?: number) => ref('candle'),
-  mic: (_s?: number) => ref('mic'),
-  megaphone: (_s?: number) => ref('mega'),
-  amen: (_s?: number) => ref('amen')
+  phone: (_s?: number) => ref('p'),
+  whatsapp: (_s?: number) => ref('w'),
+  mapPin: (_s?: number) => ref('m'),
+  calendar: (_s?: number) => ref('c'),
+  candle: (_s?: number) => ref('k'),
+  mic: (_s?: number) => ref('v'),
+  megaphone: (_s?: number) => ref('g'),
+  amen: (_s?: number) => ref('a')
 };
 
 export const icons = {

@@ -1,4 +1,5 @@
 import type { ChurchRecord } from '../types';
+import { formatGivingAmount, resolveChurchGiving } from './giving';
 import { escapeHtml } from './lite-detect';
 
 export type ChurchDocType =
@@ -171,7 +172,9 @@ export function renderChurchDocumentHtml(
       </div>`;
   } else if (docType === 'treasury-report' && treasurySummary) {
     pageTitle = `Monthly Financial Summary — ${church.name} (${treasurySummary.month})`;
-    const cc = church.currency_code || 'KES';
+    const giving = resolveChurchGiving(church);
+    const cc = giving.currencyCode;
+    const fmt = (n: number) => formatGivingAmount(n, cc, 'en', giving.countryAlpha2);
     bodyHtml = `
       <div class="letter-frame">
         <div class="letter-head">
@@ -181,9 +184,9 @@ export function renderChurchDocumentHtml(
           <p style="margin:0;font-size:13px;color:#555">${escapeHtml(church.city)}, ${escapeHtml(church.country)} · Period: ${escapeHtml(treasurySummary.month)}</p>
         </div>
         <div class="kpi-row">
-          <div class="kpi"><span>Total Income</span><strong>${escapeHtml(cc)} ${treasurySummary.totalIncome.toLocaleString('en-US')}</strong></div>
-          <div class="kpi"><span>Total Expenses</span><strong>${escapeHtml(cc)} ${treasurySummary.totalExpense.toLocaleString('en-US')}</strong></div>
-          <div class="kpi"><span>Net Balance</span><strong>${escapeHtml(cc)} ${treasurySummary.balance.toLocaleString('en-US')}</strong></div>
+          <div class="kpi"><span>Total Income</span><strong>${escapeHtml(fmt(treasurySummary.totalIncome))}</strong></div>
+          <div class="kpi"><span>Total Expenses</span><strong>${escapeHtml(fmt(treasurySummary.totalExpense))}</strong></div>
+          <div class="kpi"><span>Net Balance</span><strong>${escapeHtml(fmt(treasurySummary.balance))}</strong></div>
         </div>
         <table class="fin-tbl">
           <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Channel</th><th style="text-align:right">Amount (${escapeHtml(cc)})</th></tr></thead>

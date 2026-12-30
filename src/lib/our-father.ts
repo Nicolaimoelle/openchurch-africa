@@ -207,14 +207,13 @@ ${globeHref ? `<p><a href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFat
 
 /** Styles for the smartphone section; uses the template's own CSS variables. */
 export const OUR_FATHER_CSS = `
-.of-band{scroll-margin-top:96px}
 .of-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:start}
 @media (min-width:861px){.of-intro{position:sticky;top:104px}}
 .of-band h2{margin-bottom:12px;font-size:clamp(30px,3.6vw,44px);line-height:1.08}
 .of-band .ey{color:var(--ac)}
 .of-lead{margin-bottom:14px;font-size:15px;color:var(--is)}
 .of-lang{margin-bottom:16px;font-size:13px;font-weight:600;color:var(--is)}
-.of-toggle{gap:8px;font-size:13.5px;color:var(--is);cursor:pointer;min-height:44px}
+.of-toggle{gap:8px;color:var(--is);cursor:pointer;min-height:44px}
 .of-toggle input{width:18px;height:18px;accent-color:var(--ac)}
 .of-card{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:28px 28px 28px 31px;box-shadow:var(--sh)}
 .of-card::before{content:'';position:absolute;inset:20px auto 20px 0;width:3px;border-radius:0 3px 3px 0;background:var(--gd)}
@@ -225,7 +224,7 @@ export const OUR_FATHER_CSS = `
 .of-review{margin-bottom:14px;font-size:12.5px;font-style:italic;color:var(--mu)}
 .of-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0}
 .of-globe{min-height:44px;margin-top:4px}
-.of-count{font-size:13.5px;font-weight:600;color:var(--is)}
+.of-count{font-weight:600;color:var(--is)}
 .of-band .ok-banner{margin-bottom:12px}
 @media (max-width:860px){.of-grid{grid-template-columns:1fr;gap:24px}.of-card{padding:22px 22px 22px 25px}}
 `;

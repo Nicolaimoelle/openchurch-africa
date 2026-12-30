@@ -20,6 +20,7 @@ import {
   parseServices,
   sanitizeUrl
 } from './lite-detect';
+import { formatGivingAmount, resolveChurchGiving } from './giving';
 import { compactHtml, minifyCss } from './minify';
 import { renderOurFatherLiteSection, type OurFatherViewState } from './our-father';
 
@@ -29,18 +30,21 @@ const DISPLAY_FONT = "'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiq
 const SANS_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 const LITE_CSS = minifyCss(`
-body{font:15px/1.45 sans-serif;background:#fff;color:#000;margin:10px}
+body{font:15px/1.45 sans-serif;background:#fff;margin:10px}
+body,.btn{color:#000}
 h1{font-size:19px;margin:0 0 4px}
 h2{font-size:14px;margin:12px 0 4px;text-transform:uppercase}
 p,ul{margin:4px 0 8px}
 ul{padding-left:18px}
 input{width:95%}
 .in{display:inline}
-.box{border:1px solid #000;background:#fff8dc;padding:8px;margin:10px 0}
-.btn{display:inline-block;padding:6px 10px;border:1px solid #000;background:#eee;color:#000;text-decoration:none;font-weight:700;margin:4px 4px 4px 0}
-.sm{font-size:12px;padding:1px 6px;border:1px solid #444;background:#f5f5f5}
+.box,.btn{border:1px solid #000}
+.box{background:#fff8dc;padding:8px;margin:10px 0}
+.btn{display:inline-block;padding:6px 10px;background:#eee;text-decoration:none;font-weight:700;margin:4px 4px 4px 0}
+.sm,.foot{font-size:12px}
+.sm{padding:1px 6px;border:1px solid #444;background:#f5f5f5}
 hr{border:0;border-top:1px solid #888;margin:12px 0}
-.foot{font-size:12px;color:#444}
+.foot{color:#444}
 `);
 
 interface ThemePalette {
@@ -142,26 +146,22 @@ export function renderChurchLiteHtml(
           .join('')}</ul><p><a href="/c/${escapeHtml(church.slug)}/notices?lite=1${escapeHtml(langSuffix)}">${th('lite.viewAllNotices')}</a></p>`
       : '';
 
-  const mobileMoneyLabel = (church.mobile_money_label || t(loc, 'lite.mobileMoneyDefault')).toUpperCase();
-  const currencyCode = church.currency_code || 'KES';
+  const giving = resolveChurchGiving(church, loc);
   const projectTitle = (church.project_title || '').trim();
   const projectGoal = Number(church.project_goal || 0);
   const projectRaised = Number(church.project_raised || 0);
   const projectPct = projectGoal > 0 ? Math.min(100, Math.round((projectRaised / projectGoal) * 100)) : 0;
-  const fmtNum = (n: number) => {
-    try {
-      return n.toLocaleString(loc);
-    } catch {
-      return n.toLocaleString('en-US');
-    }
-  };
+  const fmtAmt = (n: number) => formatGivingAmount(n, giving.currencyCode, loc, giving.countryAlpha2);
   const projectLine = projectTitle
-    ? `<p><b>${th('lite.projectLabel')}</b> ${escapeHtml(projectTitle)}${projectGoal > 0 ? ` (${projectPct}% — ${escapeHtml(currencyCode)} ${escapeHtml(fmtNum(projectRaised))} / ${escapeHtml(fmtNum(projectGoal))})` : ''}${church.project_note ? `<br>${escapeHtml(church.project_note)}` : ''}</p>`
+    ? `<p><b>${th('lite.projectLabel')}</b> ${escapeHtml(projectTitle)}${projectGoal > 0 ? ` (${projectPct}% — ${escapeHtml(fmtAmt(projectRaised))} / ${escapeHtml(fmtAmt(projectGoal))})` : ''}${church.project_note ? `<br>${escapeHtml(church.project_note)}` : ''}</p>`
+    : '';
+  const upiLiteLink = giving.upiUri
+    ? `<p><a class="btn" href="${escapeHtml(giving.upiUri)}">${th('giving.openUpiApp')}</a></p>`
     : '';
 
   const givingHtml =
     church.show_giving && (church.mpesa_paybill || church.mpesa_account || projectTitle)
-      ? `<hr><h2>${th('lite.givingHeading', { method: mobileMoneyLabel })}</h2>${projectLine}${church.mpesa_paybill || church.mpesa_account ? `<p>${th('lite.paybillLabel')} <b>${escapeHtml(church.mpesa_paybill || '-')}</b><br>${th('lite.accountLabel')} <b>${escapeHtml(church.mpesa_account || '-')}</b></p>` : ''}`
+      ? `<hr><h2 id="giving">${th('lite.givingHeading', { method: giving.methodLabel.toUpperCase() })}</h2>${projectLine}${church.mpesa_paybill || church.mpesa_account ? `<p>${escapeHtml(giving.primaryLabel)}: <b>${escapeHtml(church.mpesa_paybill || '-')}</b><br>${escapeHtml(giving.accountLabel)}: <b>${escapeHtml(church.mpesa_account || '-')}</b></p>` : ''}${upiLiteLink}`
       : '';
 
   const liveHtml =
@@ -352,10 +352,16 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
   </div>
   <div class="foot">
     <div>
-      ${church.show_giving && (church.mpesa_paybill || church.mpesa_account) ? `<div><strong>Mobile Money:</strong> Paybill ${escapeHtml(church.mpesa_paybill || '-')} &middot; Account ${escapeHtml(church.mpesa_account || '-')}</div>` : ''}
+      ${(() => {
+        const giving = resolveChurchGiving(church);
+        return church.show_giving && (church.mpesa_paybill || church.mpesa_account)
+          ? `<div><strong>${escapeHtml(giving.methodLabel)}:</strong> ${escapeHtml(giving.primaryLabel)} ${escapeHtml(church.mpesa_paybill || '-')} &middot; ${escapeHtml(giving.accountLabel)} ${escapeHtml(church.mpesa_account || '-')}</div>`
+          : '';
+      })()}
       ${church.short_code > 0 ? `<div style="margin-top:4px;font-family:monospace;font-size:15px"><strong>Short Phone / Old Nokia Link:</strong> ${escapeHtml(publicUrl.replace(/\/c\/.*$/, `/${church.short_code}`))}</div>` : ''}
       <div style="margin-top:4px;font-family:monospace"><strong>Full Website:</strong> ${escapeHtml(publicUrl)}</div>
     </div>
+    <img src="/c/${escapeHtml(church.slug)}/qr.svg" width="84" height="84" alt="Scan to open church website" style="border:1px solid #000">
   </div>
 </article>
 </body>
