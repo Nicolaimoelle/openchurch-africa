@@ -16,6 +16,7 @@ import {
   escapeHtml,
   parseServices
 } from './lite-detect';
+import { resolveChurchGiving } from './giving';
 
 /**
  * Complete 30/30 Pastor & Staff App (/manage/:slug):
@@ -91,8 +92,10 @@ export function renderPastorStudioHtml(
       project_goal: Number(church.project_goal || 0),
       project_raised: Number(church.project_raised || 0),
       project_note: church.project_note || '',
-      currency_code: church.currency_code || 'KES',
-      mobile_money_label: church.mobile_money_label || 'M-Pesa',
+      ...(() => {
+        const g = resolveChurchGiving(church);
+        return { currency_code: g.currencyCode, mobile_money_label: g.methodLabel };
+      })(),
       church_season: church.church_season || 'normal',
       helper_token: isHelperMode ? '' : church.helper_token || '',
       status: church.status,
@@ -860,7 +863,7 @@ textarea{min-height:76px;resize:vertical}
             <select id="led-type"><option value="income">Income (Offering / Tithe)</option><option value="expense">Expense (Bill / Support)</option></select>
           </div>
           <div>
-            <label class="lbl" for="led-amount">Amount (${escapeHtml(church.currency_code || 'KES')})</label>
+            <label class="lbl" for="led-amount">Amount (${escapeHtml(resolveChurchGiving(church).currencyCode)})</label>
             <input id="led-amount" type="number" min="1" required placeholder="e.g. 15000">
           </div>
         </div>

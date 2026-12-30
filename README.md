@@ -14,6 +14,12 @@
    - **1-Tap Approve & Go Live** (flips draft `noindex` to live `index, follow`)
    - **160-Char SMS Bulletin** + **Printable A4 Gate Poster (`/c/:slug/poster`)**
    - **Fellow Pastor Referral Form** to gift free websites to neighbouring churches
+5. **Pray the Our Father (`#our-father`, `POST /c/:slug/our-father`)** — The Lord's Prayer in the language of the church's country (Swahili for Kenya, Portuguese for Brazil, and so on; English with an honest note where no checked text exists yet), an **"Amen — I prayed it"** button, a per-church count (*"Prayed 1,204 times through this church"*), and a link to the Pater Noster globe on that nation. Works with zero JavaScript on old phones.
+
+## Our Father texts (shared with the Pater Noster globe)
+- The texts come from the [Pater Noster app](https://github.com/Nicolaimoelle/Pater-noster-app) (`public/data/our-father.json`), copied into `src/data/our-father.json`. **Never type or translate a prayer here.** Refresh with `npm run sync:our-father` (uses `../Pater-noster-app` if cloned next to this repo, or `PATERNOSTER_URL=https://… npm run sync:our-father`).
+- Counts live in the `our_father_prayers` table (one row per church per day, migration `0011`). Apply it with `npm run db:migrate:remote` before deploying.
+- Set the globe address with the `PATERNOSTER_URL` variable (in `wrangler.jsonc` `vars`, or the dashboard). If it is empty, the "Pray with the whole world" link is simply hidden.
 
 ## Quick Start (Local Development)
 ```bash

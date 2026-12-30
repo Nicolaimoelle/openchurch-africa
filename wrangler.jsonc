@@ -19,6 +19,9 @@
   ],
   "ai": {
     "binding": "AI"
+  },
+  "vars": {
+    "PATERNOSTER_URL": "https://paternoster.nicolaimoelgaard.workers.dev"
   }
   // Enable R2 in Cloudflare Dashboard and uncomment below when scaling past 5,000 photos:
   // "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "openchurch-photos" }]

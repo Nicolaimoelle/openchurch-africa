@@ -25,6 +25,7 @@ import {
   sanitizeUrl
 } from './lib/lite-detect';
 import {
+  buildStandaloneChurchHtml,
   renderChurchLiteHtml,
   renderChurchModernHtml,
   renderChurchNoticesHtml,
@@ -38,6 +39,12 @@ import { renderPartnerPortalHtml } from './lib/partner-portal';
 import { renderMinistryLibraryHtml } from './lib/ministry-library';
 import { handleChurchOsApi, handleUssdWebhook } from './lib/church-os-routes';
 import { applyDreamPlan, generateDreamPlan, sanitizeDreamPlan } from './lib/dream-builder';
+import { buildGivingQrPayload, resolveChurchGiving } from './lib/giving';
+import { getCountryDefaults, normalizeCountryInfo, slugifyLead } from './lib/lead-import';
+import { formatPrayedCount, type OurFatherViewState } from './lib/our-father';
+import { isPreviewUrl, resolveLocaleFromUrl } from './i18n';
+import { renderQrSvg } from './lib/qr-svg';
+import { isExtremeRestrictedCountry, isProtectedLocationHidden, resolveSafeImportStatus } from './lib/safety';
 
 const VALID_TEMPLATES = new Set<TemplateId>(['warm-community', 'classic-sanctuary', 'modern-worship']);
 const VALID_STAGES = new Set(['ready', 'messaged', 'claimed', 'live', 'declined']);
@@ -105,6 +112,22 @@ async function getChurchCandles(env: Env, slug: string): Promise<PrayerCandle[]>
     .bind(slug)
     .all<PrayerCandle>();
   return res.results || [];
+}
+
+async function getOurFatherTotal(env: Env, slug: string): Promise<number> {
+  const row = await env.DB.prepare('SELECT COALESCE(SUM(count), 0) AS total FROM our_father_prayers WHERE church_slug = ?')
+    .bind(slug)
+    .first<{ total: number }>()
+    .catch(() => null);
+  return Number(row?.total || 0);
+}
+
+async function getOurFatherState(env: Env, slug: string, url: URL): Promise<OurFatherViewState> {
+  return {
+    total: await getOurFatherTotal(env, slug),
+    justPrayed: url.searchParams.get('prayed') === '1',
+    globeUrl: env.PATERNOSTER_URL || ''
+  };
 }
 
 async function getChurchNotices(env: Env, slug: string): Promise<ChurchNotice[]> {
@@ -278,16 +301,17 @@ function serializeChurchForClient(church: ChurchRecord) {
     project_goal: Number(church.project_goal || 0),
     project_raised: Number(church.project_raised || 0),
     project_note: church.project_note || '',
-    currency_code: church.currency_code || 'KES',
-    mobile_money_label: church.mobile_money_label || 'M-Pesa',
+    ...(() => {
+      const g = resolveChurchGiving(church);
+      return { currency_code: g.currencyCode, mobile_money_label: g.methodLabel };
+    })(),
     church_season: church.church_season || 'normal',
     status: church.status,
     custom_domain: church.custom_domain
   };
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+async function handleFetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const clientIp = request.headers.get('cf-connecting-ip') || 'unknown';
@@ -337,18 +361,21 @@ export default {
       }
 
       // 2. Optional Custom Domain routing
-      if (path === '/' && !url.hostname.endsWith('.workers.dev') && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      if (path === '/' && request.method === 'GET' && !url.hostname.endsWith('.workers.dev') && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
         const byDomain = await getChurchByDomain(env, url.hostname.toLowerCase());
         if (byDomain) {
-          const [photos, candles, notices] = await Promise.all([
+          const [photos, candles, notices, ourFather] = await Promise.all([
             getChurchPhotos(env, byDomain.slug),
             getChurchCandles(env, byDomain.slug),
-            getChurchNotices(env, byDomain.slug)
+            getChurchNotices(env, byDomain.slug),
+            getOurFatherState(env, byDomain.slug, url)
           ]);
           const justLit = url.searchParams.get('lit') === '1';
+          const allowPreview = isPreviewUrl(url);
+          const locale = resolveLocaleFromUrl(url);
           const html = isLiteRequest(request, url)
-            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices)
-            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices);
+            ? renderChurchLiteHtml(byDomain, url.origin, candles, justLit, notices, [], ourFather, locale, allowPreview)
+            : renderChurchModernHtml(byDomain, photos, url.origin, candles, justLit, notices, [], [], [], ourFather, locale, allowPreview);
           return htmlResponse(html);
         }
       }
@@ -356,7 +383,7 @@ export default {
       // 3. Home Directory
       if (path === '/' && request.method === 'GET') {
         const churches = await listChurches(env);
-        return htmlResponse(renderDirectoryHomeHtml(churches));
+        return htmlResponse(renderDirectoryHomeHtml(churches, env.PATERNOSTER_URL));
       }
 
       // 3b. Short Nokia Keypad URL Redirect (/1, /2, /3 ...) -> /c/:slug
@@ -365,13 +392,19 @@ export default {
         const code = Number(shortMatch[1]);
         const church = await getChurchByShortCode(env, code);
         if (!church) return new Response('Church code not found', { status: 404 });
-        const suffix = url.searchParams.get('lite') === '1' ? '?lite=1' : '';
+        const qs = new URLSearchParams();
+        if (url.searchParams.get('lite') === '1') qs.set('lite', '1');
+        const allowPreview = isPreviewUrl(url);
+        const locale = resolveLocaleFromUrl(url);
+        if (locale !== 'en') qs.set('lang', locale);
+        if (allowPreview && locale !== 'en') qs.set('preview', '1');
+        const suffix = qs.size > 0 ? `?${qs.toString()}` : '';
         return Response.redirect(`${url.origin}/c/${church.slug}${suffix}`, 302);
       }
 
       // 3c. Self-Serve Claim Page (/new + POST /api/claim)
       if (path === '/new' && request.method === 'GET') {
-        return htmlResponse(renderClaimPageHtml(url.origin));
+        return htmlResponse(renderClaimPageHtml(url.origin, url.searchParams, env.PATERNOSTER_URL));
       }
 
       if (path === '/api/claim' && request.method === 'POST') {
@@ -384,19 +417,28 @@ export default {
         }
         const name = String(body.name || '').trim().slice(0, 90);
         const city = String(body.city || '').trim().slice(0, 60);
-        const country = String(body.country || 'Kenya').trim().slice(0, 60) || 'Kenya';
+        const rawCountry = String(body.country || 'Kenya').trim().slice(0, 60) || 'Kenya';
         if (!name || !city) {
           return jsonResponse({ error: 'Church name and city are required.' }, 400);
         }
+        if (isExtremeRestrictedCountry(rawCountry)) {
+          return jsonResponse(
+            { error: 'Public self-serve listing is disabled in this region for congregation safety.' },
+            400
+          );
+        }
+        const normCountry = normalizeCountryInfo(rawCountry);
+        const country = normCountry.country || rawCountry;
+        const defaults = getCountryDefaults(country);
         const area = String(body.area || '').trim().slice(0, 120);
         const denomination = String(body.denomination || '').trim().slice(0, 60);
         const phone = String(body.phone || '').trim().slice(0, 40);
-        const sundayTime = String(body.sunday_time || '9:00 AM').trim().slice(0, 50) || '9:00 AM';
-        const localGreeting = String(body.local_greeting || '').trim().slice(0, 40);
+        const sundayTime = String(body.sunday_time || '').trim().slice(0, 50);
+        const localGreeting = String(body.local_greeting || '').trim().slice(0, 40) || defaults.local_greeting;
         const tplRaw = String(body.template || 'warm-community') as TemplateId;
         const template: TemplateId = VALID_TEMPLATES.has(tplRaw) ? tplRaw : 'warm-community';
 
-        let slug = slugifyChurch(name, city);
+        let slug = slugifyLead(`${name}-${city}`) || slugifyChurch(name, city);
         const existingSlug = await getChurch(env, slug);
         if (existingSlug) {
           slug = `${slug.slice(0, 42)}-${crypto.randomUUID().slice(0, 4)}`;
@@ -404,15 +446,16 @@ export default {
         const shortCode = await getNextShortCode(env);
         const pastorPin = generatePin();
         const magicToken = generateMagicToken();
-        const servicesJson = JSON.stringify([{ day: 'Sunday Service', time: sundayTime }]);
+        const servicesJson = sundayTime ? JSON.stringify([{ day: 'Sunday Service', time: sundayTime }]) : '[]';
         const welcomeText = `Welcome to ${name} in ${city}, ${country}. You and your family are warmly invited to worship with us.`;
 
         await env.DB.prepare(
           `INSERT INTO churches (
             slug, name, denomination, country, city, area, directions, phone, whatsapp,
-            template, welcome_text, services_json, show_giving, show_livestream, show_candles,
+            template, welcome_text, services_json, currency_code, mobile_money_label,
+            show_giving, show_livestream, show_candles,
             local_greeting, status, pastor_pin, magic_token, short_code, outreach_stage, source_note
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, ?, 'live', ?, ?, ?, 'claimed', 'self-serve /new')`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, ?, 'live', ?, ?, ?, 'claimed', 'self-serve /new')`
         )
           .bind(
             slug,
@@ -427,6 +470,8 @@ export default {
             template,
             welcomeText,
             servicesJson,
+            defaults.currency_code,
+            defaults.mobile_money_label,
             localGreeting,
             pastorPin,
             magicToken,
@@ -440,7 +485,10 @@ export default {
             slug,
             short_code: shortCode,
             pastor_pin: pastorPin,
-            magic_token: magicToken
+            magic_token: magicToken,
+            currency_code: defaults.currency_code,
+            mobile_money_label: defaults.mobile_money_label,
+            local_greeting: localGreeting
           },
           201
         );
@@ -513,12 +561,23 @@ export default {
           status, pastor_pin, magic_token, short_code, outreach_stage, source_note
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-        const batch = slice.map((c) =>
-          env.DB.prepare(stmtSql).bind(
+        const batch = slice.map((c) => {
+          const itemCountry = String(c.country || 'Kenya').slice(0, 40);
+          const itemGiving = resolveChurchGiving({
+            slug: String(c.slug || '').slice(0, 60),
+            name: String(c.name || '').slice(0, 100),
+            city: String(c.city || '').slice(0, 50),
+            country: itemCountry,
+            currency_code: c.currency_code ? String(c.currency_code) : undefined,
+            mobile_money_label: c.mobile_money_label ? String(c.mobile_money_label) : undefined,
+            mpesa_paybill: '',
+            mpesa_account: ''
+          });
+          return env.DB.prepare(stmtSql).bind(
             String(c.slug || '').slice(0, 60),
             String(c.name || '').slice(0, 100),
             String(c.denomination || 'Community Church').slice(0, 60),
-            String(c.country || 'Kenya').slice(0, 40),
+            itemCountry,
             String(c.city || '').slice(0, 50),
             String(c.area || '').slice(0, 120),
             String(c.directions || '').slice(0, 300),
@@ -530,19 +589,19 @@ export default {
             String(c.services_json || '[]'),
             String(c.ministries_json || '[]'),
             String(c.local_greeting || '').slice(0, 40),
-            String(c.currency_code || 'KES').slice(0, 8),
-            String(c.mobile_money_label || 'M-Pesa').slice(0, 32),
+            itemGiving.currencyCode.slice(0, 8),
+            itemGiving.methodLabel.slice(0, 32),
             String(c.verse_text || '').slice(0, 320),
             String(c.verse_ref || '').slice(0, 60),
             String(c.google_review_url || '').slice(0, 300),
-            String(c.status || 'live'),
+            resolveSafeImportStatus(String(c.country || 'Kenya'), c.status === 'live' ? 'live' : 'draft'),
             String(c.pastor_pin || '4821').slice(0, 8),
             String(c.magic_token || '').slice(0, 32),
             Number(c.short_code || 0),
             String(c.outreach_stage || 'ready'),
             String(c.source_note || '').slice(0, 120)
-          )
-        );
+          );
+        });
 
         if (batch.length > 0) {
           await env.DB.batch(batch);
@@ -579,24 +638,36 @@ export default {
         const pastorPin = generatePin();
         const magicToken = generateMagicToken();
         const servicesJson = JSON.stringify([{ day: 'Sunday Service', time: '9:30 AM' }]);
-        const welcomeText = `Welcome to ${ref.church_name} in ${ref.city}, ${ref.country}. You and your family are warmly invited to worship with us.`;
+        const refCountry = ref.country || 'Kenya';
+        const welcomeText = `Welcome to ${ref.church_name} in ${ref.city}, ${refCountry}. You and your family are warmly invited to worship with us.`;
+        const refGiving = resolveChurchGiving({
+          slug,
+          name: ref.church_name,
+          city: ref.city,
+          country: refCountry,
+          mpesa_paybill: '',
+          mpesa_account: ''
+        });
 
         await env.DB.prepare(
           `INSERT INTO churches (
             slug, name, country, city, phone, whatsapp, template, welcome_text, services_json,
+            currency_code, mobile_money_label,
             show_giving, show_livestream, show_candles, status, pastor_pin, magic_token,
             short_code, outreach_stage, outreach_notes, source_note
-          ) VALUES (?, ?, ?, ?, ?, ?, 'warm-community', ?, ?, 1, 0, 1, 'draft', ?, ?, ?, 'ready', ?, ?)`
+          ) VALUES (?, ?, ?, ?, ?, ?, 'warm-community', ?, ?, ?, ?, 1, 0, 1, 'draft', ?, ?, ?, 'ready', ?, ?)`
         )
           .bind(
             slug,
             ref.church_name,
-            ref.country || 'Kenya',
+            refCountry,
             ref.city,
             ref.pastor_phone,
             ref.pastor_phone,
             welcomeText,
             servicesJson,
+            refGiving.currencyCode,
+            refGiving.methodLabel,
             pastorPin,
             magicToken,
             shortCode,
@@ -607,6 +678,36 @@ export default {
 
         await env.DB.prepare('DELETE FROM pastor_referrals WHERE id = ?').bind(refId).run();
         return jsonResponse({ ok: true, slug, short_code: shortCode, pastor_pin: pastorPin, magic_token: magicToken }, 201);
+      }
+
+      // 4. Pray the Our Father: count one "Amen" per tap (JSON for smartphones, 303 redirect for Old Nokia 0-JS)
+      const ourFatherMatch = path.match(/^\/c\/([a-z0-9-]+)\/our-father$/);
+      if (ourFatherMatch && request.method === 'POST') {
+        const slug = ourFatherMatch[1];
+        const wantsJson = (request.headers.get('accept') || '').includes('application/json');
+        const allowPreview = isPreviewUrl(url);
+        const locale = resolveLocaleFromUrl(url);
+        const liteSuffix = `${url.searchParams.get('lite') === '1' ? '&lite=1' : ''}${locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : ''}${allowPreview && locale !== 'en' ? '&preview=1' : ''}`;
+        if (isRateLimited(`ourfather:${slug}:${clientIp}`, 10, 60_000)) {
+          if (!wantsJson) return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
+          return jsonResponse({ error: 'Thank you. Please wait a moment before saying Amen again.' }, 429);
+        }
+        const church = await getChurch(env, slug);
+        if (!church) return new Response('Not found', { status: 404 });
+        await env.DB.prepare(
+          "INSERT INTO our_father_prayers (church_slug, day, count) VALUES (?, date('now'), 1) ON CONFLICT(church_slug, day) DO UPDATE SET count = count + 1"
+        )
+          .bind(slug)
+          .run();
+        if (wantsJson) {
+          const total = await getOurFatherTotal(env, slug);
+          return jsonResponse({
+            ok: true,
+            total,
+            label: formatPrayedCount(total, locale, allowPreview ? { allowPreview: true } : undefined)
+          });
+        }
+        return Response.redirect(`${url.origin}/c/${slug}?prayed=1${liteSuffix}#our-father`, 303);
       }
 
       // 4a. Light a Free Prayer Candle (JSON for smooth smartphone lighting, 303 redirect for Old Nokia 0-JS)
@@ -937,12 +1038,35 @@ export default {
         return jsonResponse({ ok: true, plan });
       }
 
-      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf
-      const churchMatch = path.match(/^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf))?$/);
+      // 4c. Public Church Routes: /c/:slug, /c/:slug/notices, /c/:slug/poster, /c/:slug/resources, /c/:slug/calendar.ics, /c/:slug/contact.vcf, /c/:slug/download.html, /c/:slug/qr.svg, /c/:slug/giving-qr.svg
+      const churchMatch = path.match(
+        /^\/c\/([a-z0-9-]+)(?:\/(notices|poster|resources|calendar\.ics|contact\.vcf|download\.html|qr\.svg|giving-qr\.svg))?$/
+      );
       if (churchMatch && request.method === 'GET') {
         const [, slug, sub] = churchMatch;
         const church = await getChurch(env, slug);
         if (!church) return new Response('Church not found', { status: 404 });
+
+        if (sub === 'qr.svg') {
+          const shareTarget = church.custom_domain
+            ? `https://${church.custom_domain}`
+            : `${url.origin}/c/${church.slug}`;
+          return new Response(renderQrSvg(shareTarget), {
+            headers: {
+              'Content-Type': 'image/svg+xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=3600'
+            }
+          });
+        }
+
+        if (sub === 'giving-qr.svg') {
+          return new Response(renderQrSvg(buildGivingQrPayload(church, url.origin)), {
+            headers: {
+              'Content-Type': 'image/svg+xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=3600'
+            }
+          });
+        }
 
         if (sub === 'resources') {
           const hymnsRes = await env.DB.prepare('SELECT title, language, lyrics FROM church_hymns WHERE church_slug = ? ORDER BY title ASC LIMIT 50')
@@ -957,11 +1081,17 @@ export default {
         }
         if (sub === 'poster') {
           const notices = await getChurchNotices(env, slug);
-          return htmlResponse(renderChurchPosterHtml(church, `${url.origin}/c/${church.slug}`, notices));
+          const safeChurch = isProtectedLocationHidden(church)
+            ? { ...church, area: '', directions: '', phone: '', whatsapp: '' }
+            : church;
+          return htmlResponse(renderChurchPosterHtml(safeChurch, `${url.origin}/c/${church.slug}`, notices));
         }
         if (sub === 'calendar.ics') {
           const notices = await getChurchNotices(env, slug);
-          return new Response(buildSundayIcs(church, notices), {
+          const safeChurch = isProtectedLocationHidden(church)
+            ? { ...church, area: '', directions: '', phone: '', whatsapp: '' }
+            : church;
+          return new Response(buildSundayIcs(safeChurch, notices), {
             headers: {
               'Content-Type': 'text/calendar; charset=utf-8',
               'Content-Disposition': `attachment; filename="${church.slug}-calendar.ics"`
@@ -969,6 +1099,9 @@ export default {
           });
         }
         if (sub === 'contact.vcf') {
+          if (isProtectedLocationHidden(church)) {
+            return new Response('Not found', { status: 404 });
+          }
           return new Response(buildChurchVCard(church, url.origin), {
             headers: {
               'Content-Type': 'text/vcard; charset=utf-8',
@@ -977,7 +1110,7 @@ export default {
           });
         }
 
-        const [photos, candles, notices, sermons, testimonies, blocksRes] = await Promise.all([
+        const [photos, candles, notices, sermons, testimonies, blocksRes, ourFather] = await Promise.all([
           getChurchPhotos(env, slug),
           getChurchCandles(env, slug),
           getChurchNotices(env, slug),
@@ -986,13 +1119,41 @@ export default {
           env.DB.prepare('SELECT title, badge, body FROM church_custom_blocks WHERE church_slug = ? ORDER BY sort_order ASC, created_at DESC LIMIT 8')
             .bind(slug)
             .all<{ title: string; badge: string; body: string }>()
-            .catch(() => ({ results: [] as Array<{ title: string; badge: string; body: string }> }))
+            .catch(() => ({ results: [] as Array<{ title: string; badge: string; body: string }> })),
+          getOurFatherState(env, slug, url)
         ]);
         const customBlocks = blocksRes.results || [];
         const justLit = url.searchParams.get('lit') === '1';
+        const allowPreview = isPreviewUrl(url);
+        const locale = resolveLocaleFromUrl(url);
+
+        if (sub === 'download.html') {
+          const rawHtml = renderChurchModernHtml(
+            church,
+            photos,
+            url.origin,
+            candles,
+            false,
+            notices,
+            sermons,
+            testimonies,
+            customBlocks,
+            ourFather,
+            locale,
+            allowPreview
+          );
+          return new Response(buildStandaloneChurchHtml(rawHtml, url.origin), {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Content-Disposition': `attachment; filename="${church.slug}-website.html"`
+            }
+          });
+        }
+
         const html = isLiteRequest(request, url)
-          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks)
-          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks);
+          ? renderChurchLiteHtml(church, `${url.origin}/c/${church.slug}`, candles, justLit, notices, customBlocks, ourFather, locale, allowPreview)
+          : renderChurchModernHtml(church, photos, url.origin, candles, justLit, notices, sermons, testimonies, customBlocks, ourFather, locale, allowPreview);
         return htmlResponse(html);
       }
 
@@ -1345,14 +1506,15 @@ export default {
               : Number(church.project_raised || 0);
           const projectNote =
             typeof body.project_note === 'string' ? body.project_note.trim().slice(0, 220) : church.project_note || '';
+          const currentGiving = resolveChurchGiving(church);
           const currencyCode =
             typeof body.currency_code === 'string' && /^[A-Z]{3}$/.test(body.currency_code.trim().toUpperCase())
               ? body.currency_code.trim().toUpperCase()
-              : church.currency_code || 'KES';
+              : currentGiving.currencyCode;
           const mobileMoneyLabel =
             typeof body.mobile_money_label === 'string' && body.mobile_money_label.trim()
               ? body.mobile_money_label.trim().slice(0, 32)
-              : church.mobile_money_label || 'M-Pesa';
+              : currentGiving.methodLabel;
           const churchSeason =
             typeof body.church_season === 'string' && VALID_SEASONS.has(body.church_season.trim())
               ? body.church_season.trim()
@@ -1495,5 +1657,17 @@ export default {
       console.error(JSON.stringify({ event: 'worker_error', path, message: String(err) }));
       return jsonResponse({ error: 'Internal server error' }, 500);
     }
+}
+
+export default {
+  async fetch(rawRequest: Request, env: Env): Promise<Response> {
+    const isHead = rawRequest.method === 'HEAD';
+    const request = isHead
+      ? new Request(rawRequest.url, { method: 'GET', headers: rawRequest.headers })
+      : rawRequest;
+    const res = await handleFetch(request, env);
+    return isHead
+      ? new Response(null, { status: res.status, statusText: res.statusText, headers: res.headers })
+      : res;
   }
 };
