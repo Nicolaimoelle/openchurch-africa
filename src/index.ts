@@ -318,6 +318,28 @@ async function handleFetch(request: Request, env: Env): Promise<Response> {
     const clientIp = request.headers.get('cf-connecting-ip') || 'unknown';
 
     try {
+      // 1a0. Serve crisp inline SVG favicon so /favicon.ico never 404s
+      if (path === '/favicon.ico' && request.method === 'GET') {
+        return new Response(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#141311"/><path d="M8 3v10M5 6h6" stroke="#d4a853" stroke-width="1.4"/></svg>',
+          {
+            headers: {
+              'Content-Type': 'image/svg+xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=86400'
+            }
+          }
+        );
+      }
+
+      // 1a0b. Redirect /data/leads/* cleanly to the canonical purified edge shards
+      if (path.startsWith('/data/leads/') && request.method === 'GET') {
+        const leadsBase = (
+          sanitizeUrl(env.PATERNOSTER_URL || '') || 'https://paternoster.nicolaimoelgaard.workers.dev'
+        ).replace(/\/+$/, '');
+        const qs = url.search || '?v=441658';
+        return Response.redirect(`${leadsBase}${path}${qs}`, 302);
+      }
+
       // 1a. Serve Pastor Voice Encouragement clip (/audio/<slug>)
       const audioMatch = path.match(/^\/audio\/([a-z0-9-]+)$/);
       if (audioMatch && request.method === 'GET') {
