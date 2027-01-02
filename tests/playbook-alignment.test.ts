@@ -595,8 +595,8 @@ describe('3. Playbook §2.6 Zero-Lock-In Standalone HTML Export & @media print A
   });
 });
 
-describe('4. Worldwide 485,987-Church Self-Serve Finder, 1-Tap Pre-Fill & Country Defaults', () => {
-  it('renders the 485,987-church worldwide finder on GET / (zero Google Fonts) and returns 200 with empty body on HEAD / and HEAD /c/:slug', async () => {
+describe('4. Worldwide 441,658-Church Self-Serve Finder, 1-Tap Pre-Fill & Responsive Craft', () => {
+  it('renders the 441,658-church worldwide finder on GET / (zero Google Fonts, zero /admin hero link, 200 /favicon.ico) and returns 200 with empty body on HEAD / and HEAD /c/:slug', async () => {
     const mockDb = {
       prepare(sql: string) {
         const exec = (args: unknown[]) => ({
@@ -628,8 +628,8 @@ describe('4. Worldwide 485,987-Church Self-Serve Finder, 1-Tap Pre-Fill & Countr
     const homeRes = await worker.fetch(new Request('https://openchurch.workers.dev/'), mockEnv);
     expect(homeRes.status).toBe(200);
     const homeHtml = await homeRes.text();
-    expect(homeHtml).toContain('485,987');
-    expect(homeHtml).toContain('222 Countries');
+    expect(homeHtml).toContain('441,658');
+    expect(homeHtml).toContain('220 Countries');
     expect(homeHtml).toContain('id="find-your-church"');
     expect(homeHtml).toContain('Find Your Church &amp; Get Your Free Website');
     expect(homeHtml).toContain('Type your church name or town…');
@@ -637,8 +637,31 @@ describe('4. Worldwide 485,987-Church Self-Serve Finder, 1-Tap Pre-Fill & Countr
     expect(homeHtml).toContain('-top.json');
     expect(homeHtml).toContain('Get Free Website →');
     expect(homeHtml).toContain('create free website');
+    expect(homeHtml).not.toContain('Give-Away Admin CRM');
     expect(homeHtml).not.toContain('fonts.googleapis.com');
     expect(homeHtml).not.toContain('fonts.gstatic.com');
+
+    // Favicon returns 200 SVG on both GET and HEAD (zero browser console 404s)
+    const favGet = await worker.fetch(new Request('https://openchurch.workers.dev/favicon.ico'), mockEnv);
+    expect(favGet.status).toBe(200);
+    expect(favGet.headers.get('Content-Type')).toContain('image/svg+xml');
+    const favHead = await worker.fetch(
+      new Request('https://openchurch.workers.dev/favicon.ico', { method: 'HEAD' }),
+      mockEnv
+    );
+    expect(favHead.status).toBe(200);
+
+    // Modern church page keeps @media(max-width:980px) AFTER .sng desktop columns and renders zero dashed wireframe boxes when photos=[]
+    const modernRes = await worker.fetch(
+      new Request(`https://openchurch.workers.dev/c/${demoChurch.slug}`),
+      mockEnv
+    );
+    const modernBody = await modernRes.text();
+    const sngIdx = modernBody.indexOf('.sng{grid-template-columns:');
+    const mqIdx = modernBody.indexOf('@media(max-width:980px)');
+    expect(sngIdx).toBeGreaterThan(-1);
+    expect(mqIdx).toBeGreaterThan(sngIdx);
+    expect(modernBody).not.toContain('dashed');
 
     // HEAD checks return 200 with empty body
     const headHome = await worker.fetch(
@@ -656,7 +679,7 @@ describe('4. Worldwide 485,987-Church Self-Serve Finder, 1-Tap Pre-Fill & Countr
     expect(await headChurch.text()).toBe('');
   });
 
-  it('pre-fills GET /new across safe worldwide countries without hardcoded 9:00 AM and excludes Tier-1 restricted countries', async () => {
+  it('pre-fills GET /new across safe worldwide countries with collapsed finder disclosure, without hardcoded 9:00 AM, and excludes Tier-1 restricted countries', async () => {
     const mockEnv = {
       DB: {},
       PATERNOSTER_URL: 'https://paternoster.nicolaimoelgaard.workers.dev'
@@ -681,9 +704,10 @@ describe('4. Worldwide 485,987-Church Self-Serve Finder, 1-Tap Pre-Fill & Countr
       'Ready for <strong>Vor Frue Kirke</strong> in <strong>Aarhus, Denmark</strong>'
     );
 
-    // Compact 485,987-church auto-fill finder bar at top of /new
+    // Compact 441,658-church auto-fill finder collapsed in <details> when pre-filled
+    expect(html).toContain('<details class="finder-disclosure" id="finder-disclosure">');
     expect(html).toContain('id="claim-finder"');
-    expect(html).toContain('485,987');
+    expect(html).toContain('441,658');
     expect(html).toContain('/data/leads/index.json');
 
     // Safe worldwide countries included; Tier-1 restricted countries excluded

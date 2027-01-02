@@ -1,0 +1,6 @@
+# Responsive Breakpoint Ordering & Solid Opaque Chrome (2027-01-02)
+
+- **What went wrong or worked:** Concatenating conditional desktop grid rules (`CSS_CANDLES` `.sng{grid-template-columns:.95fr 1.05fr}`) after `BASE_MODERN_CSS`'s `@media(max-width:980px)` media query caused mobile `#prayer` sections to stay two columns and overflow horizontally at `390×780`, while translucent sticky headers and docks bled scrolling text underneath; moving all responsive `@media` rules into `CSS_RESPONSIVE_TAIL` appended last and switching sticky chrome to `100%` solid opaque palette tokens eliminated mobile overflow and text bleed completely.
+- **Proof:** `tests/playbook-alignment.test.ts` (`@media(max-width:980px)` verified after `.sng{grid-template-columns:`, `0` dashed empty photo placeholders when `photos=[]`, Modern Smartphone `<= 45 KB`, Nokia Lite `<= 4 KB` across all 12 languages).
+- **Rule to add or change:** Always append responsive `@media(max-width:...)` rules after all conditional component CSS modules, add `min-width: 0` on CSS Grid children, use `100%` solid opaque backgrounds on sticky headers and mobile docks, and omit empty gallery or sermon panels instead of rendering dashed placeholder boxes.
+- **Applies to:** all projects

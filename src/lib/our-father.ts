@@ -186,7 +186,7 @@ export function renderOurFatherModernSection(
         </form>
         ${
           globeHref
-            ? `<a class="tl ofw" href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLink', undefined, opts))}</a>`
+            ? `<a class="btn bo ofw" href="${escapeHtml(globeHref)}">${escapeHtml(t(loc, 'ourFather.globeLink', undefined, opts))}</a>`
             : ''
         }
       </div>
@@ -234,7 +234,7 @@ export const OUR_FATHER_CSS = `
 .ofb.on .ofo em{display:block}
 .ofr{font-style:italic}
 .ofa{gap:12px 16px;margin:4px 0}
-.ofw{margin-top:4px}
+.ofw{margin-top:12px}
 `;
 
 /** Tiny progressive enhancement: Amen without a page reload, and the English toggle. */

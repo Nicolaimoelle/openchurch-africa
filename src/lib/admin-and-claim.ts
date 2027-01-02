@@ -44,8 +44,8 @@ function cleanWaPhone(phone: string): string {
 }
 
 /**
- * SELF-SERVE WORLDWIDE CLAIM PAGE (/new) — Any church without a website across 222+ safe countries
- * can find itself in the 485,987-church directory or pre-fill from the Prayer Globe in 1 tap.
+ * SELF-SERVE WORLDWIDE CLAIM PAGE (/new) — Any church without a website across 220 safe countries
+ * can find itself in the 441,658-church directory or pre-fill from the Prayer Globe in 1 tap.
  */
 export function renderClaimPageHtml(
   origin: string,
@@ -85,7 +85,7 @@ export function renderClaimPageHtml(
     .join('');
 
   const finderCountryOptionsHtml = [
-    `<option value="">Select country (222 countries)…</option>`,
+    `<option value="">Select country…</option>`,
     ...safeCountries.map(
       (c) =>
         `<option value="${escapeHtml(c.country)}" data-a2="${escapeHtml(c.a2)}"${hasExplicitSafeCountry && c.country === selectedCountry ? ' selected' : ''}>${escapeHtml(c.country)}</option>`
@@ -93,6 +93,7 @@ export function renderClaimPageHtml(
   ].join('');
 
   const hasPrefill = Boolean(prefillName || prefillCity || hasExplicitSafeCountry || prefillArea);
+  const hasOptionalPrefill = Boolean(prefillArea || prefillDenom);
   const bannerLocation = [prefillCity, selectedCountry].filter(Boolean).join(', ');
   const bannerHtml = prefillName
     ? `Ready for <strong>${escapeHtml(prefillName)}</strong>${bannerLocation ? ` in <strong>${escapeHtml(bannerLocation)}</strong>` : ''} — confirm details below and tap Create Free Website!`
@@ -106,19 +107,21 @@ export function renderClaimPageHtml(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Claim Your Free Church Website — OpenChurch Worldwide</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23141311'/><path d='M8 3v10M5 6h6' stroke='%23d4a853' stroke-width='1.4'/></svg>">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#fbfaf7;color:#171513;line-height:1.5}
-.wrap{max-width:680px;margin:0 auto;padding:24px 16px 64px}
+.wrap{max-width:680px;margin:0 auto;padding:22px 16px 64px}
 .top-back{display:inline-block;margin-bottom:14px;font-size:13px;font-weight:700;color:#8c4427;text-decoration:none}
-.hero{background:radial-gradient(120% 90% at 85% 0%,#2a211b 0%,#171513 70%);color:#fff;border-radius:20px;padding:24px 22px;margin-bottom:16px;border-bottom:3px solid #b5893e}
+.hero{background:radial-gradient(120% 90% at 85% 0%,#2a211b 0%,#171513 70%);color:#fff;border-radius:20px;padding:22px;margin-bottom:16px;border-bottom:3px solid #b5893e}
 .hero h1{margin:0 0 6px;font-family:'Iowan Old Style',Palatino,Georgia,serif;font-size:28px;font-weight:600;letter-spacing:-0.02em}
 .hero p{margin:0;font-size:14px;color:rgba(255,255,255,.88)}
-.finder-bar{background:#f4efe6;border:1px solid #e2d9c8;border-radius:16px;padding:15px 16px;margin-bottom:16px}
-.finder-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:9px}
-.finder-head strong{font-size:13.5px;color:#171513}
-.finder-head span{font-size:12px;color:#655e57}
-.finder-controls{display:grid;grid-template-columns:195px 1fr;gap:8px}
+.finder-disclosure{background:#f4efe6;border:1px solid #e2d9c8;border-radius:16px;margin-bottom:16px;overflow:hidden}
+.finder-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;font-size:13.5px;font-weight:700;color:#171513;cursor:pointer;list-style:none}
+.finder-summary::-webkit-details-marker{display:none}
+.finder-summary-sub{font-size:12px;font-weight:600;color:#8c4427}
+.finder-bar{padding:0 16px 15px;border-top:1px solid #e6decb;padding-top:12px}
+.finder-controls{display:grid;grid-template-columns:190px 1fr;gap:8px}
 @media(max-width:560px){.finder-controls{grid-template-columns:1fr}}
 .finder-list{margin:10px 0 0;padding:0;list-style:none;display:none;max-height:240px;overflow-y:auto;border:1px solid #e2d9c8;border-radius:12px;background:#fff}
 .finder-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #f1ece3;font-size:13px}
@@ -126,22 +129,29 @@ body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;b
 .finder-meta{display:block;font-size:11.5px;color:#655e57}
 .finder-pick{flex-shrink:0;padding:7px 12px;border-radius:999px;border:0;background:#8c4427;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
 .finder-status{margin-top:7px;font-size:12px;color:#655e57;display:none}
-.card{background:#fff;border:1px solid #e5e2dc;border-radius:18px;padding:20px;box-shadow:0 6px 24px rgba(0,0,0,.04)}
-.prefill-ok{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#14532d;font-size:13.5px;line-height:1.45}
-label{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#57534e;margin:14px 0 5px}
-label:first-child{margin-top:0}
-input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d6d3cd;border-radius:11px;font:inherit;font-size:15px;background:#fff;color:#171513}
+.card{background:#fff;border:1px solid #e5e2dc;border-radius:18px;padding:22px;box-shadow:0 6px 24px rgba(0,0,0,.04)}
+.prefill-ok{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#14532d;font-size:13.5px;line-height:1.45}
+.field-label{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#57534e;margin:0 0 6px}
+.field-block{margin-top:16px}
+.field-block:first-of-type{margin-top:0}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #d6d3cd;border-radius:11px;font:inherit;font-size:14.5px;background:#fff;color:#171513}
 input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#8c4427}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:520px){.grid2{grid-template-columns:1fr}}
-.tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
-@media(max-width:520px){.tpl-grid{grid-template-columns:1fr}}
-.tpl-opt{border:2px solid #e5e2dc;border-radius:12px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
-.tpl-opt input{width:auto;margin:0 6px 0 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:16px;margin-top:16px}
+.grid2>div{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+@media(max-width:540px){.grid2{grid-template-columns:1fr}}
+.opt-group{margin-top:18px;border:1px solid #e7e2d8;border-radius:14px;background:#fbfaf7;overflow:hidden}
+.opt-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;font-size:13px;font-weight:700;color:#44403c;cursor:pointer;list-style:none}
+.opt-summary::-webkit-details-marker{display:none}
+.opt-summary-tag{font-size:11.5px;font-weight:600;color:#8c4427}
+.opt-body{padding:0 14px 16px;border-top:1px solid #ebe6dc}
+.tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+@media(max-width:540px){.tpl-grid{grid-template-columns:1fr}}
+.tpl-opt{border:2px solid #e5e2dc;border-radius:12px;padding:11px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.tpl-opt input{width:auto;min-height:0;margin:0 6px 0 0}
 .tpl-opt.active{border-color:#8c4427;background:#fdf8f3}
 .tpl-title{font-size:13px;font-weight:800;display:flex;align-items:center}
 .tpl-sub{font-size:11px;color:#57534e}
-.btn-submit{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#8c4427;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.btn-submit{margin-top:20px;width:100%;min-height:48px;padding:14px;border:0;border-radius:12px;background:#8c4427;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
 .btn-submit:disabled{opacity:.6}
 .err{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13px;display:none}
 .done-card{display:none;background:#fff;border:2px solid #16a34a;border-radius:18px;padding:22px}
@@ -161,92 +171,108 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
   <a class="top-back" href="/">&larr; Back to OpenChurch Directory</a>
   <header class="hero">
     <h1>Claim Your Free Church Website</h1>
-    <p>100% free forever, zero ads. Built for churches without websites across 222 countries — works on modern smartphones and old Nokia phones, with local Our Father prayer, regional giving QR, and 1-tap Pastor Studio.</p>
+    <p>100% free forever, zero ads. Built for churches without websites across 220 countries — works on modern smartphones and old Nokia phones, with local Our Father prayer, regional giving QR, and 1-tap Pastor Studio.</p>
   </header>
 
-  <section class="finder-bar" id="claim-finder" aria-label="Search 485,987 churches to auto-fill">
-    <div class="finder-head">
-      <strong>Search <span id="lead-total">485,987</span> churches to auto-fill</strong>
-      <span>Pick your country &amp; type your church or town</span>
-    </div>
-    <div class="finder-controls">
-      <select id="lead-country" aria-label="Choose country to search">${finderCountryOptionsHtml}</select>
-      <input id="lead-q" type="search" placeholder="Type your church name or town…" aria-label="Type your church name or town">
-    </div>
-    <div id="lead-status" class="finder-status"></div>
-    <ul id="lead-results" class="finder-list"></ul>
-  </section>
+  <details class="finder-disclosure" id="finder-disclosure"${hasPrefill ? '' : ' open'}>
+    <summary class="finder-summary">
+      <span>Search <span id="lead-total">441,658</span> churches to auto-fill</span>
+      <span class="finder-summary-sub">${hasPrefill ? 'Change church' : 'Directory search'}</span>
+    </summary>
+    <section class="finder-bar" id="claim-finder" aria-label="Search 441,658 churches to auto-fill">
+      <div class="finder-controls">
+        <select id="lead-country" aria-label="Choose country to search">${finderCountryOptionsHtml}</select>
+        <input id="lead-q" type="search" placeholder="Search church or town…" aria-label="Search church or town">
+      </div>
+      <div id="lead-status" class="finder-status"></div>
+      <ul id="lead-results" class="finder-list"></ul>
+    </section>
+  </details>
 
   <section class="card" id="claim-card">
     <div id="prefill-banner" class="prefill-ok" role="status" style="${bannerHtml ? 'display:block' : 'display:none'}">${bannerHtml}</div>
     <form id="claim-form">
       <input class="hp" type="text" name="website_url" tabindex="-1" autocomplete="off">
 
-      <label for="f-name">Church Name *</label>
-      <input id="f-name" name="name" required maxlength="90" value="${escapeHtml(prefillName)}" placeholder="e.g. Vor Frue Kirke, Grace Community Church">
+      <div class="field-block">
+        <label class="field-label" for="f-name">Church Name *</label>
+        <input id="f-name" name="name" required maxlength="90" value="${escapeHtml(prefillName)}" placeholder="e.g. Grace Community Church">
+      </div>
 
       <div class="grid2">
         <div>
-          <label for="f-city">City / Town *</label>
-          <input id="f-city" name="city" required maxlength="60" value="${escapeHtml(prefillCity)}" placeholder="e.g. Aarhus, São Paulo, Nakuru, Manila">
+          <label class="field-label" for="f-city">City / Town *</label>
+          <input id="f-city" name="city" required maxlength="60" value="${escapeHtml(prefillCity)}" placeholder="e.g. Nakuru, Aarhus, Manila">
         </div>
         <div>
-          <label for="f-country">Country *</label>
+          <label class="field-label" for="f-country">Country *</label>
           <select id="f-country" name="country">${countryOptionsHtml}</select>
         </div>
       </div>
 
-      <div class="grid2">
-        <div>
-          <label for="f-area">Street / Neighbourhood / Directions</label>
-          <input id="f-area" name="area" maxlength="100" value="${escapeHtml(prefillArea)}" placeholder="e.g. Frue Kirkeplads 3, Opposite Main Stage">
-        </div>
-        <div>
-          <label for="f-denom">Denomination (Optional)</label>
-          <input id="f-denom" name="denomination" maxlength="60" value="${escapeHtml(prefillDenom)}" placeholder="e.g. Lutheran, Catholic, Pentecostal, Baptist">
-        </div>
-      </div>
+      <details class="opt-group"${hasOptionalPrefill ? ' open' : ''}>
+        <summary class="opt-summary">
+          <span>Optional details (directions, denomination, phone, service time)</span>
+          <span class="opt-summary-tag">Add now or later</span>
+        </summary>
+        <div class="opt-body">
+          <div class="grid2">
+            <div>
+              <label class="field-label" for="f-area">Street / Directions</label>
+              <input id="f-area" name="area" maxlength="100" value="${escapeHtml(prefillArea)}" placeholder="e.g. Main Road, near Market">
+            </div>
+            <div>
+              <label class="field-label" for="f-denom">Denomination</label>
+              <input id="f-denom" name="denomination" maxlength="60" value="${escapeHtml(prefillDenom)}" placeholder="e.g. Lutheran, Catholic, Baptist">
+            </div>
+          </div>
 
-      <div class="grid2">
-        <div>
-          <label for="f-phone">Church Phone / WhatsApp (Optional)</label>
-          <input id="f-phone" name="phone" maxlength="40" placeholder="e.g. +45 86 12 12 43, +254 712 345 678">
-        </div>
-        <div>
-          <label for="f-time">Sunday Service Time (Optional)</label>
-          <input id="f-time" name="sunday_time" maxlength="50" placeholder="e.g. 9:30 AM (optional — add anytime)">
-        </div>
-      </div>
+          <div class="grid2">
+            <div>
+              <label class="field-label" for="f-phone">Phone / WhatsApp</label>
+              <input id="f-phone" name="phone" maxlength="40" placeholder="e.g. +254 712 345 678">
+            </div>
+            <div>
+              <label class="field-label" for="f-time">Sunday Service Time</label>
+              <input id="f-time" name="sunday_time" maxlength="50" placeholder="e.g. 9:30 AM (optional — add anytime)">
+            </div>
+          </div>
 
-      <label for="f-greeting">Local Welcome Greeting (Optional — auto-matched by country)</label>
-      <input id="f-greeting" name="local_greeting" maxlength="40" list="greetings" placeholder="e.g. Velkommen, Seja bem-vindo, Karibu Sana">
-      <datalist id="greetings">
-        <option value="Velkommen"></option>
-        <option value="Seja bem-vindo"></option>
-        <option value="Bienvenidos"></option>
-        <option value="Karibu Sana"></option>
-        <option value="Maligayang pagdating"></option>
-        <option value="Bine ați venit"></option>
-        <option value="Ласкаво просимо"></option>
-        <option value="Bienvenue"></option>
-        <option value="Akwaaba"></option>
-        <option value="Welcome Home"></option>
-      </datalist>
+          <div class="field-block">
+            <label class="field-label" for="f-greeting">Local Welcome Greeting</label>
+            <input id="f-greeting" name="local_greeting" maxlength="40" list="greetings" placeholder="e.g. Karibu Sana, Velkommen">
+            <datalist id="greetings">
+              <option value="Velkommen"></option>
+              <option value="Seja bem-vindo"></option>
+              <option value="Bienvenidos"></option>
+              <option value="Karibu Sana"></option>
+              <option value="Maligayang pagdating"></option>
+              <option value="Bine ați venit"></option>
+              <option value="Ласкаво просимо"></option>
+              <option value="Bienvenue"></option>
+              <option value="Akwaaba"></option>
+              <option value="Welcome Home"></option>
+            </datalist>
+          </div>
+        </div>
+      </details>
 
-      <label>Choose Website Style</label>
-      <div class="tpl-grid" id="tpl-grid">
-        <label class="tpl-opt active">
-          <span class="tpl-title"><input type="radio" name="template" value="warm-community" checked>Warm Community</span>
-          <span class="tpl-sub">Terracotta &amp; cream, welcoming</span>
-        </label>
-        <label class="tpl-opt">
-          <span class="tpl-title"><input type="radio" name="template" value="classic-sanctuary">Classic Sanctuary</span>
-          <span class="tpl-sub">Royal navy &amp; gold, dignified</span>
-        </label>
-        <label class="tpl-opt">
-          <span class="tpl-title"><input type="radio" name="template" value="modern-worship">Modern Worship</span>
-          <span class="tpl-sub">Dark emerald &amp; amber, vibrant</span>
-        </label>
+      <div class="field-block">
+        <span class="field-label">Choose Website Style</span>
+        <div class="tpl-grid" id="tpl-grid">
+          <label class="tpl-opt active">
+            <span class="tpl-title"><input type="radio" name="template" value="warm-community" checked>Warm Community</span>
+            <span class="tpl-sub">Terracotta &amp; cream, welcoming</span>
+          </label>
+          <label class="tpl-opt">
+            <span class="tpl-title"><input type="radio" name="template" value="classic-sanctuary">Classic Sanctuary</span>
+            <span class="tpl-sub">Royal navy &amp; gold, dignified</span>
+          </label>
+          <label class="tpl-opt">
+            <span class="tpl-title"><input type="radio" name="template" value="modern-worship">Modern Worship</span>
+            <span class="tpl-sub">Dark emerald &amp; amber, vibrant</span>
+          </label>
+        </div>
       </div>
 
       <div class="err" id="err-box"></div>
@@ -282,6 +308,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
   var fName=document.getElementById('f-name'),fCity=document.getElementById('f-city'),
     fCountry=document.getElementById('f-country'),fArea=document.getElementById('f-area'),
     fDenom=document.getElementById('f-denom'),banner=document.getElementById('prefill-banner'),
+    finderDet=document.getElementById('finder-disclosure'),
     lCountry=document.getElementById('lead-country'),lQ=document.getElementById('lead-q'),
     lRes=document.getElementById('lead-results'),lSt=document.getElementById('lead-status');
 
@@ -293,6 +320,19 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
       if(o.value.toLowerCase()===v||a2===v)return o;
     }
     return null;
+  }
+
+  function guessLocaleA2(){
+    var langs=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||''];
+    var langMap={da:'DK',sw:'KE',tl:'PH',fil:'PH',uk:'UA',ro:'RO',id:'ID'};
+    for(var i=0;i<langs.length;i++){
+      var tag=String(langs[i]||'').trim();
+      var m=tag.match(/[-_]([A-Za-z]{2})\\b/);
+      if(m)return m[1].toUpperCase();
+      var base=tag.split(/[-_]/)[0].toLowerCase();
+      if(langMap[base])return langMap[base];
+    }
+    return '';
   }
 
   function showBanner(nm,ct,cn){
@@ -309,7 +349,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
     banner.style.display='block';
   }
 
-  // Client-side URLSearchParams fallback pre-fill
+  // Client-side URLSearchParams fallback pre-fill + locale country guess
   try{
     var sp=new URLSearchParams(window.location.search);
     var qn=sp.get('name'),qc=sp.get('city'),qco=sp.get('country'),qa=sp.get('area'),qd=sp.get('denomination');
@@ -317,21 +357,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
     if(qc&&!fCity.value)fCity.value=qc.slice(0,60);
     if(qa&&!fArea.value)fArea.value=qa.slice(0,100);
     if(qd&&!fDenom.value)fDenom.value=qd.slice(0,60);
-    if(qco){
-      var mo=matchCountryOption(fCountry,qco);
+    var countryGuess=qco||(!${JSON.stringify(hasExplicitSafeCountry)}?guessLocaleA2():'');
+    if(countryGuess){
+      var mo=matchCountryOption(fCountry,countryGuess);
       if(mo)fCountry.value=mo.value;
-      var lo=matchCountryOption(lCountry,qco);
+      var lo=matchCountryOption(lCountry,countryGuess);
       if(lo)lCountry.value=lo.value;
     }
+    if((qn||qc||qco)&&finderDet)finderDet.open=false;
     if((qn||qc||qco)&&fName.value&&banner.style.display==='none'){
       showBanner(fName.value,fCity.value,fCountry.value);
     }
   }catch(_){}
 
-  // 485,987-church auto-fill finder
-  var counts={},shards={},fullLoaded={};
+  // 441,658-church auto-fill finder
+  var counts={},shards={},fullLoaded={},vq='?v=441658';
   function norm(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();}
-  fetch(leadsBase+'/data/leads/index.json').then(function(r){return r.ok?r.json():null;}).then(function(idx){
+  fetch(leadsBase+'/data/leads/index.json'+vq).then(function(r){return r.ok?r.json():null;}).then(function(idx){
     if(!idx||!idx.countries)return;
     counts=idx.countries||{};
     if(idx.total)document.getElementById('lead-total').textContent=Number(idx.total).toLocaleString('en-US');
@@ -350,8 +392,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
     if(!a2)return;
     if(shards[a2]&&(!wantFull||fullLoaded[a2])){cb(shards[a2]);return;}
     var useTop=!wantFull&&counts[a2]>5000;
-    var primary=leadsBase+'/data/leads/'+a2+(useTop?'-top.json':'.json');
-    var fallback=leadsBase+'/data/leads/'+a2+(useTop?'.json':'-top.json');
+    var primary=leadsBase+'/data/leads/'+a2+(useTop?'-top.json':'.json')+vq;
+    var fallback=leadsBase+'/data/leads/'+a2+(useTop?'.json':'-top.json')+vq;
     lSt.textContent='Loading churches…';lSt.style.display='block';
     fetch(primary).then(function(r){return r.ok?r.json():fetch(fallback).then(function(r2){if(!r2.ok)throw 0;fullLoaded[a2]=true;return r2.json();});})
       .then(function(rows){
@@ -381,7 +423,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
         return;
       }
       if(!hits.length){
-        lSt.textContent='No match in directory — enter your church name below to claim your free website!';
+        lSt.textContent='No match in directory — enter your church name below to claim your free website.';
         lSt.style.display='block';lRes.style.display='none';return;
       }
       lSt.style.display='none';
@@ -390,12 +432,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
         b.textContent=h[0];
         m.className='finder-meta';m.textContent=[h[1],h[2],countryName].filter(Boolean).join(' · ');
         info.append(b,m);
-        btn.type='button';btn.className='finder-pick';btn.textContent='Auto-Fill →';
+        btn.type='button';btn.className='finder-pick';btn.textContent='Select';
         btn.onclick=function(){
           fName.value=h[0];fCity.value=h[1];fArea.value=h[2];
           var mo=matchCountryOption(fCountry,countryName);if(mo)fCountry.value=mo.value;
           showBanner(h[0],h[1],countryName);
           lRes.style.display='none';
+          if(finderDet)finderDet.open=false;
           document.getElementById('claim-card').scrollIntoView({behavior:'smooth'});
         };
         li.append(info,btn);lRes.append(li);
@@ -450,6 +493,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #8c4427;border-color:#
         document.getElementById('res-pin').textContent=d.pastor_pin;
         document.getElementById('btn-open-studio').href=magicUrl;
         document.getElementById('btn-open-site').href=siteUrl;
+        if(finderDet)finderDet.style.display='none';
         document.getElementById('claim-card').style.display='none';
         document.getElementById('done-card').style.display='block';
       })

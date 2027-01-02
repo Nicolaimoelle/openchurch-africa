@@ -368,10 +368,13 @@ function pickService(services: readonly ServiceSlot[], pattern: RegExp, fallback
 function pickMinistry(
   ministries: readonly MinistryItem[],
   pattern: RegExp,
-  exclude?: RegExp
+  exclude?: RegExp,
+  nameOnly = false
 ): MinistryItem | undefined {
   return ministries.find(
-    (m) => (!exclude || !exclude.test(m.name)) && pattern.test(`${m.name} ${m.description}`)
+    (m) =>
+      (!exclude || !exclude.test(m.name)) &&
+      pattern.test(nameOnly ? m.name : `${m.name} ${m.description}`)
   );
 }
 
@@ -421,7 +424,9 @@ export function buildVisitorAdvisorRecommendations(
   );
   const youthMin = pickMinistry(
     ministries,
-    /\b(youth|young|student|campus|college|choir|fellowship|community)\b/i
+    /\b(youth|young|student|campus|college|teen)\b/i,
+    undefined,
+    true
   );
   const youthDetail = youthMin
     ? `${youthMin.name}${youthMin.schedule ? ` (${youthMin.schedule})` : ''}${youthMin.description ? ` — ${youthMin.description}` : ''}`
@@ -434,8 +439,9 @@ export function buildVisitorAdvisorRecommendations(
   );
   const prayerMin = pickMinistry(
     ministries,
-    /\b(prayer|intercess|bible|study|worship|choir)\b/i,
-    /\b(youth|young|student|child|kid|sunday school|nursery)\b/i
+    /\b(prayer|intercess|devotion|vigil)\b/i,
+    /\b(youth|young|student|child|kid|sunday school|nursery|choir)\b/i,
+    true
   );
   const prayerDetail = prayerMin
     ? `${t(loc, 'advisor.prayer.defaultQuiet', undefined, opts)} (${prayerMin.name})`

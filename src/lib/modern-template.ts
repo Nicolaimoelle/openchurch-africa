@@ -82,7 +82,7 @@ const ARCH_PALETTES: Record<TemplateId, ArchitecturalPalette> = {
     muted: '#655e57',
     line: '#17151317',
     lineStrong: '#1715132e',
-    headerBg: '#fbfaf7e0',
+    headerBg: '#fbfaf7',
     dark: false
   },
   'classic-sanctuary': {
@@ -100,7 +100,7 @@ const ARCH_PALETTES: Record<TemplateId, ArchitecturalPalette> = {
     muted: '#565e6d',
     line: '#12162017',
     lineStrong: '#1216202e',
-    headerBg: '#f8f7f3e0',
+    headerBg: '#f8f7f3',
     dark: false
   },
   'modern-worship': {
@@ -118,7 +118,7 @@ const ARCH_PALETTES: Record<TemplateId, ArchitecturalPalette> = {
     muted: '#93aa9e',
     line: '#ffffff1a',
     lineStrong: '#fff3',
-    headerBg: '#0b1210db',
+    headerBg: '#0b1210',
     dark: true
   }
 };
@@ -186,18 +186,19 @@ button{cursor:pointer}
 .b-nm,.sq,.snm,.ct,.ti p,.fb,.as,.ofo span{font-family:var(--fd);font-weight:600}
 .bs,.ey,.gp,.fl1,.eys,.sr1,.ft,.ct span:last-child,.slb,.ml{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .bgd,.al,.stm,.tag,.tl,.af button,.pf1 button,.cb,.am b{font-weight:700}
-.btn,.fv,.sc1,.sm,.fst label>span,.okb,.md a,.ofk,.ofn,.hp,.adv [role=tab]{font-weight:600}
-.b-nm,.bs,.fl1,.fv,.sf1 strong,.sf1 span,.eys,.ft,.slb,.fst label,.fst label>span,.str,.ml,.ofo span{display:block}
+.btn,.fv,.fp,.sc1,.sm,.fst label>span,.okb,.md a,.ofk,.ofn,.adv [role=tab]{font-weight:600}
+.b-nm,.bs,.fl1,.fv,.fp,.sf1 strong,.sf1 span,.eys,.ft,.slb,.fst label,.fst label>span,.str,.ml,.ofo span{display:block}
 .ui,.hi,.st,.sf1,.nh,.cl li,.tf,.mr,.fg,.ah{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .ul,.ur,.nl,.ha,.br,.al,.abr,.flk,.ofa,.am{display:flex;align-items:center}
-.ui,.ul,.ur,.br,.fg,.flk,.ofa,.ah,.am{flex-wrap:wrap}
-.bk,.btn,.ey,.tl,.af button,.pf1 button,.flk a,.oft,.ofw,.hp{display:inline-flex;align-items:center}
+.ui,.ul,.ur,.br,.fg,.flk,.ofa,.ah,.am,.ey{flex-wrap:wrap}
+.bk,.btn,.ey,.tl,.af button,.pf1 button,.flk a,.oft,.ofw{display:inline-flex;align-items:center}
 .hg,.hf,.shd,.sg,.svg,.bg2,.fg4,.sng,.pg,.frw,.ofg,.atb{display:grid}
-.sa,.sp,.cl,.ps,.fst,.mb,.ofo{display:flex;flex-direction:column}
-.snt,.nr p,.sr p,.fc p,.ps p{font-size:13.5px;color:var(--is);line-height:1.55}
+.hg>*,.shd>*,.sg>*,.sng>*,.bg2>*,.ofg>*,.fg4>*,.pg>*,.frw>*{min-width:0}
+.sa,.sp,.cl,.fst,.mb,.ofo{display:flex;flex-direction:column}
+.snt,.nr p,.sr p,.fc p{font-size:13.5px;color:var(--is);line-height:1.55}
 .nl a,.btn,.fv,.cl li,.tl,.okb,.ftr,.oft,.ofk,.adv [role=tab]{font-size:13.5px}
 .sr1,.tf,.ofn,.ofo em,.ae1{font-size:13px}
-.sm,.ofr,.am b,.hp{font-size:12.5px}
+.sm,.ofr,.am b,.fp{font-size:12.5px}
 .nl a,.bg,.shd p,.pl,.fst label>span,.flk a,.ofl,.ofn,.oft,.ofk,.ae1{color:var(--is)}
 .bs,.en,.tf,.ml,.ftr,.ofo em,.ofr{color:var(--m)}
 .eys,.ft,.slb,.sr1,.snm,.sm,.am b{color:var(--gi)}
@@ -206,41 +207,40 @@ button{cursor:pointer}
 .stm,.str,.sn h2,.ofb h2{margin:0 0 12px}
 .ey,.sq,.snm,.okb,.ofl,.ofr{margin:0 0 14px}
 .atb,.ofn,.ofo{margin:0 0 16px}
-.hp,.ah,.hr h1,.pl,.at,.abr,.ct{margin:0 0 18px}
+.ah,.hr h1,.pl,.at,.abr,.ct{margin:0 0 18px}
 .btn,.oft,.ofw,.md a{min-height:44px}
 .tl,.pf1 button,.af button,.cb{min-height:36px}
-.pnl,.sp,.sc,.fc,.rp,.ps,.cb,.adv [role=tab]{background:var(--sf)}
+.pnl,.sp,.sc,.fc,.rp,.cb,.adv [role=tab]{background:var(--sf)}
 .pnl,.sp,.sc,.fc,.rp{box-shadow:var(--sh)}
 .pnl,.sp,.sc,.fc,.rp,.abx,.mr,.abd{border:1px solid var(--l)}
 .hd,.sec,.sec-w,.nr,.sr,.ti{border-bottom:1px solid var(--l)}
 .fsp,.ae1{border-top:1px solid var(--l)}
 .fc,.rp,.adv{border-top:3px solid var(--g)}
 .sec-w,.abx,.pf1 button,.mr,.abd{background:var(--sw)}
-.gp,.btn,.tag,.af button,.pf1 button,.cb,.md,.md a,.hp,.adv [role=tab]{border-radius:999px}
-.abx,.sc,.fc,.abr,.ps,.abd{border-radius:16px}
+.gp,.btn,.tag,.af button,.pf1 button,.cb,.md,.md a,.adv [role=tab]{border-radius:999px}
+.abx,.sc,.fc,.abr,.abd{border-radius:16px}
 .cl li,.fst input,.fst select,.fst textarea,.okb,.mr{border-radius:12px}
 .pnl,.sp,.rp,.pf,.spn{border-radius:22px}
 .hr,.hg,.pf,.sa,.st,.sf1{position:relative}
-.b-nm,.hr,.pf,.abr{overflow:hidden}
-.b-nm,.bs,.nl a,.btn,.tag,.af button,.pf1 button{white-space:nowrap}
+.b-nm,.bs,.hr,.pf,.abr{overflow:hidden}
+.b-nm,.bs,.nl a,.tag,.af button,.pf1 button{white-space:nowrap}
 .ub{background:var(--ub);color:#fffd;font-size:12px}
 .ui{padding:6px 0}
 .ul,.ur{gap:12px}
 .ld{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px #34d39938;flex-shrink:0}
 .ur a{display:inline-flex;align-items:center;min-height:28px;padding:2px 4px;color:#fffd}
 .ur a:hover{color:#fff}
-.hd{position:sticky;top:0;z-index:40;background:var(--hb)}
-@media(min-width:681px){.hd{backdrop-filter:blur(12px)}}
-.hi{min-height:74px;padding:10px 0;gap:20px}
-.bk{gap:12px;min-width:0}
-.bt{min-width:0}
-.b-nm{font-size:23px;line-height:1.05;text-overflow:ellipsis;max-width:360px}
-.bs{margin-top:2px}
-.nl{gap:18px}
+.hd{position:sticky;top:0;z-index:60;background:var(--hb)}
+.hi{min-height:70px;padding:8px 0;gap:16px}
+.bk{gap:12px;min-width:0;flex:1 1 auto;overflow:hidden}
+.bt{min-width:0;flex:1 1 auto;overflow:hidden}
+.b-nm{font-size:21px;line-height:1.12;text-overflow:ellipsis;max-width:340px}
+.bs{margin-top:2px;text-overflow:ellipsis}
+.nl{gap:16px;flex-shrink:0}
 .nl a{font-weight:500}
 .ha{gap:10px;flex-shrink:0}
-section[id],#giving{scroll-margin-top:96px}
-.btn{justify-content:center;gap:8px;padding:11px 22px;border:1px solid #0000;transition:transform .2s,background .2s}
+section[id],#giving,#visit-form{scroll-margin-top:92px}
+.btn{justify-content:center;gap:8px;max-width:100%;padding:11px 22px;border:1px solid #0000;text-align:center;white-space:normal;line-height:1.25;transition:transform .2s,background .2s}
 .btn:hover{transform:translateY(-1px)}
 .bp{background:var(--a);color:var(--oa);box-shadow:0 8px 20px #0002}
 .bp:hover{background:var(--ad)}
@@ -252,30 +252,31 @@ section[id],#giving{scroll-margin-top:96px}
 .bgd:hover{filter:brightness(1.06)}
 .br{gap:10px}
 .mt{margin-top:18px}
-.hr{padding:68px 0 78px;background:radial-gradient(circle at 84% 12%,#b8834a29,#0000 55%),#141619;color:#f5f3ef;border-bottom:1px solid #fff1}
-.hg{z-index:2;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:52px;align-items:center}
-.ey{gap:12px;letter-spacing:.17em}
+.hr{padding:48px 0 56px;background:radial-gradient(circle at 84% 12%,#b8834a29,#0000 55%),#141619;color:#f5f3ef;border-bottom:1px solid #fff1}
+.hg{z-index:2;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:48px;align-items:center}
+.ey{gap:10px;letter-spacing:.16em}
 .hr .ey,.sn .ey,.sn .eys{color:#e5b784}
 .ey::before{content:'';width:22px;height:2px;background:var(--a)}
 .gp{padding:4px 11px;background:#f0c49724;border:1px solid #f0c49747;color:#f0c497}
-.hr h1{font-size:clamp(38px,4.8vw,62px);font-weight:500;line-height:1.05;letter-spacing:-.025em;color:#fff}
+.hr h1{font-size:clamp(36px,4.6vw,60px);font-weight:500;line-height:1.06;letter-spacing:-.025em;color:#fff}
 .hr h1 em{font-style:italic;color:#f0c497;font-weight:400}
-.hl{margin:0 0 26px;font-size:16.5px;line-height:1.68;color:#f5f3efd6;max-width:540px}
+.hl{margin:0 0 24px;font-size:16px;line-height:1.66;color:#f5f3efd6;max-width:540px}
 .hr .bo{background:#fff1;color:#f5f3ef;border-color:#fff4}
 .hr .bg{color:#f5f3efe6;border-color:#fff4;background:#fff1}
 .hr .bo:hover,.hr .bg:hover{background:#fff2;border-color:#f0c4978c;color:#fff}
 .hf,.pg,.atb{grid-template-columns:repeat(3,1fr)}
-.hf{gap:18px;margin-top:34px;padding-top:22px;border-top:1px solid #fff2}
+.hf{gap:18px;margin-top:30px;padding-top:20px;border-top:1px solid #fff2}
 .fl1{font-size:10.5px;color:#f5f3efb3;margin:0 0 4px}
 .fv{color:#f5f3ef;line-height:1.38}
+.fp{margin-top:3px;color:#f0c497;line-height:1.35}
 .pf{aspect-ratio:4/3;background:#1c1e22;border:1px solid #fff2;box-shadow:0 28px 60px #0008}
-.sec,.sec-w{padding:76px 0}
+.sec,.sec-w{padding:52px 0}
 .sec{background:var(--bg)}
-.shd{grid-template-columns:1fr .85fr;gap:32px;align-items:end;margin:0 0 42px}
+.shd{grid-template-columns:1fr .85fr;gap:32px;align-items:end;margin:0 0 28px}
 .shd h2,.ofb h2{font-size:clamp(30px,3.6vw,44px);line-height:1.08;letter-spacing:-.015em}
 .shd p{font-size:15px}
 .sg{grid-template-columns:1.1fr .9fr;gap:28px}
-.pnl,.sp,.rp{padding:32px}
+.pnl,.sp,.rp{padding:32px;max-width:100%}
 .pt{font-size:28px;line-height:1.12}
 .pl{font-size:14.5px;line-height:1.6}
 .at{font-size:17px}
@@ -298,10 +299,12 @@ section[id],#giving{scroll-margin-top:96px}
 .sm{margin-top:4px}
 .tl{margin-top:8px}
 .tl:hover{text-decoration:underline}
+summary.tl{cursor:pointer;list-style:none}
+summary.tl::-webkit-details-marker{display:none}
 .en{font-size:14px;font-style:italic}
 .fg4{grid-template-columns:repeat(4,1fr);gap:18px}
 .fc{padding:24px 20px}
-.fc h3,.ps h3{margin:0 0 8px;font-size:23px;line-height:1.15}
+.fc h3{margin:0 0 8px;font-size:23px;line-height:1.15}
 .pg{gap:22px}
 .fst,.frw{gap:12px}
 .fsp{margin-top:18px;padding-top:18px}
@@ -318,47 +321,10 @@ section[id],#giving{scroll-margin-top:96px}
 .fg{align-items:flex-start;gap:24px}
 .fb{font-size:24px;color:var(--i);margin:0 0 6px}
 .flk{gap:16px}
-.flk a{min-height:32px;padding:4px 0;font-weight:500}
+.flk a{min-height:36px;padding:4px 0;font-weight:500}
 .md{display:none}
-.js-r [data-r]{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}
-.js-r [data-r].in{opacity:1;transform:none}
 ${PLAYBRAND_SIGNATURE_CSS}
 ${OUR_FATHER_CSS}
-@media(max-width:980px){
-  .nl{display:none}
-  .hg,.shd,.sg,.sng,.bg2,.ofg,.atb{grid-template-columns:1fr;gap:28px}
-  .atb{gap:10px}
-  .adv [role=tab]{text-align:left;padding:11px 18px}
-  .svg,.pg,.fg4{grid-template-columns:1fr 1fr}
-}
-@media(max-width:680px){
-  body{padding-bottom:84px}
-  .w{width:calc(100% - 28px)}
-  .hr{padding:36px 0 48px}
-  .sec,.sec-w,.sn{padding:52px 0}
-  .ha .bo{display:none}
-  .b-nm{font-size:20px;max-width:210px}
-  .hf,.svg,.fg4,.pg,.frw{grid-template-columns:1fr}
-  .pnl,.rp,.sp,.spn{padding:22px}
-  .ofc{padding:22px 22px 22px 25px}
-  .md{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px;background:var(--dk);box-shadow:0 14px 34px #0004}
-  .md a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;color:#fff;font-size:11px}
-  .md a.dp{background:var(--a);color:var(--oa)}
-}
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  .js-r [data-r]{opacity:1;transform:none;transition:none}
-  .acs .fl,.ain{animation:none}
-  .btn,.pf img,.pm img,.adv [role=tab]{transition:none}
-}
-@media print{
-  @page{size:A4;margin:14mm}
-  *,::before{background:#fff!important;color:#000!important;box-shadow:none!important}
-  body{padding:0!important}
-  .ub,.hd,.md,.lb,.pvw,form,.vb,.cb,.flk,.oft,.ha,.br,.pf,.atb{display:none!important}
-  .hr,.sn,.sec,.sec-w{padding:12px 0!important;border-color:#ccc!important}
-  .js-r [data-r]{opacity:1!important;transform:none!important}
-}
 `);
 
 const CSS_PREVIEW = minifyCss(`.pvw{background:#292524;color:#fde68a;text-align:center;font-size:12px;padding:5px 12px}`);
@@ -376,11 +342,12 @@ const CSS_HERO_ART = minifyCss(`
 `);
 const CSS_AUDIO = minifyCss(`.abx{margin-top:18px;padding:16px 18px}.al{gap:8px;font-size:13px}.ae{width:100%;margin-top:10px}`);
 const CSS_CANDLES = minifyCss(`
-.sn{padding:84px 0;background:radial-gradient(circle at 20% 0,#d4a85324,#0000 60%),#0e1114;color:#f5f2eb;border-bottom:1px solid #fff1}
-.sng{grid-template-columns:.95fr 1.05fr;gap:40px;align-items:start}
+.sn{padding:60px 0;background:radial-gradient(circle at 20% 0,#d4a85324,#0000 60%),#0e1114;color:#f5f2eb;border-bottom:1px solid #fff1}
+.sng{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:40px;align-items:start}
 .sn h2{font-size:clamp(32px,3.8vw,46px);line-height:1.08;color:#fff}
 .sl{margin:0 0 24px;color:#f5f2ebd1;font-size:15px}
-.abr{justify-content:center;padding:18px 16px 10px;background:#fff1;border:1px solid #d4a85338}
+.abr{justify-content:center;max-width:100%;padding:18px 16px 10px;background:#fff1;border:1px solid #d4a85338}
+.acs{max-width:100%;height:auto}
 .acs rect{fill:#fffbeb;opacity:.95}
 .acs .fl{transform-box:fill-box;transform-origin:50% 75%;animation:flk 2.6s ease-in-out infinite}
 .acs g:nth-child(2n) .fl{animation-delay:.5s}
@@ -392,7 +359,7 @@ const CSS_CANDLES = minifyCss(`
 .spn{background:#1b1e23;border:1px solid #fff2;padding:28px}
 .spn .pt{color:#fff}
 .cl{margin-top:20px;gap:10px}
-.cl li{padding:12px 14px;background:#1b1e23;border:1px solid #fff2}
+.cl li{padding:12px 14px;background:#1b1e23;border:1px solid #fff2;flex-wrap:wrap}
 .af button{gap:6px;padding:6px 13px;border:1px solid #d4a8536b;background:#d4a8531f;color:#f6d38b;font-size:12px}
 .af button:hover,.af button.done{background:#d4a853;color:#141210}
 .sn .fst label>span{color:#f5f2eb}
@@ -400,9 +367,8 @@ const CSS_CANDLES = minifyCss(`
 .sn .fst input::placeholder{color:#fff9}
 .sn .okb{background:#10b98129;border-color:#34d39966;color:#a7f3d0}
 `);
-const CSS_CUSTOM_BLOCKS = minifyCss(`.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}@media(max-width:980px){.g3{grid-template-columns:1fr 1fr}}@media(max-width:680px){.g3{grid-template-columns:1fr}}`);
+const CSS_CUSTOM_BLOCKS = minifyCss(`.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}`);
 const CSS_PHOTOS = minifyCss(`.pc{background:var(--sf);box-shadow:var(--sh);border:1px solid var(--l);border-radius:16px;overflow:hidden}.pm{aspect-ratio:4/3;background:var(--sw);overflow:hidden}.pc figcaption{padding:14px 16px;font-size:13.5px;color:var(--is);line-height:1.55}`);
-const CSS_PHOTO_SLOTS = minifyCss(`.ps{border:1.5px dashed var(--ls);padding:28px 24px;justify-content:center;min-height:210px}`);
 const CSS_ZOOM = minifyCss(`
 .pf img,.pm img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;transition:transform .5s}
 .pf:hover img,.pc:hover .pm img{transform:scale(1.03)}
@@ -415,6 +381,49 @@ const CSS_GIVING = minifyCss(`.mb{gap:10px;margin-top:16px}.mr{padding:14px 16px
 const CSS_GIVING_QR = minifyCss(`.gqr{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px;background:var(--sw);border:1px solid var(--l);border-radius:16px}.gqr img{width:132px;height:132px;border-radius:10px;background:#fff;flex-shrink:0}.gqr strong{display:block;font-size:14px}.gqr p{font-size:12.5px;color:var(--m);margin:3px 0 8px;line-height:1.45}`);
 const CSS_PROJECT = minifyCss(`.pbx{margin-top:18px;padding:16px 18px;background:var(--sw);border:1px solid var(--l);border-radius:16px}.phd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px}.ptk{height:8px;background:var(--l);border-radius:999px;overflow:hidden;margin:0 0 8px}.pfl{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--a),var(--g))}.pmt{font-size:12.5px;color:var(--m)}`);
 const CSS_LIVESTREAM = minifyCss(`.ls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--l);font-size:13.5px;color:var(--is)}`);
+const CSS_RESPONSIVE_TAIL = minifyCss(`
+@media(max-width:1120px){
+  .nl{display:none}
+  .b-nm{max-width:520px}
+}
+@media(max-width:980px){
+  .hg,.shd,.sg,.sng,.bg2,.ofg,.atb{grid-template-columns:1fr;gap:28px}
+  .atb{gap:10px}
+  .adv [role=tab]{text-align:left;padding:11px 18px}
+  .svg,.pg,.fg4,.g3{grid-template-columns:1fr 1fr}
+}
+@media(max-width:680px){
+  body{padding-bottom:136px}
+  .w{width:calc(100% - 28px)}
+  .ub .ul span:last-child,.ub .ur a:not([href*="lite=1"]){display:none}
+  .hi{min-height:60px;padding:8px 0;gap:12px}
+  .ha{display:none}
+  .b-nm{font-size:19px;max-width:none}
+  section[id],#giving,#visit-form{scroll-margin-top:76px}
+  .hr{padding:26px 0 34px}
+  .sec,.sec-w,.sn{padding:36px 0}
+  .ftr{padding-bottom:84px}
+  .hf,.svg,.fg4,.pg,.frw,.g3{grid-template-columns:1fr}
+  .pnl,.rp,.sp,.spn{padding:22px}
+  .ofc{padding:22px 22px 22px 25px}
+  .gqr{flex-direction:column;align-items:flex-start}
+  .md{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:60;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px;background:var(--dk);box-shadow:0 14px 34px #0006}
+  .md a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;color:#fff;font-size:11px}
+  .md a.dp{background:var(--a);color:var(--oa)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .acs .fl,.ain{animation:none}
+  .btn,.pf img,.pm img,.adv [role=tab]{transition:none}
+}
+@media print{
+  @page{size:A4;margin:14mm}
+  *,::before{background:#fff!important;color:#000!important;box-shadow:none!important}
+  body{padding:0!important}
+  .ub,.hd,.md,.lb,.pvw,form,.vb,.cb,.flk,.oft,.ha,.br,.pf,.atb{display:none!important}
+  .hr,.sn,.sec,.sec-w{padding:12px 0!important;border-color:#ccc!important}
+}
+`);
 
 const SCRIPT_GIVING = minifyJs(`
   qa('.cb').forEach(b=>b.onclick=()=>{
@@ -434,10 +443,6 @@ const SCRIPT_CORE_HEAD = minifyJs(`
     H=(t,c,x)=>Object.assign(d.createElement(t),c?{className:c}:{},x?{textContent:x}:{}),
     S=(s,v)=>{const e=q(s);if(e)e.style.display=v;},X=(s,v)=>{const e=q(s);if(e)e.textContent=v;},
     R=(s,o)=>s.replace(/\\{(\\w+)\\}/g,(_,k)=>o[k]);
-  if(window.IntersectionObserver){
-    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});d.documentElement.classList.add('js-r');},{rootMargin:'120px'});
-    qa('[data-r]').forEach(e=>io.observe(e));
-  }
   const cd=q('sunday-countdown'),sv=JSON.parse(cd&&cd.dataset.svc||'[]');
   if(sv.length){
     let fmt;
@@ -619,7 +624,6 @@ export function renderChurchModernHtml(
             <strong>${escapeHtml(church.name)}</strong>
             <span>${escapeHtml(church.denomination || t(loc, 'common.christianFellowship', undefined, opts))}</span>
           </div>
-          <a class="gp" href="#visit">${th('nav.planVisitArrow')}</a>
         </div>
       </div>`;
 
@@ -686,7 +690,7 @@ export function renderChurchModernHtml(
             </article>`;
           })
           .join('')
-      : `<p class="en">${th('sermons.empty')}</p>`;
+      : '';
 
   const ministriesListHtml =
     ministries.length > 0
@@ -732,22 +736,7 @@ export function renderChurchModernHtml(
           </figure>`
           )
           .join('')
-      : (
-          [
-            ['gallery.slot1.label', 'gallery.slot1.title', 'gallery.slot1.desc'],
-            ['gallery.slot2.label', 'gallery.slot2.title', 'gallery.slot2.desc'],
-            ['gallery.slot3.label', 'gallery.slot3.title', 'gallery.slot3.desc']
-          ] as const
-        )
-          .map(
-            ([lKey, tKey, dKey]) => `
-          <div class="ps" data-r>
-            <span class="slb">${th(lKey)}</span>
-            <h3>${th(tKey)}</h3>
-            <p>${th(dKey)}</p>
-          </div>`
-        )
-          .join('');
+      : '';
 
   const altarCandlesCount = Math.min(Math.max(candles.length, 3), 10);
   const altarSvgHtml = renderAltarSvg(altarCandlesCount);
@@ -900,7 +889,7 @@ export function renderChurchModernHtml(
     --i:${p.ink};--is:${p.inkSoft};--m:${p.muted};
     --l:${p.line};--ls:${p.lineStrong};--hb:${p.headerBg};
     --ub:${p.dark ? '#070c0a' : '#141311'};
-    --dk:${p.dark ? '#111c18f0' : '#141311f0'};
+    --dk:${p.dark ? '#111c18' : '#141311'};
     --fd:'Iowan Old Style',Palatino,Georgia,serif;
     --fs:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
     --sh:0 10px 30px ${p.dark ? '#0f0f0f47' : '#0f0f0f0d'}
@@ -938,12 +927,13 @@ export function renderChurchModernHtml(
     church.audio_mime ? CSS_AUDIO : '',
     church.show_candles ? CSS_CANDLES : '',
     customBlocks.length > 0 ? CSS_CUSTOM_BLOCKS : '',
-    photos.length > 0 ? CSS_PHOTOS : CSS_PHOTO_SLOTS,
+    photos.length > 0 ? CSS_PHOTOS : '',
     hasZoomPhotos ? CSS_ZOOM : '',
     hasGivingAccounts ? CSS_GIVING : '',
     hasGivingAccounts ? CSS_GIVING_QR : '',
     hasProject ? CSS_PROJECT : '',
-    hasLivestream ? CSS_LIVESTREAM : ''
+    hasLivestream ? CSS_LIVESTREAM : '',
+    CSS_RESPONSIVE_TAIL
   ].join('');
   const i18nJson = JSON.stringify([
     t(loc, 'pulse.live', undefined, opts),
@@ -970,6 +960,46 @@ export function renderChurchModernHtml(
           ${telHref ? `<a class="btn bo" href="tel:${escapeHtml(telHref)}">${icons.phone(15)} ${escapeHtml(church.phone)}</a>` : ''}
           <a class="btn bo" href="/c/${escapeHtml(church.slug)}/contact.vcf">${th('findUs.saveContactBtn')}</a>
         </div>`;
+
+  const noticesBodyHtml =
+    sermons.length > 0
+      ? `<div class="bg2">
+        <div class="pnl" data-r>
+          <span class="eys">${th('notices.upcomingEyebrow')}</span>
+          <h3 class="pt">${th('notices.panelTitle')}</h3>
+          ${noticesListHtml}
+          <a class="tl" href="/c/${escapeHtml(church.slug)}/notices">${th('notices.viewArchive')}</a>
+        </div>
+        <div class="pnl" data-r>
+          <span class="eys">${th('sermons.eyebrow')}</span>
+          <h3 class="pt">${th('sermons.panelTitle')}</h3>
+          ${sermonsListHtml}
+        </div>
+      </div>`
+      : `<div class="pnl" data-r>
+          <span class="eys">${th('notices.upcomingEyebrow')}</span>
+          <h3 class="pt">${th('notices.panelTitle')}</h3>
+          ${noticesListHtml}
+          <a class="tl" href="/c/${escapeHtml(church.slug)}/notices">${th('notices.viewArchive')}</a>
+        </div>`;
+
+  const gallerySectionHtml =
+    photos.length > 0
+      ? `<section class="sec-w">
+    <div class="w">
+      <div class="shd" data-r>
+        <div>
+          <span class="ey">${th('gallery.eyebrow')}</span>
+          <h2>${th('gallery.title')}</h2>
+        </div>
+        <p>${th('gallery.leadWithPhotos')}</p>
+      </div>
+      <div class="pg">
+        ${galleryHtml}
+      </div>
+    </div>
+  </section>`
+      : '';
 
   return compactHtml(`<!DOCTYPE html>
 <html lang="${escapeHtml(bundle.code)}"${dirAttr}>
@@ -1037,10 +1067,6 @@ ${seasonBannerHtml}
           <span>${escapeHtml(church.city)}, ${escapeHtml(church.country)}</span>
           ${church.local_greeting ? `<span class="gp">${escapeHtml(church.local_greeting)}</span>` : ''}
         </div>
-        <div class="hp">
-          <span class="${dotClass}" aria-hidden="true"></span>
-          <span id="hero-pulse" data-tz="${tzOffset}">${escapeHtml(pulse.text)}</span>
-        </div>
         <h1>${splitHeroHeadline(church.name)}</h1>
         <p class="hl">${escapeHtml(
           church.welcome_text || t(loc, 'hero.welcomeFallback', { church: church.name, city: church.city }, opts)
@@ -1054,6 +1080,7 @@ ${seasonBannerHtml}
           <div>
             <span class="fl1">${th('hero.factGathering')}</span>
             <span class="fv">${escapeHtml(primaryService)}</span>
+            <span id="hero-pulse" class="fp" data-tz="${tzOffset}">${escapeHtml(pulse.text)}</span>
           </div>
           <div>
             <span class="fl1">${th('hero.factNeighbourhood')}</span>
@@ -1075,7 +1102,10 @@ ${seasonBannerHtml}
       <div class="pnl" data-r>
         <span class="eys">${th('spotlight.pastorEyebrow')}</span>
         <h2 class="pt">${th('spotlight.thisWeekAt', { church: church.name })}</h2>
-        <p class="at">${escapeHtml(church.announcement || t(loc, 'spotlight.announcementFallback', undefined, opts))}</p>
+        <p class="at">${escapeHtml(
+          (/^draft\s+website\b/i.test((church.announcement || '').trim()) ? '' : church.announcement) ||
+            t(loc, 'spotlight.announcementFallback', undefined, opts)
+        )}</p>
         ${audioHtml}
       </div>
       <aside class="sp" data-r>
@@ -1109,19 +1139,7 @@ ${seasonBannerHtml}
         </div>
         <p>${th('notices.sectionLead')}</p>
       </div>
-      <div class="bg2">
-        <div class="pnl" data-r>
-          <span class="eys">${th('notices.upcomingEyebrow')}</span>
-          <h3 class="pt">${th('notices.panelTitle')}</h3>
-          ${noticesListHtml}
-          <a class="tl" href="/c/${escapeHtml(church.slug)}/notices">${th('notices.viewArchive')}</a>
-        </div>
-        <div class="pnl" data-r>
-          <span class="eys">${th('sermons.eyebrow')}</span>
-          <h3 class="pt">${th('sermons.panelTitle')}</h3>
-          ${sermonsListHtml}
-        </div>
-      </div>
+      ${noticesBodyHtml}
     </div>
   </section>
   <section id="ministries" class="sec">
@@ -1204,20 +1222,7 @@ ${seasonBannerHtml}
   </section>`
       : ''
   }
-  <section class="sec-w">
-    <div class="w">
-      <div class="shd" data-r>
-        <div>
-          <span class="ey">${th('gallery.eyebrow')}</span>
-          <h2>${th('gallery.title')}</h2>
-        </div>
-        <p>${photos.length > 0 ? th('gallery.leadWithPhotos') : th('gallery.leadEmpty')}</p>
-      </div>
-      <div class="pg">
-        ${galleryHtml}
-      </div>
-    </div>
-  </section>
+  ${gallerySectionHtml}
   <section id="visit" class="sec">
     <div class="w">
       <div class="shd" data-r>
@@ -1307,17 +1312,20 @@ ${seasonBannerHtml}
         <h3 class="pt">${th('testimonies.title')}</h3>
         <div id="t-ls">${testimoniesHtml}</div>
         <div id="t-ok" class="okb">${th('testimonies.okBanner')}</div>
-        <form id="tf1" class="fst fsp" method="POST" action="/c/${escapeHtml(church.slug)}/testimony">
-          <label>
-            <span>${th('testimonies.firstNameLabel')}</span>
-            <input name="author_name" maxlength="50" placeholder="${th('testimonies.firstNamePlaceholder')}">
-          </label>
-          <label>
-            <span>${th('testimonies.bodyLabel')}</span>
-            <textarea name="body" required maxlength="320" placeholder="${th('testimonies.bodyPlaceholder')}"></textarea>
-          </label>
-          <button class="btn bp">${th('testimonies.submitBtn')}</button>
-        </form>
+        <details class="fsp">
+          <summary class="tl">${th('testimonies.submitBtn')} &rarr;</summary>
+          <form id="tf1" class="fst mt" method="POST" action="/c/${escapeHtml(church.slug)}/testimony">
+            <label>
+              <span>${th('testimonies.firstNameLabel')}</span>
+              <input name="author_name" maxlength="50" placeholder="${th('testimonies.firstNamePlaceholder')}">
+            </label>
+            <label>
+              <span>${th('testimonies.bodyLabel')}</span>
+              <textarea name="body" required maxlength="320" placeholder="${th('testimonies.bodyPlaceholder')}"></textarea>
+            </label>
+            <button class="btn bp">${th('testimonies.submitBtn')}</button>
+          </form>
+        </details>
       </div>
       <div class="rp" data-r>
         <span class="eys">${th('review.eyebrow')}</span>

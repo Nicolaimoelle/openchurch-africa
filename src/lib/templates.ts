@@ -35,17 +35,17 @@ const DISPLAY_FONT = "'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiq
 const SANS_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 const LITE_CSS = minifyCss(`
-body{font:15px/1.4 sans-serif;margin:8px}
+body{font:15px/1.4 sans-serif;max-width:620px;margin:12px auto;padding:0 12px}
 h1{font-size:19px;margin:0}
 h2{font-size:14px;margin:8px 0 3px}
 p,ul{margin:4px 0}
 ul{padding-left:18px}
-input{width:95%}
+input{width:96%;max-width:320px;padding:3px}
 .in{display:inline}
-.box,.btn{border:1px solid #000}
+.box,.btn{border:1px solid}
 .box{background:#fff8dc;padding:6px;margin:6px 0}
 .btn{padding:3px 7px;background:#eee;color:#000;text-decoration:none;font-weight:700}
-.sm,.foot{font-size:12px}
+.sm{font-size:12px}
 `);
 
 interface ThemePalette {
@@ -198,12 +198,11 @@ ${
     : '';
 
   const dirAttr = bundle.dir === 'rtl' ? ' dir="rtl"' : '';
-  const draftHtml =
-    church.status === 'draft' ? `<p class="foot"><i>${th('draft.unclaimedNotice')}</i></p>` : '';
-  const previewHtml =
-    bundle.review === 'needs-review'
-      ? `<p class="foot"><i>${escapeHtml(PREVIEW_NOTICE_TEXT)}</i></p>`
-      : '';
+  const topNotices = [
+    church.status === 'draft' ? th('draft.unclaimedNotice') : '',
+    bundle.review === 'needs-review' ? escapeHtml(PREVIEW_NOTICE_TEXT) : ''
+  ].filter(Boolean);
+  const topNoticeHtml = topNotices.length > 0 ? `<p class="sm"><i>${topNotices.join(' ')}</i></p>` : '';
   const locationText = hideLocation
     ? `${church.city}, ${church.country}`
     : church.directions || church.area || `${church.city}, ${church.country}`;
@@ -218,13 +217,16 @@ ${robotsMeta(church)}
 <style>${LITE_CSS}</style>
 </head>
 <body>
-${draftHtml}
-${previewHtml}
+${topNoticeHtml}
 ${church.church_season && church.church_season !== 'normal' ? `<div class="box"><b>${th('lite.seasonBanner', { season: church.church_season.toUpperCase() })}</b></div>` : ''}
 ${church.local_greeting ? `<p><b>${escapeHtml(church.local_greeting)}</b></p>` : ''}
 <h1>${escapeHtml(church.name)}</h1>
 <p>${escapeHtml(church.denomination ? `${church.denomination} - ` : '')}${escapeHtml(church.city)}, ${escapeHtml(church.country)} (${th('lite.metaStamp', { date: updatedText })})</p>
-${church.announcement ? `<div class="box"><b>${th('lite.thisWeek')}</b><br>${escapeHtml(church.announcement)}</div>` : ''}
+${(() => {
+  const ann = (church.announcement || '').trim();
+  const cleanAnn = /^draft\s+website\b/i.test(ann) ? '' : ann;
+  return cleanAnn ? `<div class="box"><b>${th('lite.thisWeek')}</b><br>${escapeHtml(cleanAnn)}</div>` : '';
+})()}
 ${noticesHtml}
 ${customBlocks.length > 0 ? customBlocks.slice(0, 4).map((b) => `<hr><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.body)}</p>`).join('') : ''}
 <h2>${th('lite.servicesHeading')}</h2>
@@ -241,7 +243,7 @@ ${candlesHtml}
 ${givingHtml}
 ${liveHtml}
 <hr>
-<p class="foot">${th('lite.imagesSkipped')}<br>
+<p class="sm">${th('lite.imagesSkipped')}<br>
 <a href="?lite=0${escapeHtml(langSuffix)}">${th('lite.fullView')}</a> | <a href="/c/${escapeHtml(church.slug)}/resources">${th('common.hymnsLessons')}</a> | <a href="/c/${escapeHtml(church.slug)}/poster">${th('common.printPoster')}</a> | <a href="/manage/${escapeHtml(church.slug)}">${th('common.pastorLogin')}</a></p>
 </body>
 </html>`);
@@ -358,7 +360,11 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
     <h1>${escapeHtml(church.name)}</h1>
     <p>${escapeHtml(church.city)}, ${escapeHtml(church.country)} &middot; Everyone Welcome</p>
   </div>
-  ${church.announcement ? `<div class="box"><h2>This Week's Announcement</h2><p>${escapeHtml(church.announcement)}</p></div>` : ''}
+  ${(() => {
+    const ann = (church.announcement || '').trim();
+    const cleanAnn = /^draft\s+website\b/i.test(ann) ? '' : ann;
+    return cleanAnn ? `<div class="box"><h2>This Week's Announcement</h2><p>${escapeHtml(cleanAnn)}</p></div>` : '';
+  })()}
   ${monthlyHtml}
   <div class="cols">
     <div class="col">
@@ -390,7 +396,7 @@ li{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 }
 
 /**
- * HOME DIRECTORY PAGE — Architectural Danish editorial worldwide home & 485,987-church self-serve finder.
+ * HOME DIRECTORY PAGE — Architectural Danish editorial worldwide home & 441,658-church self-serve finder.
  */
 export function renderDirectoryHomeHtml(
   churches: ChurchRecord[],
@@ -402,7 +408,7 @@ export function renderDirectoryHomeHtml(
   );
   const safeCountries = listSafeWorldwideCountries();
   const countryOptionsHtml = [
-    `<option value="">Choose your country (222 countries)…</option>`,
+    `<option value="">Select country…</option>`,
     ...safeCountries.map(
       (c) => `<option value="${escapeHtml(c.country)}" data-a2="${escapeHtml(c.a2)}">${escapeHtml(c.country)}</option>`
     )
@@ -429,26 +435,25 @@ export function renderDirectoryHomeHtml(
     )
     .join('');
 
-  const rows = churches
-    .map((c, i) => {
+  const featuredChurches = [...churches]
+    .sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live'))
+    .slice(0, 6);
+
+  const rows = featuredChurches
+    .map((c) => {
       const hideLoc = isProtectedLocationHidden(c);
       const metaLoc = hideLoc ? `${c.city}, ${c.country}` : c.area || `${c.city}, ${c.country}`;
       return `
       <article class="card">
-        <div class="row-top">
-          <div>
-            <span class="card-num">${String(i + 1).padStart(2, '0')} &middot; ${escapeHtml(c.template)}</span>
-            <h3>${escapeHtml(c.name)}</h3>
-            <div class="meta">${escapeHtml(metaLoc)}${c.short_code > 0 ? ` &middot; Short URL <strong>/${c.short_code}</strong>` : ''}</div>
-          </div>
-          <span class="pill ${c.status === 'live' ? 'pill-live' : ''}">${c.status === 'live' ? 'LIVE' : 'DRAFT'}</span>
+        <div>
+          <span class="card-kicker">${escapeHtml(c.country)}${c.denomination ? ` &middot; ${escapeHtml(c.denomination)}` : ''}</span>
+          <h3>${escapeHtml(c.name)}</h3>
+          <div class="meta">${escapeHtml(metaLoc)}</div>
         </div>
         <div class="links">
-          <a class="btn-sm btn-dark" href="/c/${escapeHtml(c.slug)}">Smartphone Site</a>
-          <a class="btn-sm" href="${c.short_code > 0 ? `/${c.short_code}?lite=1` : `/c/${escapeHtml(c.slug)}?lite=1`}">Old Nokia${c.short_code > 0 ? ` (/${c.short_code})` : ''}</a>
-          <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/notices">Notices</a>
-          <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/poster">A4 Poster</a>
-          <a class="btn-sm btn-accent" href="/manage/${escapeHtml(c.slug)}">Pastor Studio</a>
+          <a class="btn-sm btn-dark" href="/c/${escapeHtml(c.slug)}">View Website</a>
+          <a class="btn-sm" href="${c.short_code > 0 ? `/${c.short_code}?lite=1` : `/c/${escapeHtml(c.slug)}?lite=1`}">2G Nokia Lite</a>
+          <a class="btn-sm" href="/c/${escapeHtml(c.slug)}/poster">A4 Gate Poster</a>
         </div>
       </article>`;
     })
@@ -459,39 +464,46 @@ export function renderDirectoryHomeHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenChurch — Free Websites for Every Church Without One (485,987 Churches Across 222 Countries)</title>
+<title>OpenChurch — Free Websites for Every Church Without One (441,658 Churches Across 220 Countries)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23141311'/><path d='M8 3v10M5 6h6' stroke='%23d4a853' stroke-width='1.4'/></svg>">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:${SANS_FONT};background:#fbfaf7;color:#171513;line-height:1.6}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:${SANS_FONT};background:#fbfaf7;color:#171513;line-height:1.6;overflow-x:hidden}
 .container{width:min(1160px,calc(100% - 40px));margin:0 auto}
-.site-header{background:rgba(251,250,247,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,21,19,.09);position:sticky;top:0;z-index:20}
-.header-inner{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0}
-.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:#171513}
-.brand-bar{width:3px;height:30px;border-radius:3px;background:linear-gradient(180deg,#b5893e,#8c4427)}
-.brand-title{font-family:${DISPLAY_FONT};font-size:24px;font-weight:600;letter-spacing:-.01em}
-.hero{padding:56px 0 44px;border-bottom:1px solid rgba(23,21,19,.09)}
-.eyebrow{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7a5415;margin-bottom:14px}
-.eyebrow::before{content:'';width:26px;height:1px;background:#b5893e}
-.hero h1{margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:clamp(34px,4.8vw,54px);font-weight:600;line-height:1.08;letter-spacing:-.02em;max-width:900px}
+.site-header{background:#fbfaf7;border-bottom:1px solid rgba(23,21,19,.1);position:sticky;top:0;z-index:40}
+.header-inner{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;padding:6px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#171513;white-space:nowrap}
+.brand-bar{width:3px;height:26px;border-radius:3px;background:linear-gradient(180deg,#b5893e,#8c4427)}
+.brand-title{font-family:${DISPLAY_FONT};font-size:22px;font-weight:600;letter-spacing:-.01em}
+.header-actions{display:flex;align-items:center;gap:14px;flex-wrap:nowrap}
+.header-link{font-size:13.5px;font-weight:600;color:#49433d;text-decoration:none;white-space:nowrap}
+.header-link:hover{color:#8c4427}
+.hero{padding:48px 0 42px;border-bottom:1px solid rgba(23,21,19,.09)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#7a5415;margin-bottom:12px}
+.eyebrow::before{content:'';width:22px;height:1px;background:#b5893e}
+.hero h1{margin:0 0 14px;font-family:${DISPLAY_FONT};font-size:clamp(30px,4.6vw,52px);font-weight:600;line-height:1.08;letter-spacing:-.02em;max-width:880px}
 .hero h1 em{font-style:italic;color:#8c4427;font-weight:500}
-.hero p{margin:0 0 26px;color:#49433d;font-size:16.5px;max-width:740px;line-height:1.7}
+.hero p{margin:0 0 22px;color:#49433d;font-size:16px;max-width:700px;line-height:1.62}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;transition:transform .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 22px;border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;transition:transform .2s}
 .btn:hover{transform:translateY(-1px)}
+.btn-sm-pill{min-height:38px;padding:8px 16px;font-size:13px}
 .btn-primary{background:#8c4427;color:#fff}
 .btn-outline{background:#fff;color:#171513;border:1px solid rgba(23,21,19,.18)}
-.finder-sec{padding:40px 0 48px;background:linear-gradient(180deg,#f7f2e8 0%,#efe8da 100%);border-bottom:1px solid rgba(23,21,19,.09)}
-.finder-box{background:#fff;border:1px solid rgba(23,21,19,.12);border-top:4px solid #8c4427;border-radius:22px;padding:28px;box-shadow:0 16px 40px rgba(23,21,19,.06)}
-.finder-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-.finder-top h2{margin:4px 0 0;font-family:${DISPLAY_FONT};font-size:clamp(26px,3.2vw,34px);font-weight:600;line-height:1.15}
+.finder-sec{padding:36px 0 44px;background:linear-gradient(180deg,#f7f2e8 0%,#efe8da 100%);border-bottom:1px solid rgba(23,21,19,.09);scroll-margin-top:64px}
+.finder-box{background:#fff;border:1px solid rgba(23,21,19,.12);border-top:4px solid #8c4427;border-radius:22px;padding:26px;box-shadow:0 16px 40px rgba(23,21,19,.06)}
+.finder-top{margin-bottom:14px}
+.finder-top h2{margin:4px 0 0;font-family:${DISPLAY_FONT};font-size:clamp(25px,3.2vw,34px);font-weight:600;line-height:1.15}
 .finder-badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7a5415}
 .finder-unlisted{font-size:13.5px;font-weight:700;color:#8c4427;text-decoration:none}
 .finder-unlisted:hover{text-decoration:underline}
-.q-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
-.q-chip{padding:6px 12px;border-radius:999px;border:1px solid #dfd7c8;background:#fbfaf7;color:#292524;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.q-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin-bottom:14px;padding:0 28px 2px 0;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 28px),transparent 100%)}
+.q-chips::-webkit-scrollbar{display:none}
+.q-chip{flex-shrink:0;white-space:nowrap;min-height:36px;padding:6px 13px;border-radius:999px;border:1px solid #dfd7c8;background:#fbfaf7;color:#292524;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .q-chip:hover,.q-chip.active{background:#171513;color:#fff;border-color:#171513}
-.finder-inputs{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:12px}
-.finder-inputs select,.finder-inputs input{width:100%;padding:13px 15px;border:1px solid #cdc6b8;border-radius:13px;font:inherit;font-size:15px;background:#fff;color:#171513}
+.finder-inputs{display:grid;grid-template-columns:minmax(200px,280px) 1fr;gap:12px}
+.finder-inputs select,.finder-inputs input{width:100%;min-height:46px;padding:11px 14px;border:1px solid #cdc6b8;border-radius:13px;font:inherit;font-size:15px;background:#fff;color:#171513}
 .finder-inputs select:focus,.finder-inputs input:focus{outline:2px solid #8c4427;border-color:#8c4427}
 .finder-hint{margin:12px 0 0;font-size:13.5px;color:#57534e}
 .lead-rows{margin:14px 0 0;padding:0;list-style:none;border:1px solid #e6dfd2;border-radius:15px;overflow:hidden;display:none}
@@ -500,24 +512,29 @@ body{margin:0;font-family:${SANS_FONT};background:#fbfaf7;color:#171513;line-hei
 .lead-rows li:hover{background:#fcfaf5}
 .lead-name{display:block;font-weight:700;font-size:15px;color:#171513}
 .lead-sub{display:block;font-size:13px;color:#655e57}
-.lead-cta{flex-shrink:0;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:#8c4427;color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.lead-cta{flex-shrink:0;display:inline-flex;align-items:center;min-height:38px;padding:8px 15px;border-radius:999px;background:#8c4427;color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
 .lead-cta:hover{background:#72351d}
 .finder-foot{margin-top:16px;padding-top:14px;border-top:1px solid #efe9dd;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:13.5px;color:#57534e}
-.section{padding:52px 0 80px;background:#f4efe6}
-.sec-label{font-size:11.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#655e57;margin:0 0 22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
-.card{background:#fff;border:1px solid rgba(23,21,19,.09);border-top:3px solid #b5893e;border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 28px rgba(15,15,15,.04)}
-.row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.card-num{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7a5415;margin-bottom:4px}
-h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;line-height:1.12}
+.section{padding:48px 0 72px;background:#f4efe6}
+.sec-label{font-size:11.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#655e57;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
+.card{background:#fff;border:1px solid rgba(23,21,19,.09);border-top:3px solid #b5893e;border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;box-shadow:0 10px 28px rgba(15,15,15,.04)}
+.card-kicker{display:block;font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#7a5415;margin-bottom:4px}
+h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:24px;font-weight:600;line-height:1.14}
 .meta{font-size:13px;color:#655e57}
-.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f3f1ec;color:#5d574f}
-.pill-live{background:#dcfce7;color:#166534}
 .links{display:flex;flex-wrap:wrap;gap:8px}
-.btn-sm{font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:999px;text-decoration:none;border:1px solid rgba(23,21,19,.16);color:#171513;background:#fff}
+.btn-sm{display:inline-flex;align-items:center;min-height:36px;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;text-decoration:none;border:1px solid rgba(23,21,19,.16);color:#171513;background:#fff}
 .btn-dark{background:#171513;color:#fff;border-color:#171513}
-.btn-accent{background:#8c4427;color:#fff;border-color:#8c4427}
-@media(max-width:680px){.container{width:calc(100% - 28px)}.grid,.finder-inputs{grid-template-columns:1fr}.finder-box{padding:20px 16px}.lead-rows li{flex-direction:column;align-items:flex-start}}
+@media(max-width:680px){
+  .container{width:calc(100% - 28px)}
+  .header-link{display:none}
+  .hero{padding:24px 0 28px}
+  .hero h1{font-size:30px;margin-bottom:10px}
+  .hero p{font-size:14.5px;line-height:1.56;margin-bottom:18px}
+  .grid,.finder-inputs{grid-template-columns:1fr}
+  .finder-box{padding:20px 16px}
+  .lead-rows li{flex-direction:column;align-items:flex-start}
+}
 </style>
 </head>
 <body>
@@ -527,22 +544,20 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
       <span class="brand-bar" aria-hidden="true"></span>
       <span class="brand-title">OpenChurch</span>
     </a>
-    <div class="hero-actions">
-      <a class="btn btn-outline" href="#find-your-church" style="padding:9px 16px;font-size:13px">Find Your Church</a>
-      <a class="btn btn-outline" href="${escapeHtml(leadsBase)}/" style="padding:9px 16px;font-size:13px">Worldwide Prayer Globe</a>
-      <a class="btn btn-primary" href="/new" style="padding:9px 18px;font-size:13px">Claim Free Website</a>
+    <div class="header-actions">
+      <a class="header-link" href="${escapeHtml(leadsBase)}/">Prayer Globe</a>
+      <a class="btn btn-primary btn-sm-pill" href="/new">Claim Free Website</a>
     </div>
   </div>
 </header>
 <section class="hero">
   <div class="container">
-    <div class="eyebrow">100% Free Community Craft &middot; Zero Ads &middot; 12 UI Languages</div>
-    <h1>Free Websites for <em>Every Church</em> Without One &mdash; 485,987 Churches Across 222 Countries.</h1>
-    <p>Fast, dignified websites for churches worldwide that do not have one yet. Every church site loads under 45 KB on smartphones and 4 KB on old Nokia phones, includes the Our Father prayer in 82 languages, regional mobile-money &amp; QR giving, Live Service Status Pulse, a 3-Tap Visitor Advisor, Monthly Noticeboard, Prayer Candle Sanctuary, and a 1-tap Pastor Studio.</p>
+    <div class="eyebrow">100% Free Community Craft &middot; Zero Ads &middot; Zero Lock-In</div>
+    <h1>Free Websites for <em>Every Church</em> Without One &mdash; 441,658 Churches Across 220 Countries.</h1>
+    <p>Fast, dignified websites for congregations worldwide that do not have one yet. Every church receives a smartphone website under 45 KB, an old-phone 2G edition under 4 KB, the Our Father in 82 languages, regional giving QR, a printable A4 gate poster, and a phone-first Pastor Studio.</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="#find-your-church">Find Your Church (485,987 Listed)</a>
-      <a class="btn btn-outline" href="/new">Create Free Website Now (2 Mins)</a>
-      <a class="btn btn-outline" href="/admin">Give-Away Admin CRM</a>
+      <a class="btn btn-primary" href="#find-your-church">Find Your Church</a>
+      <a class="btn btn-outline" href="/new">Create Free Website</a>
     </div>
   </div>
 </section>
@@ -550,48 +565,48 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
   <div class="container">
     <div class="finder-box">
       <div class="finder-top">
-        <div>
-          <span class="finder-badge"><span id="dir-total">485,987</span> Churches Without Websites &middot; 222 Countries</span>
-          <h2 id="finder-heading">Find Your Church &amp; Get Your Free Website</h2>
-        </div>
-        <a class="finder-unlisted" id="dir-unlisted-top" href="/new">My church isn&rsquo;t listed &mdash; create free website &rarr;</a>
+        <span class="finder-badge"><span id="dir-total">441,658</span> Verified Churches Without Websites &middot; 220 Countries</span>
+        <h2 id="finder-heading">Find Your Church &amp; Get Your Free Website</h2>
       </div>
       <div class="q-chips" aria-label="Quick country selection">${quickChipsHtml}</div>
       <div class="finder-inputs">
         <select id="dir-country" aria-label="Select your country">${countryOptionsHtml}</select>
         <input id="dir-q" type="search" placeholder="Type your church name or town…" aria-label="Type your church name or town">
       </div>
-      <p class="finder-hint" id="dir-status">Choose your country above (or tap a country chip) and type your church name or town to claim your free website in 1 tap.</p>
+      <p class="finder-hint" id="dir-status">Select your country above or tap a country chip, then type your church name or town.</p>
       <ul class="lead-rows" id="dir-results"></ul>
       <div class="finder-foot">
-        <span>Don&rsquo;t see your congregation yet? Any church without a website can create one in 2 minutes.</span>
+        <span>Not in the directory yet? Any congregation without a website can launch one in two minutes.</span>
         <a class="finder-unlisted" id="dir-unlisted-bottom" href="/new">My church isn&rsquo;t listed &mdash; create free website &rarr;</a>
       </div>
     </div>
   </div>
 </section>
-<section class="section">
+${
+  featuredChurches.length > 0
+    ? `<section class="section">
   <div class="container">
-    <h2 class="sec-label">Live &amp; Pilot Church Websites (${churches.length})</h2>
+    <h2 class="sec-label">Example Congregation Websites</h2>
     <div class="grid">${rows}</div>
   </div>
-</section>
+</section>`
+    : ''
+}
 <script>
 (function(){
   var leadsBase=${JSON.stringify(leadsBase)};
   var sel=document.getElementById('dir-country'),qIn=document.getElementById('dir-q'),
     list=document.getElementById('dir-results'),st=document.getElementById('dir-status'),
     totalEl=document.getElementById('dir-total'),
-    unlistedTop=document.getElementById('dir-unlisted-top'),
     unlistedBot=document.getElementById('dir-unlisted-bottom'),
     chips=document.querySelectorAll('.q-chip');
-  var counts={},shards={},fullLoaded={};
+  var counts={},shards={},fullLoaded={},vq='?v=441658';
 
   function norm(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();}
 
   function updateUnlistedLinks(){
-    var href=sel.value?('/new?country='+encodeURIComponent(sel.value)+'#claim-card'):'/new';
-    unlistedTop.href=href;unlistedBot.href=href;
+    var href=sel.value?('/new?country='+encodeURIComponent(sel.value)):'/new';
+    if(unlistedBot)unlistedBot.href=href;
     chips.forEach(function(c){c.classList.toggle('active',c.getAttribute('data-country')===sel.value);});
   }
 
@@ -601,7 +616,7 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
     if(town)p.set('city',town);
     if(country)p.set('country',country);
     if(street)p.set('area',street);
-    return '/new?'+p.toString()+'#claim-card';
+    return '/new?'+p.toString();
   }
 
   function getSelectedA2(){
@@ -609,12 +624,25 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
     return o?(o.getAttribute('data-a2')||''):'';
   }
 
+  function guessLocaleA2(){
+    var langs=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||''];
+    var langMap={da:'DK',sw:'KE',tl:'PH',fil:'PH',uk:'UA',ro:'RO',id:'ID'};
+    for(var i=0;i<langs.length;i++){
+      var tag=String(langs[i]||'').trim();
+      var m=tag.match(/[-_]([A-Za-z]{2})\\b/);
+      if(m)return m[1].toUpperCase();
+      var base=tag.split(/[-_]/)[0].toLowerCase();
+      if(langMap[base])return langMap[base];
+    }
+    return '';
+  }
+
   function loadShard(a2,wantFull,cb){
     if(!a2)return;
     if(shards[a2]&&(!wantFull||fullLoaded[a2])){cb(shards[a2]);return;}
     var useTop=!wantFull&&counts[a2]>5000;
-    var primary=leadsBase+'/data/leads/'+a2+(useTop?'-top.json':'.json');
-    var fallback=leadsBase+'/data/leads/'+a2+(useTop?'.json':'-top.json');
+    var primary=leadsBase+'/data/leads/'+a2+(useTop?'-top.json':'.json')+vq;
+    var fallback=leadsBase+'/data/leads/'+a2+(useTop?'.json':'-top.json')+vq;
     st.textContent='Loading churches without websites in '+sel.value+'…';st.style.display='block';
     fetch(primary).then(function(r){return r.ok?r.json():fetch(fallback).then(function(r2){if(!r2.ok)throw 0;fullLoaded[a2]=true;return r2.json();});})
       .then(function(rows){
@@ -624,7 +652,7 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
       })
       .catch(function(){
         list.style.display='none';
-        st.textContent='Tap "My church isn’t listed — create free website →" to create your free website in '+sel.value+'.';
+        st.textContent='Tap "My church isn’t listed — create free website →" below to create your free website in '+sel.value+'.';
         st.style.display='block';
       });
   }
@@ -635,7 +663,7 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
     list.innerHTML='';
     if(!a2){
       list.style.display='none';
-      st.textContent='Choose your country above (or tap a country chip) and type your church name or town to claim your free website in 1 tap.';
+      st.textContent='Select your country above or tap a country chip, then type your church name or town.';
       st.style.display='block';
       return;
     }
@@ -651,12 +679,12 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
       }
       if(!hits.length){
         list.style.display='none';
-        st.textContent='No exact match for "'+qIn.value.trim()+'" in '+country+' — tap "My church isn’t listed — create free website →" to create yours right now!';
+        st.textContent='No match for "'+qIn.value.trim()+'" in '+country+' — tap "My church isn’t listed — create free website →" below to create yours now.';
         st.style.display='block';
         return;
       }
       var cTotal=counts[a2]?Number(counts[a2]).toLocaleString('en-US'):rows.length.toLocaleString('en-US');
-      st.textContent='Showing '+hits.length+' of '+cTotal+' churches without websites in '+country+(q?' matching "'+qIn.value.trim()+'"':'')+':';
+      st.textContent='Showing '+hits.length+' of '+cTotal+' verified churches in '+country+(q?' matching "'+qIn.value.trim()+'"':'')+':';
       st.style.display='block';
       hits.forEach(function(h){
         var li=document.createElement('li'),left=document.createElement('div'),nmEl=document.createElement('span'),subEl=document.createElement('span'),cta=document.createElement('a');
@@ -670,7 +698,7 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
     });
   }
 
-  fetch(leadsBase+'/data/leads/index.json').then(function(r){return r.ok?r.json():null;}).then(function(idx){
+  fetch(leadsBase+'/data/leads/index.json'+vq).then(function(r){return r.ok?r.json():null;}).then(function(idx){
     if(!idx||!idx.countries)return;
     counts=idx.countries||{};
     if(idx.total)totalEl.textContent=Number(idx.total).toLocaleString('en-US');
@@ -678,10 +706,6 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
       var o=sel.options[i],a2=o.getAttribute('data-a2');
       if(a2&&counts[a2])o.textContent=o.value+' ('+Number(counts[a2]).toLocaleString('en-US')+')';
     }
-    chips.forEach(function(c){
-      var a2=c.getAttribute('data-a2');
-      if(a2&&counts[a2])c.textContent=c.getAttribute('data-country')+' ('+Number(counts[a2]).toLocaleString('en-US')+')';
-    });
     if(sel.value)render();
   }).catch(function(){});
 
@@ -702,13 +726,13 @@ h3{margin:0 0 4px;font-family:${DISPLAY_FONT};font-size:25px;font-weight:600;lin
     var sp=new URLSearchParams(window.location.search);
     var qc=sp.get('country'),qq=sp.get('q');
     if(qq)qIn.value=qq;
-    if(qc){
-      var v=qc.trim().toLowerCase();
+    var target=qc?qc.trim().toLowerCase():guessLocaleA2().toLowerCase();
+    if(target){
       for(var i=0;i<sel.options.length;i++){
         var o=sel.options[i];
-        if(o.value.toLowerCase()===v||(o.getAttribute('data-a2')||'').toLowerCase()===v){sel.value=o.value;break;}
+        if(o.value.toLowerCase()===target||(o.getAttribute('data-a2')||'').toLowerCase()===target){sel.value=o.value;break;}
       }
-      render();
+      if(sel.value)render();
     }
   }catch(_){}
 })();
